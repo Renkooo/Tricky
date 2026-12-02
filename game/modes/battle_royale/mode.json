@@ -1,0 +1,12 @@
+{
+  "format_version": 1,
+  "id": "battle_royale",
+  "name_key": "MODE_BATTLE_ROYALE",
+  "script": "res://modes/battle_royale/battle_royale_mode.gd",
+  "needs": [],
+  "min_players": 1,
+  "max_players": 6,
+  "teams": false,
+  "spells_default": true,
+  "defaults": { "lives": 3, "crumble_interval_s": 30, "lowest_interval_s": 45 }
+}
