@@ -14,6 +14,7 @@ var maps: Dictionary[String, Dictionary] = {}
 var presets: Dictionary[String, Dictionary] = {}
 var campaign: Dictionary[String, Dictionary] = {}
 var spells: Dictionary[String, Dictionary] = {}
+var chaos: Dictionary[String, Dictionary] = {}
 
 
 func _ready() -> void:
@@ -29,6 +30,7 @@ func reload() -> void:
 	presets = load_json_dir_set(_dirs("presets"))
 	campaign = load_json_dir_set(_dirs("campaign"))
 	spells = SpellCatalog.load_spells()
+	chaos = ChaosCatalog.load_events()
 
 
 ## Applies config/tuning.json from res:// and then the user data folder (user keys win),
