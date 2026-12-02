@@ -59,6 +59,11 @@ func top_y() -> float:
 	return top
 
 
+## Top of the piece in cells above the platform's row 0 (same unit as Tower.get_top_height_cells).
+func top_cells() -> float:
+	return -top_y() / Grid.CELL - 1.0
+
+
 func _draw() -> void:
 	var col: Color = PieceDefs.color(kind) * _tint
 	for c in _cell_centers:

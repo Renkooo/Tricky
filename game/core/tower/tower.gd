@@ -6,6 +6,7 @@ extends Node2D
 
 signal piece_settled(piece_id: int)
 signal piece_dropped(piece_id: int)
+signal piece_removed(piece_id: int)  ## remove_piece() finished (not a drop)
 signal height_changed(height_cells: float)
 
 const _CONTROLLED := preload("res://core/piece/controlled_piece.tscn")
@@ -23,6 +24,7 @@ var material_id: String = "wood"
 ## Modifiers (null when strength is 0 for these rules + map). Connect to their signals for warnings.
 var wind: WindModifier
 var tilt: GravityTiltModifier
+var wind_visual: WindVisual
 
 var _map: Dictionary
 var _grid: Vector2i = DEFAULT_GRID
@@ -92,6 +94,23 @@ func get_base_y() -> float:
 ## Number of settled pieces (debug panel, tests).
 func settled_count() -> int:
 	return _settled.size()
+
+
+## Live settled pieces (not the falling one, none queued for deletion).
+func get_settled_pieces() -> Array[SettledPiece]:
+	return _settled.duplicate()
+
+
+## Removes a settled piece (no piece_dropped), wakes the rest, emits piece_removed.
+func remove_piece(id: int) -> void:
+	for i in _settled.size():
+		if _settled[i].id == id:
+			_settled[i].queue_free()
+			_settled.remove_at(i)
+			wake_all()
+			_height_timer = 0.0
+			piece_removed.emit(id)
+			return
 
 
 ## The next `n` piece kinds (PieceDefs.Kind) for a preview.
@@ -210,6 +229,9 @@ func _setup_modifiers(base_seed: int) -> void:
 		wind = WindModifier.new()
 		add_child(wind)
 		wind.setup(self, w, hash("wind%d" % base_seed))
+		wind_visual = WindVisual.new()
+		add_child(wind_visual)
+		wind_visual.setup(get_play_rect(), wind)
 	var t: float = rules.gravity_tilt + float(mods.get("gravity_tilt", 0.0))
 	if t > 0.0:
 		tilt = GravityTiltModifier.new()
