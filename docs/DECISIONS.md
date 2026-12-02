@@ -6,3 +6,9 @@
 - 2026-12-02 — Registry indexes data files by their `"id"` field (not file name); user folder files with the same id override res:// ones. Files without `format_version`/`id` are skipped with push_error.
 - 2026-12-02 — Export presets: JSON included via `include_filter="*.json"`; `tests/` and `addons/gut/` excluded. Windows `application/modify_resources=false` (no rcedit needed on Mac); custom .ico/.icns icons deferred to M9.
 - 2026-12-02 — Translations (`ui/strings.csv`, sk/en) deferred to M8; placeholder menu uses plain Slovak text.
+- 2026-12-02 — Grid: `Grid.map_cell_to_px` returns the cell centre; tower-local origin = bottom-left of map cell (0,0), y negated.
+- 2026-12-02 — Pieces: origin = top-left of the square bounding box (I=4, O=2, others=3); cells rotate clockwise inside the box, so only the origin x snaps to half cells. Rotations 1–3 are computed from rotation 0.
+- 2026-12-02 — PieceQueue shuffles with its own RNG (Fisher-Yates), not `Array.shuffle()` (global RNG), so sequences match across peers.
+- 2026-12-02 — RuleSet fields are flat (`wind`, `gravity_tilt` read from the preset's `modifiers`); int/float JSON coercion allowed, other type mismatches → push_error + default.
+- 2026-12-02 — Shrunk/giant piece variants deferred to M4 (spells).
+- 2026-12-02 — Wind and gravity-tilt modifiers moved from M1 to M2 (roadmap puts Hard modifiers in M2).
