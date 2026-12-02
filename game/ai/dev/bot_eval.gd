@@ -50,9 +50,11 @@ func _run(seed_value: int) -> Dictionary:
 		if str(_opt.get("verbose", "")) == "1":
 			_dump(tower)
 			print("  drop id=%d %s h=%.1f" % [id, "TOPPLED " + str(plans[id]) if plans.has(id) else "never landed", tower.get_top_height_cells()]))
-	tower.piece_settled.connect(func(_id: int) -> void:
+	tower.piece_settled.connect(func(id: int) -> void:
 		r.placed += 1
 		var piece: SettledPiece = tower.last_settled_piece()
+		if piece == null or piece.id != id:
+			return  # settled and removed at once (Puzzle: touched the laser): nothing to compare
 		var plan: Dictionary = bot.plan
 		plans[piece.id] = "kind=%d rot=%d hx=%s stable=%s holes=%.1f over=%s top=%.1f" % [piece.kind, plan.get("rot", -1), plan.get("half_x", -1), plan.get("stable"), plan.get("holes", 0.0), plan.get("overhang"), plan.get("top", 0.0)]
 		if str(_opt.get("verbose", "")) == "1":
@@ -131,14 +133,14 @@ func _dump(tower: Tower) -> void:
 
 func _summary() -> void:
 	var n: float = maxf(_totals.size(), 1)
-	var sums: Dictionary = {"placed": 0.0, "dropped": 0.0, "max_h": 0.0, "exec_err": 0.0, "exec_n": 0.0}
+	var sums: Dictionary = {"placed": 0.0, "dropped": 0.0, "max_h": 0.0, "exec_err": 0.0, "exec_n": 0.0, "score": 0.0}
 	var fin: int = 0
 	for r in _totals:
 		for k: String in sums:
-			sums[k] += float(r[k])
+			sums[k] += float(r[k]) if k != "score" else float(r.res.get("score", 0))
 		var res: Dictionary = r.res
 		if bool(res.get("reached", false)) or (_opt.mode == "survival" and int(res.get("lives", 0)) > 0 and bool(r.finished)):
 			fin += 1
-	print("SUMMARY mode=%s skill=%s map=%s runs=%d success=%d placed=%.1f dropped=%.1f max_h=%.1f exec_err=%.0f%%" % [
+	print("SUMMARY mode=%s skill=%s map=%s runs=%d success=%d placed=%.1f dropped=%.1f max_h=%.1f exec_err=%.0f%% score=%.1f" % [
 			_opt.mode, _opt.skill, _opt.map, _totals.size(), fin, sums.placed / n, sums.dropped / n,
-			sums.max_h / n, 100.0 * sums.exec_err / maxf(sums.exec_n, 1.0)])
+			sums.max_h / n, 100.0 * sums.exec_err / maxf(sums.exec_n, 1.0), sums.score / n])

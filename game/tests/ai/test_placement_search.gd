@@ -95,3 +95,14 @@ func test_candidates_sorted_best_first() -> void:
 	var found: Array[Dictionary] = PlacementSearch.search(PieceDefs.Kind.L, PieceDefs.Variant.NORMAL, surface)
 	for i in range(1, found.size()):
 		assert_gte(float(found[i - 1].score), float(found[i].score))
+
+
+func test_easy_puzzle_weights_are_sloppier_than_hard() -> void:
+	var easy := BotInput.new()
+	var hard := BotInput.new()
+	add_child_autofree(easy)
+	add_child_autofree(hard)
+	easy.setup(null, null, "easy", 1)
+	hard.setup(null, null, "hard", 1)
+	assert_lt(float(easy._weights.puzzle.holes), float(hard._weights.puzzle.holes))
+	assert_eq(easy._weights.race, hard._weights.race)
