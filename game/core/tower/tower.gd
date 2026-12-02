@@ -144,7 +144,7 @@ func set_fall_multiplier(value: float) -> void:
 
 ## Moves the whole tower (platform, pieces, spawn) up `cells`; bodies keep velocity, all woken.
 func shift_up(cells: int) -> void:
-	position.y -= cells * Grid.CELL
+	TowerShift.shift_up(self, _settled, cells)
 	shift_cells += cells
 	wake_all()
 

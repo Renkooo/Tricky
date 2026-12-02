@@ -71,7 +71,7 @@ One file with every gameplay tuning value (René edits it). Loaded by `Registry.
 | piece | lock_delay, max_lock_resets, soft_drop_multiplier, tuck_step, tuck_max, probe_skin, sweep_step, graze_overlap_max, side_hit_speed, ghost_refresh, ghost_alpha_top, ghost_alpha_bottom, ghost_edge_alpha, rotation_kicks (array, cells) |
 | input | das_delay, das_interval |
 | tower | drop_line_cells, stable_speed, height_interval |
-| modifiers | warning_lead, wind_gap_min/max, wind_duration_min/max, wind_max_accel (px/s^2 at strength 1), wind_drift_cells (cells/s), wind_visual_streaks/warning/speed/alpha/len_min/len_max/fade (background air streaks), tilt_gap_min/max, tilt_duration_min/max, tilt_max_deg, tilt_ease, fall_speed_max (cells/s cap for `fall_speed_ramp`) |
+| modifiers | warning_lead, wind_gap_min/max, wind_duration_min/max, wind_max_accel (px/s^2 at strength 1), wind_drift_cells (cells/s), wind_shield_falloff (cells; a blocker within this many cells upwind shields a piece, 0 = off), wind_shield_hz, wind_visual_streaks/warning/speed/alpha/len_min/len_max/fade (background air streaks), tilt_gap_min/max, tilt_duration_min/max, tilt_max_deg, tilt_ease, fall_speed_max (cells/s cap for `fall_speed_ramp`) |
 | physics | gravity (px/s^2, pushed into the default 2D space at startup; keep `project.godot` default_gravity equal) |
 
 Not runtime-tunable: physics ticks and solver iterations (project.godot only).

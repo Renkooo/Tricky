@@ -50,7 +50,7 @@
     "height_interval": 0.2
   },
   "modifiers": {
-    "_help": "Wind and gravity tilt (Hard). warning_lead = seconds of warning before a gust/tilt. wind_gap_* = seconds between gusts, wind_duration_* = gust length, wind_max_accel (px/s^2) = wind force on settled pieces at strength 1, wind_drift_cells = cells/s the wind pushes the falling piece. wind_visual_* = background air streaks: streaks = max count, warning = intensity (0..1) during the warning, speed (px/s) at full intensity, alpha = max opacity, len_min/len_max (px) = streak length, fade = intensity change per second. tilt_gap_* / tilt_duration_* = same for tilt, tilt_max_deg = max angle in degrees at strength 1, tilt_ease = seconds to tilt in and out. fall_speed_max = cap on fall speed (cells/s) with fall_speed_ramp. Wind/tilt strength is set in presets (modifiers) or in the map.",
+    "_help": "Wind and gravity tilt (Hard). warning_lead = seconds of warning before a gust/tilt. wind_gap_* = seconds between gusts, wind_duration_* = gust length, wind_max_accel (px/s^2) = wind force on settled pieces at strength 1, wind_drift_cells = cells/s the wind pushes the falling piece. wind_shield_falloff = cells upwind within which another piece or the platform shields a piece from the wind (0 = no shielding), wind_shield_hz = how often shielding is recomputed. wind_visual_* = background air streaks: streaks = max count, warning = intensity (0..1) during the warning, speed (px/s) at full intensity, alpha = max opacity, len_min/len_max (px) = streak length, fade = intensity change per second. tilt_gap_* / tilt_duration_* = same for tilt, tilt_max_deg = max angle in degrees at strength 1, tilt_ease = seconds to tilt in and out. fall_speed_max = cap on fall speed (cells/s) with fall_speed_ramp. Wind/tilt strength is set in presets (modifiers) or in the map.",
     "warning_lead": 1.5,
     "wind_gap_min": 8,
     "wind_gap_max": 18,
@@ -58,6 +58,8 @@
     "wind_duration_max": 4,
     "wind_max_accel": 500,
     "wind_drift_cells": 1.5,
+    "wind_shield_falloff": 4,
+    "wind_shield_hz": 20,
     "tilt_gap_min": 12,
     "tilt_gap_max": 25,
     "tilt_duration_min": 4,
