@@ -4,6 +4,7 @@ extends RefCounted
 ##
 ## Snapshot dictionary:
 ##   tower_id: int (u8), seq: int (u16, wraps), base_y: float px, spawn_top_y: float px, shift_cells: int,
+##   angle: float rad (optional, see-saw platform; 0 = absent on the wire),
 ##   full: bool (lists EVERY piece of the tower: receivers drop the ones not listed),
 ##   falling: {id, kind, rot_index, x, y} (optional),
 ##   pieces: Array[{id, x, y, rot (radians), asleep: bool, has_meta: bool, kind: int, rot_index: int, material: int}]
@@ -15,6 +16,7 @@ const FIXED_SCALE := 8.0
 const ROT_SCALE := 32767.0 / PI
 const FLAG_FALLING := 1
 const FLAG_FULL := 2
+const FLAG_ANGLE := 4  ## see-saw angle (i16, ROT_SCALE) follows the flags; absent = 0
 const PIECE_ASLEEP := 1
 const PIECE_META := 2
 const MIN_BYTES := 12  ## header (10) + piece count (2)
@@ -51,7 +53,12 @@ static func encode(s: Dictionary) -> PackedByteArray:
 	buf.put_16(_fx(float(s.get("base_y", 0.0))))
 	buf.put_16(_fx(float(s.get("spawn_top_y", 0.0))))
 	buf.put_16(clampi(int(s.get("shift_cells", 0)), -32768, 32767))
-	buf.put_u8((FLAG_FALLING if not falling.is_empty() else 0) | (FLAG_FULL if s.get("full", false) else 0))
+	var angle: float = float(s.get("angle", 0.0))
+	var has_angle: bool = _rot_q(angle) != 0
+	buf.put_u8((FLAG_FALLING if not falling.is_empty() else 0) | (FLAG_FULL if s.get("full", false) else 0)
+			| (FLAG_ANGLE if has_angle else 0))
+	if has_angle:
+		buf.put_16(_rot_q(angle))
 	if not falling.is_empty():
 		buf.put_u16(int(falling.id))
 		buf.put_u8(int(falling.kind) | (int(falling.get("variant", 0)) << 3))
@@ -85,6 +92,11 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 			"shift_cells": buf.get_16()}
 	var flags: int = buf.get_u8()
 	out["full"] = (flags & FLAG_FULL) != 0
+	out["angle"] = 0.0
+	if (flags & FLAG_ANGLE) != 0:
+		if buf.get_available_bytes() < 2:
+			return {}
+		out["angle"] = buf.get_16() / ROT_SCALE
 	if (flags & FLAG_FALLING) != 0:
 		if buf.get_available_bytes() < FALLING_BYTES + 2:
 			return {}

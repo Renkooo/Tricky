@@ -2,7 +2,7 @@ class_name SnapshotBuffer
 extends RefCounted
 ## Pure: collects decoded TowerSnapshots of ONE remote tower with their receive time, merges the
 ## deltas into a full piece state per entry and returns the interpolated state `DELAY_S` in the past.
-## Entry / sample: {t, base_y, spawn_top_y, shift_cells, falling: {} | {id, kind, rot_index, x, y},
+## Entry / sample: {t, base_y, spawn_top_y, shift_cells, angle (see-saw rad), falling: {} | {id, kind, rot_index, x, y},
 ##   pieces: {id: {x, y, rot, asleep, kind, rot_index, material, top}}}  (`top` = top_cells(), kind -1 = meta unknown).
 
 const DELAY_S := 0.1
@@ -35,7 +35,7 @@ func push(snap: Dictionary, now: float) -> bool:
 			continue
 		pieces[id] = _merge(p, prev.get(id, {}))
 	_entries.append({"t": now, "base_y": snap.base_y, "spawn_top_y": snap.spawn_top_y,
-			"shift_cells": snap.shift_cells, "falling": snap.get("falling", {}), "pieces": pieces})
+			"shift_cells": snap.shift_cells, "angle": snap.get("angle", 0.0), "falling": snap.get("falling", {}), "pieces": pieces})
 	if _entries.size() > MAX_ENTRIES:
 		_entries.pop_front()
 	return true
@@ -100,6 +100,7 @@ func _blend(a: Dictionary, b: Dictionary, f: float) -> Dictionary:
 		m.rot = lerp_angle(pa.rot, pb.rot, f)
 		pieces[id] = m
 	out.pieces = pieces
+	out.angle = lerp_angle(a.get("angle", 0.0), b.get("angle", 0.0), f)
 	var fa: Dictionary = a.falling
 	var fb: Dictionary = b.falling
 	if not fa.is_empty() and not fb.is_empty() and fa.id == fb.id:
