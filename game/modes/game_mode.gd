@@ -1,0 +1,56 @@
+class_name GameMode
+extends Node
+## Base class of all modes (docs/03 §3). A mode only decides rules: win/lose, scoring, HUD data.
+## MatchScene forwards tower signals and ticks; the mode calls `finish()` when the round is over.
+## Subclasses override the on_* hooks (call `super` in `setup` and `on_tick`).
+
+signal player_eliminated(player_id: int)
+signal round_finished(ranking: Array[int])  ## player ids, best first
+
+var ctx: MatchContext
+var elapsed: float = 0.0  ## seconds of PLAYING time
+var finished: bool = false
+
+
+## Receives rules, players and towers.
+func setup(match_ctx: MatchContext) -> void:
+	ctx = match_ctx
+
+
+## Called once when the countdown ends.
+func on_round_start() -> void:
+	pass
+
+
+## A piece of `player_id` landed.
+func on_piece_settled(_player_id: int, _piece_id: int) -> void:
+	pass
+
+
+## A piece of `player_id` fell off the platform.
+func on_piece_dropped(_player_id: int, _piece_id: int) -> void:
+	pass
+
+
+## Called every frame while PLAYING.
+func on_tick(delta: float) -> void:
+	if not finished:
+		elapsed += delta
+
+
+## What the HUD shows for this player (mode specific keys).
+func get_hud_state(_player_id: int) -> Dictionary:
+	return {}
+
+
+## Per-player stats for the results screen: {player_id: {stat: value}}. Valid after round end.
+func get_round_result() -> Dictionary:
+	return {}
+
+
+## Ends the round once (later calls are ignored).
+func finish(ranking: Array[int]) -> void:
+	if finished:
+		return
+	finished = true
+	round_finished.emit(ranking)

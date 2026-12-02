@@ -1,0 +1,12 @@
+{
+  "format_version": 1,
+  "id": "puzzle",
+  "name_key": "MODE_PUZZLE",
+  "script": "res://modes/puzzle/puzzle_mode.gd",
+  "needs": ["laser"],
+  "min_players": 1,
+  "max_players": 6,
+  "teams": false,
+  "spells_default": false,
+  "defaults": { "pieces": 15 }
+}

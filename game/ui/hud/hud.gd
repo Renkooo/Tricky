@@ -1,0 +1,138 @@
+class_name Hud
+extends Control
+## In-match HUD (mounted by MatchScene into %HudLayer): countdown, per-mode info rows from
+## `get_hud_state`, next-piece preview, wind / tilt warnings, pause overlay (Esc). Reads only;
+## the one action it takes is `Match.reset()` for "Do menu".
+
+var scene: MatchScene  ## set by MatchScene before add_child
+
+var _info: Label
+var _count: Label
+var _alert: Label
+var _preview: PiecePreview
+var _pause: Control
+var _resume: Button
+var _wind: Dictionary = {}  ## {dir, left, active} while a gust is announced / blowing
+var _tilt: Dictionary = {}  ## {deg, left, active}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_info = _make_label(24, Control.PRESET_TOP_LEFT, Vector2(16, 16))
+	_count = _make_label(160, Control.PRESET_CENTER, Vector2.ZERO)
+	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_alert = _make_label(40, Control.PRESET_CENTER_TOP, Vector2(-200, 24))
+	_alert.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
+	_preview = PiecePreview.new()
+	_preview.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_preview.position = Vector2(-120, 16)
+	add_child(_preview)
+	_build_pause()
+	scene.round_built.connect(_wire_modifiers)
+	_wire_modifiers()
+
+
+func _process(delta: float) -> void:
+	var ph: int = Match.phase
+	_count.text = str(ceili(Match.countdown_left)) if ph == Match.Phase.COUNTDOWN else ""
+	var tower: Tower = scene.towers.get(Match.local_player_id)
+	if scene.mode == null or tower == null:
+		return
+	_info.text = "Kolo %d / %d\n%s" % [Match.round_index, Match.rounds,
+			"\n".join(HudFormat.rows(scene.mode.get_hud_state(Match.local_player_id)))]
+	_preview.set_kinds(tower.next_pieces(maxi(1, tower.rules.preview_count)))
+	_tick_alert(_wind, delta)
+	_tick_alert(_tilt, delta)
+	var parts: PackedStringArray = []
+	if not _wind.is_empty():
+		parts.append("VIETOR %s %.1f s" % ["→" if _wind["dir"] > 0 else "←", _wind["left"]])
+	if not _tilt.is_empty():
+		parts.append("NAKLONENIE %s %.0f° %.1f s" % ["→" if _tilt["deg"] > 0.0 else "←", absf(_tilt["deg"]), _tilt["left"]])
+	_alert.text = "   ".join(parts)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and Match.phase in [Match.Phase.COUNTDOWN, Match.Phase.PLAYING]:
+		_set_paused(not _pause.visible)
+		get_viewport().set_input_as_handled()
+
+
+func _tick_alert(a: Dictionary, delta: float) -> void:
+	if a.is_empty():
+		return
+	a["left"] -= delta
+	if a["left"] <= 0.0 and not a["active"]:
+		a["left"] = 0.0  # gust_started follows
+	elif a["left"] <= 0.0:
+		a.clear()
+
+
+func _wire_modifiers() -> void:
+	_wind = {}
+	_tilt = {}
+	var t: Tower = scene.towers.get(Match.local_player_id)
+	if t == null:
+		return
+	if t.wind != null:
+		t.wind.gust_warning.connect(func(d: int, s: float) -> void: _wind = {"dir": d, "left": s, "active": false})
+		t.wind.gust_started.connect(func(d: int, s: float) -> void: _wind = {"dir": d, "left": s, "active": true})
+		t.wind.gust_ended.connect(func() -> void: _wind = {})
+	if t.tilt != null:
+		t.tilt.tilt_warning.connect(func(g: float, s: float) -> void: _tilt = {"deg": g, "left": s, "active": false})
+		t.tilt.tilt_started.connect(func(g: float, s: float) -> void: _tilt = {"deg": g, "left": s, "active": true})
+		t.tilt.tilt_ended.connect(func() -> void: _tilt = {})
+
+
+func _set_paused(on: bool) -> void:
+	_pause.visible = on
+	get_tree().paused = on
+	if on:
+		_resume.grab_focus()
+
+
+func _to_menu() -> void:
+	get_tree().paused = false
+	Match.reset()
+
+
+func _build_pause() -> void:
+	_pause = Control.new()
+	_pause.visible = false
+	_pause.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_pause)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pause.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pause.add_child(center)
+	var box := VBoxContainer.new()
+	box.name = "Box"
+	center.add_child(box)
+	var title := Label.new()
+	title.text = "Pauza"
+	title.add_theme_font_size_override("font_size", 48)
+	box.add_child(title)
+	var resume := Button.new()
+	resume.name = "Resume"
+	_resume = resume
+	resume.text = "Pokračovať"
+	resume.pressed.connect(_set_paused.bind(false))
+	box.add_child(resume)
+	var menu := Button.new()
+	menu.text = "Do menu"
+	menu.pressed.connect(_to_menu)
+	box.add_child(menu)
+
+
+func _make_label(size: int, preset: Control.LayoutPreset, pos: Vector2) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", size)
+	l.set_anchors_preset(preset)
+	l.position = pos
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(l)
+	return l

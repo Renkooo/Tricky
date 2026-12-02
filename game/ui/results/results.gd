@@ -1,0 +1,73 @@
+class_name Results
+extends Control
+## Round results (overlay over the frozen match) or final standings (`final = true`).
+## Reads Match; emits `chosen("next" | "again" | "menu")`. Built in code, keyboard navigable.
+
+signal chosen(action: String)
+
+var final: bool = false
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.7)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size.x = 560.0
+	center.add_child(box)
+	_label(box, "Koniec zápasu" if final else "Kolo %d / %d" % [Match.round_index, Match.rounds], 48)
+	if not Match.round_results.is_empty():
+		_label(box, "Poradie v kole", 24)
+		_label(box, "\n".join(round_lines()), 20)
+	_label(box, "Celkové poradie", 24)
+	_label(box, "\n".join(standing_lines()), 20)
+	var first: Button
+	if not final:
+		first = _button(box, "Ďalšie kolo", "next")
+	else:
+		first = _button(box, "Hrať znova", "again")
+	_button(box, "Do menu", "menu")
+	first.grab_focus()
+
+
+## "1. Ty  +3 b  (Čas 12.3 s, ...)" for the last finished round.
+func round_lines() -> Array[String]:
+	var r: Dictionary = Match.round_results[-1]
+	var out: Array[String] = []
+	var ranking: Array[int] = r["ranking"]
+	for i in ranking.size():
+		var id: int = ranking[i]
+		out.append("%d. %s  +%d b   %s" % [i + 1, _name(id), int(r["points"].get(id, 0)),
+				HudFormat.stats_text(r["stats"].get(id, {}))])
+	return out
+
+
+func standing_lines() -> Array[String]:
+	var out: Array[String] = []
+	for s in Match.get_standings():
+		out.append("%d. %s  %d b" % [s["rank"], _name(s["player_id"]), s["score"]])
+	return out
+
+
+func _name(id: int) -> String:
+	return HudFormat.player_name(id, Match.local_player_id, Match.player_ids.size())
+
+
+func _label(box: VBoxContainer, text: String, size: int) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	box.add_child(l)
+
+
+func _button(box: VBoxContainer, text: String, action: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.pressed.connect(func() -> void: chosen.emit(action))
+	box.add_child(b)
+	return b

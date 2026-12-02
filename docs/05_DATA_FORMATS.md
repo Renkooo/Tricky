@@ -83,6 +83,8 @@ Not runtime-tunable: physics ticks and solver iterations (project.godot only).
   "teams": false, "spells_default": true,
   "defaults": { "hold_time_s": 3.0 } }
 ```
+All fields are required (Registry validates, bad files are skipped with `push_error`). `defaults` are overridden by `map.mode_values[mode_id]`; optional key `countdown_s` (default 3). Lines are heights in cells above platform row 0 (`finish`: tower height >= finish; `laser`: a piece top >= laser touches it).
+Defaults of the M2 modes: race `{"hold_time_s": 3.0}` (needs finish), survival `{"pieces": 30}`, puzzle `{"pieces": 15}` (needs laser; lives come from the RuleSet).
 
 ## 4. Spells / chaos (`spell_list.json`, `chaos_list.json`)
 ```json

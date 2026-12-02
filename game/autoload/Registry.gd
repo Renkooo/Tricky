@@ -1,8 +1,15 @@
 extends Node
-## Loads data (maps, presets, campaign levels) from res:// and the user data folder.
-## User files override res:// files with the same id. Modes/spells/chaos/materials are added
+## Loads data (modes, maps, presets, campaign levels) from res:// and the user data folder.
+## User files override res:// files with the same id. Spells/chaos are added
 ## here in the milestone that introduces them.
 
+const MODE_FIELDS: Dictionary[String, int] = {
+	"name_key": TYPE_STRING, "script": TYPE_STRING, "needs": TYPE_ARRAY, "min_players": TYPE_FLOAT,
+	"max_players": TYPE_FLOAT, "teams": TYPE_BOOL, "spells_default": TYPE_BOOL,
+	"defaults": TYPE_DICTIONARY,
+}
+
+var modes: Dictionary[String, Dictionary] = {}
 var maps: Dictionary[String, Dictionary] = {}
 var presets: Dictionary[String, Dictionary] = {}
 var campaign: Dictionary[String, Dictionary] = {}
@@ -16,6 +23,7 @@ func _ready() -> void:
 
 ## (Re)loads all data folders.
 func reload() -> void:
+	modes = load_modes("res://modes")
 	maps = load_json_dir_set(_dirs("maps"))
 	presets = load_json_dir_set(_dirs("presets"))
 	campaign = load_json_dir_set(_dirs("campaign"))
@@ -33,8 +41,19 @@ func load_tuning() -> void:
 
 ## Prints a one-line overview of everything loaded.
 func print_summary() -> void:
-	print("Registry: %d maps %s, %d presets %s, %d campaign levels" % [
-		maps.size(), maps.keys(), presets.size(), presets.keys(), campaign.size()])
+	print("Registry: %d modes %s, %d maps %s, %d presets %s, %d campaign levels" % [
+		modes.size(), modes.keys(), maps.size(), maps.keys(), presets.size(), presets.keys(),
+		campaign.size()])
+
+
+## Ids of the maps that list `mode_id` in their `modes`, sorted.
+func maps_for_mode(mode_id: String) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in maps:
+		if mode_id in (maps[id].get("modes", []) as Array):
+			out.append(id)
+	out.sort()
+	return out
 
 
 func _dirs(sub: String) -> Array[String]:
@@ -74,3 +93,29 @@ static func load_json(path: String) -> Dictionary:
 		push_error("Registry: %s: missing field 'id'" % path)
 		return {}
 	return data
+
+
+## Loads `<dir>/*/mode.json`, validated (docs/05 §3); bad modes are reported and skipped.
+static func load_modes(dir: String) -> Dictionary[String, Dictionary]:
+	var out: Dictionary[String, Dictionary] = {}
+	for sub: String in DirAccess.get_directories_at(dir):
+		var path: String = dir.path_join(sub).path_join("mode.json")
+		if not FileAccess.file_exists(path):
+			continue
+		var data: Dictionary = load_json(path)
+		if not data.is_empty() and validate_mode(data, path):
+			out[data["id"]] = data
+	return out
+
+
+## True if the mode dictionary has every field of docs/05 §3 with the right type.
+static func validate_mode(d: Dictionary, path: String) -> bool:
+	for field: String in MODE_FIELDS:
+		var v: Variant = d.get(field)
+		if typeof(v) != MODE_FIELDS[field] and not (MODE_FIELDS[field] == TYPE_FLOAT and v is int):
+			push_error("Registry: %s: field '%s' missing or wrong type" % [path, field])
+			return false
+	if not ResourceLoader.exists(d["script"]):
+		push_error("Registry: %s: script '%s' not found" % [path, d["script"]])
+		return false
+	return true
