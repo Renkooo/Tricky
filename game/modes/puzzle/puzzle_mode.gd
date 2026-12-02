@@ -77,6 +77,10 @@ func on_tick(delta: float) -> void:
 				tower.remove_piece(pid)
 
 
+func get_ai_hints(player_id: int) -> Dictionary:
+	return {"objective": "puzzle", "ceiling": _laser.row(ctx.towers[player_id].shift_cells)}
+
+
 func get_hud_state(player_id: int) -> Dictionary:
 	var score: int = _score[player_id] if _done[player_id] else _live_score(player_id)
 	return {"score": score, "laser_row": _laser.row(ctx.towers[player_id].shift_cells),

@@ -43,7 +43,7 @@ _Last update: 2026-12-02_
 ## Open items / known issues
 - M3 not yet tested by humans over a real network (Tailscale) or Mac↔Windows.
 - M4 needs visual/feel testing of all effects and orb placement; headless 3-player race with 100 ms / 5 % loss passed.
-- M5 needs human playtesting against Easy/Hard (including spells), five-bot performance on screen, and disconnect takeover over a real network. The host restores settled pieces from its latest snapshot; the in-flight piece is skipped.
+- M5 bots were rewritten after René's playtest (wrong heightmap); numbers in DECISIONS. Remaining: tall narrow Race towers (>25 cells) topple often (physics), Hard finishes only after retries. M5 needs human playtesting against Easy/Hard (including spells), five-bot performance on screen, and disconnect takeover over a real network. The host restores settled pieces from its latest snapshot; the in-flight piece is skipped.
 - M5 automated QA: Training with 1–5 bots, pure placement search, bot slot replacement, host takeover, and localhost host+client+bot Race smoke passed. Full build: 163/163 tests; Windows/macOS ZIPs produced and checked for archive integrity. Godot logged only a non-fatal sandbox error saving editor settings outside the repo.
 - `RuleSet.platform_variant` unused (deferred to M7).
 - Race has no fail state (René didn't ask for one yet).

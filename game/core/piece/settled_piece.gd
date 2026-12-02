@@ -53,6 +53,11 @@ func center_px() -> Vector2:
 	return transform * (sum / _cell_centers.size())
 
 
+## Cell centres in parent space (px).
+func cell_centers_px() -> PackedVector2Array:
+	return transform * _cell_centers
+
+
 ## Highest point (smallest y, parent space) of any cell corner.
 func top_y() -> float:
 	var top: float = INF

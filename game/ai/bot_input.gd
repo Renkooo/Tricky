@@ -1,19 +1,37 @@
 class_name BotInput
 extends Node
-## Generates the same commands as PlayerInput for one host-owned tower.
+## Plays one host-owned tower through the same commands as a human (never teleports a piece).
+## Per piece: think delay -> PlacementSearch picks a target -> rotate / half-cell moves while the
+## piece is still high above the tower -> hard or soft drop once aligned. The position is
+## re-read every step, so wind drift and rotation kicks are corrected on the fly. If the piece
+## gets too close to the tower before it is aligned, it stops moving sideways (a side bump
+## lands a piece at once) and re-plans for where it is.
 
 signal command(cmd: int, arg: int)
+
+## Dev/tuning only (bot_eval.gd): {"w.<weight>": v, "p.<profile key>": v} overrides of bot_profiles.json.
+static var overrides: Dictionary = {}
+
+const AWAY_MARGIN_HALF_COLS := 4  ## clear distance from the platform edge when dumping a piece
+const SURFACE_EPS := 0.3  ## cells the surface may move before the plan is redone
 
 var tower: Tower
 var mode: GameMode
 var skill: String = "medium"
 var enabled: bool = false
 var spell_system: SpellSystem
+## Chosen placement of the current piece ({rot, half_x, x, ...}), empty while thinking.
+var plan: Dictionary = {}
+## Instrumentation for ai/dev/bot_eval.gd.
+var decide_usec: int = 0
+var decisions: int = 0
 
 var _profile: Dictionary
+var _weights: Dictionary
 var _rng := RandomNumberGenerator.new()
 var _piece_id: int = -1
-var _target: Dictionary = {}
+var _surface: Array[float] = []
+var _locked: bool = false  ## re-planned in place: no more sideways moves for this piece
 var _delay: float = 0.0
 var _action: float = 0.0
 var _cast_delay: float = 2.0
@@ -23,7 +41,15 @@ func setup(p_tower: Tower, p_mode: GameMode, p_skill: String, seed_value: int) -
 	tower = p_tower
 	mode = p_mode
 	skill = p_skill if p_skill in ["easy", "medium", "hard"] else "medium"
-	_profile = Registry.load_json("res://ai/bot_profiles.json")[skill]
+	var data: Dictionary = Registry.load_json("res://ai/bot_profiles.json")
+	_profile = data[skill].duplicate()
+	_weights = data.get("weights", {}).duplicate(true)
+	for key: String in overrides:
+		if key.begins_with("p."):
+			_profile[key.substr(2)] = overrides[key]
+		else:
+			for objective: String in _weights:
+				_weights[objective][key.substr(2)] = overrides[key]
 	_rng.seed = seed_value
 
 
@@ -39,41 +65,116 @@ func _process(delta: float) -> void:
 		return
 	if piece.id != _piece_id:
 		_piece_id = piece.id
-		_target.clear()
+		plan = {}
+		_locked = false
 		command.emit(PlayerInput.Cmd.SOFT_DROP_OFF, 0)
 		_delay = float(_profile.think_s)
 		_action = 0.0
 	_delay -= delta
 	if _delay > 0.0:
 		return
-	if _target.is_empty():
-		var objective: String = "height" if Match.mode_id == "race" else "survive"
-		var hints: Dictionary = {"objective": objective}
-		if Match.mode_id == "puzzle":
-			hints["danger_height"] = float(mode.ctx.line("laser"))
-		var options: Array[Dictionary] = PlacementSearch.search(piece.kind, piece.variant,
-				mode.ctx.map, PlacementSearch.heights(mode.ctx.map, tower.get_settled_pieces()), hints)
-		if options.is_empty():
-			return
-		var choice: int = 0
-		if _rng.randf() < float(_profile.random_chance):
-			choice = _rng.randi_range(0, mini(int(_profile.random_top), options.size()) - 1)
-		_target = options[choice]
+	if plan.is_empty() and not _plan(piece):
+		return
 	_action -= delta
-	if _action > 0.0:
+	if _action <= 0.0:
+		_action = float(_profile.action_s)
+		if not _locked and _surface_changed():
+			_plan(piece)  # the tower moved (settling / toppling pieces): aim again
+		_step(piece)
+
+
+## Searches a target for the piece. False = nothing reachable (piece just falls).
+func _plan(piece: ControlledPiece) -> bool:
+	var t0: int = Time.get_ticks_usec()
+	_surface = BotHeightmap.build(mode.ctx.map, tower.get_settled_pieces())
+	var hints: Dictionary = _hints()
+	var next_kind: int = -1
+	if bool(_profile.lookahead) and tower.rules.preview_count > 0:
+		next_kind = tower.next_pieces(1)[0]
+	if bool(hints.get("clear", false)):
+		plan = _away_plan(piece)
+		return true
+	var options: Array[Dictionary] = PlacementSearch.search(piece.kind, piece.variant, _surface, hints, next_kind)
+	decide_usec += Time.get_ticks_usec() - t0
+	decisions += 1
+	if options.is_empty():
+		return false
+	var choice: int = 0
+	if _rng.randf() < float(_profile.random_chance):
+		var pool: Array[Dictionary] = options.slice(0, int(_profile.random_top)).filter(
+				func(o: Dictionary) -> bool: return o.stable)
+		if not pool.is_empty():
+			plan = pool[_rng.randi_range(0, pool.size() - 1)]
+			return true
+	plan = options[choice]
+	return true
+
+
+## Target far left of the platform: the piece falls past the tower without touching it.
+func _away_plan(piece: ControlledPiece) -> Dictionary:
+	var span: Vector2 = BotHeightmap.platform_span(mode.ctx.map)
+	var half_x: int = int(span.x) - 2 * PieceDefs.box_size(piece.kind, piece.variant) - AWAY_MARGIN_HALF_COLS
+	return {"rot": piece.rot_index, "half_x": half_x, "x": float(half_x * Grid.HALF_CELL), "stable": false}
+
+
+func _surface_changed() -> bool:
+	var now: Array[float] = BotHeightmap.build(mode.ctx.map, tower.get_settled_pieces())
+	for i in now.size():
+		if absf(now[i] - _surface[i]) > SURFACE_EPS and (now[i] > -INF or _surface[i] > -INF):
+			return true
+	return false
+
+
+func _hints() -> Dictionary:
+	var hints: Dictionary = mode.get_ai_hints(tower.player_id)
+	hints["weights"] = _weights.get(str(hints.get("objective", "survive")), {})
+	hints["mass"] = BotHeightmap.mass(tower.get_settled_pieces())
+	hints["span"] = BotHeightmap.platform_span(mode.ctx.map)
+	return hints
+
+
+## One command towards the plan.
+func _step(piece: ControlledPiece) -> void:
+	var dx: float = float(plan.x) - piece.position.x
+	var turn: int = posmod(int(plan.rot) - piece.rot_index, PieceDefs.ROTATIONS)
+	if not _locked and (turn != 0 or absf(dx) > Grid.HALF_CELL * 0.5) and _too_low(piece, dx):
+		_lock_in_place(piece)
 		return
-	_action = float(_profile.action_s)
-	if piece.rot_index != int(_target.rot):
-		command.emit(PlayerInput.Cmd.ROTATE_CW, 0)
-		return
-	var dx: float = float(_target.x) - piece.position.x
-	if absf(dx) > Grid.HALF_CELL * 0.35:
-		command.emit(PlayerInput.Cmd.MOVE_R_HALF if dx > 0.0 else PlayerInput.Cmd.MOVE_L_HALF, 0)
-		return
-	if bool(_profile.hard_drop) and int(_target.support) >= 2 and float(_target.holes) < 1.5:
+	if turn != 0:
+		command.emit(PlayerInput.Cmd.ROTATE_CCW if turn == 3 else PlayerInput.Cmd.ROTATE_CW, 0)
+	elif absf(dx) > Grid.HALF_CELL * 0.5:
+		var full: bool = absf(dx) > Grid.CELL * 0.9
+		var left: int = PlayerInput.Cmd.MOVE_L_FULL if full else PlayerInput.Cmd.MOVE_L_HALF
+		var right: int = PlayerInput.Cmd.MOVE_R_FULL if full else PlayerInput.Cmd.MOVE_R_HALF
+		command.emit(right if dx > 0.0 else left, 0)
+	elif bool(_profile.hard_drop) and bool(plan.stable):
 		command.emit(PlayerInput.Cmd.HARD_DROP, 0)
 	elif bool(_profile.soft_drop):
 		command.emit(PlayerInput.Cmd.SOFT_DROP_ON, 0)
+
+
+## True when moving sideways / turning now could bump into the tower: the piece bottom is less
+## than `safe_margin_cells` above the highest surface it could touch while travelling.
+func _too_low(piece: ControlledPiece, dx: float) -> bool:
+	var box: int = PieceDefs.box_size(piece.kind, piece.variant)
+	var left: int = floori(minf(piece.position.x, piece.position.x + dx) / Grid.HALF_CELL)
+	var right: int = ceili((maxf(piece.position.x, piece.position.x + dx) + box * Grid.CELL) / Grid.HALF_CELL)
+	var high: float = -INF
+	for col in range(maxi(left, 0), mini(right, _surface.size())):
+		high = maxf(high, _surface[col])
+	var bottom: float = -piece.position.y / Grid.CELL - 1.0 - float(box)
+	return bottom - high < float(_profile.safe_margin_cells)
+
+
+## Too late to reach the target: aim at the best spot reachable with the current rotation/x.
+func _lock_in_place(piece: ControlledPiece) -> void:
+	_locked = true
+	var cells: Array[Vector2i] = PieceDefs.cells(piece.kind, piece.rot_index, piece.variant)
+	var half_x: int = roundi(piece.position.x / Grid.HALF_CELL)
+	var here: Dictionary = {}
+	if half_x >= 0 and half_x + 2 * PieceDefs.box_size(piece.kind, piece.variant) <= _surface.size():
+		here = PlacementSearch.evaluate(cells, piece.rot_index, half_x, _surface, _hints())
+	plan = here if not here.is_empty() else {"rot": piece.rot_index, "x": piece.position.x, "stable": false}
 
 
 func _try_cast() -> void:

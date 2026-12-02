@@ -47,6 +47,11 @@ func step(delta: float, heights: Dictionary) -> void:
 			_watcher.update(id, heights[id], delta)
 
 
+## `clear`: the tower is on the finish line, so the bot should not disturb it with new pieces.
+func get_ai_hints(player_id: int) -> Dictionary:
+	return {"objective": "race", "clear": _heights.get(player_id, 0.0) >= _watcher.finish}
+
+
 func get_hud_state(player_id: int) -> Dictionary:
 	return {"time": elapsed, "height": _heights.get(player_id, 0.0), "finish": _watcher.finish,
 			"holding": _watcher.is_holding(player_id), "hold_left": _watcher.hold_left(player_id)}
