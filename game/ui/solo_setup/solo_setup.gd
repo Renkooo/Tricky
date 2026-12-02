@@ -12,7 +12,7 @@ var _difficulty: OptionButton
 var _rounds: HSlider
 var _rounds_label: Label
 var _modes: Array[String] = []
-var _maps: Array[String] = []  ## parallel to the map options after "Náhodná"
+var _maps: Array[String] = []  ## parallel to the map options after "Random"
 var _difficulties: Array[String] = []
 
 
@@ -25,20 +25,20 @@ func _ready() -> void:
 	box.custom_minimum_size.x = 420.0
 	center.add_child(box)
 	var title := Label.new()
-	title.text = "Hrať sólo"
+	title.text = "Play solo"
 	title.add_theme_font_size_override("font_size", 48)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	_modes.assign(Registry.modes.keys())
 	_modes.sort()
-	_mode = _option(box, "Režim")
+	_mode = _option(box, "Mode")
 	for id in _modes:
 		_mode.add_item(SoloSetupCfg.mode_name(id))
 	_mode.item_selected.connect(_fill_maps)
-	_map = _option(box, "Mapa")
+	_map = _option(box, "Map")
 	_difficulties.assign(Registry.presets.keys())
 	_difficulties.sort_custom(func(a: String, b: String) -> bool: return _diff_order(a) < _diff_order(b))
-	_difficulty = _option(box, "Obtiažnosť")
+	_difficulty = _option(box, "Difficulty")
 	for id in _difficulties:
 		_difficulty.add_item(SoloSetupCfg.difficulty_name(id))
 	_difficulty.select(maxi(_difficulties.find("medium"), 0))
@@ -53,11 +53,11 @@ func _ready() -> void:
 	box.add_child(_rounds)
 	_update_rounds_label()
 	var start := Button.new()
-	start.text = "Štart"
+	start.text = "Start"
 	start.pressed.connect(func() -> void: start_requested.emit(current_cfg()))
 	box.add_child(start)
 	var back := Button.new()
-	back.text = "Späť"
+	back.text = "Back"
 	back.pressed.connect(back_requested.emit)
 	box.add_child(back)
 	_fill_maps()
@@ -81,7 +81,7 @@ func current_cfg() -> Dictionary:
 func _fill_maps(_idx: int = 0) -> void:
 	_maps = Registry.maps_for_mode(_modes[_mode.selected])
 	_map.clear()
-	_map.add_item("Náhodná")
+	_map.add_item("Random")
 	for id in _maps:
 		_map.add_item(String(Registry.maps[id].get("name", id)))
 
@@ -96,7 +96,7 @@ func _option(box: VBoxContainer, caption: String) -> OptionButton:
 
 
 func _update_rounds_label() -> void:
-	_rounds_label.text = "Počet kôl: %d" % int(_rounds.value)
+	_rounds_label.text = "Rounds: %d" % int(_rounds.value)
 
 
 func _diff_order(id: String) -> int:

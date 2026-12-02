@@ -2,7 +2,7 @@ class_name Hud
 extends Control
 ## In-match HUD (mounted by MatchScene into %HudLayer): countdown, per-mode info rows from
 ## `get_hud_state`, next-piece preview, wind / tilt warnings, pause overlay (Esc). Reads only;
-## the one action it takes is `Match.reset()` for "Do menu".
+## the one action it takes is `Match.reset()` for "Main menu".
 
 var scene: MatchScene  ## set by MatchScene before add_child
 
@@ -40,16 +40,16 @@ func _process(delta: float) -> void:
 	var tower: Tower = scene.towers.get(Match.local_player_id)
 	if scene.mode == null or tower == null:
 		return
-	_info.text = "Kolo %d / %d\n%s" % [Match.round_index, Match.rounds,
+	_info.text = "Round %d / %d\n%s" % [Match.round_index, Match.rounds,
 			"\n".join(HudFormat.rows(scene.mode.get_hud_state(Match.local_player_id)))]
 	_preview.set_kinds(tower.next_pieces(maxi(1, tower.rules.preview_count)))
 	_tick_alert(_wind, delta)
 	_tick_alert(_tilt, delta)
 	var parts: PackedStringArray = []
 	if not _wind.is_empty():
-		parts.append("VIETOR %s %.1f s" % ["→" if _wind["dir"] > 0 else "←", _wind["left"]])
+		parts.append("WIND %s %.1f s" % ["→" if _wind["dir"] > 0 else "←", _wind["left"]])
 	if not _tilt.is_empty():
-		parts.append("NAKLONENIE %s %.0f° %.1f s" % ["→" if _tilt["deg"] > 0.0 else "←", absf(_tilt["deg"]), _tilt["left"]])
+		parts.append("TILT %s %.0f° %.1f s" % ["→" if _tilt["deg"] > 0.0 else "←", absf(_tilt["deg"]), _tilt["left"]])
 	_alert.text = "   ".join(parts)
 
 
@@ -113,17 +113,17 @@ func _build_pause() -> void:
 	box.name = "Box"
 	center.add_child(box)
 	var title := Label.new()
-	title.text = "Pauza"
+	title.text = "Paused"
 	title.add_theme_font_size_override("font_size", 48)
 	box.add_child(title)
 	var resume := Button.new()
 	resume.name = "Resume"
 	_resume = resume
-	resume.text = "Pokračovať"
+	resume.text = "Resume"
 	resume.pressed.connect(_set_paused.bind(false))
 	box.add_child(resume)
 	var menu := Button.new()
-	menu.text = "Do menu"
+	menu.text = "Main menu"
 	menu.pressed.connect(_to_menu)
 	box.add_child(menu)
 
