@@ -8,5 +8,5 @@
   "max_players": 6,
   "teams": false,
   "spells_default": true,
-  "defaults": { "pieces": 30 }
+  "defaults": { "pieces": 30, "lives": 3 }
 }

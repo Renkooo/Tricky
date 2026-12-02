@@ -32,18 +32,17 @@ func test_finish_needs_hold_and_resets() -> void:
 	assert_signal_emit_count(f, "reached", 1)
 
 
-func test_laser_touch_and_count() -> void:
+func test_laser_shared_lower_clamp_and_shift() -> void:
 	var w := LaserWatcher.new()
-	w.setup(7.0)
-	watch_signals(w)
-	var low: Array[float] = [1.0, 6.0, 6.9]
-	assert_false(w.check(0, low))
-	assert_eq(w.count_below(low), 3)
-	var touch: Array[float] = [1.0, 7.0]
-	assert_true(w.check(0, touch))
-	assert_true(w.check(0, low))  # stays crossed
-	assert_signal_emit_count(w, "crossed", 1)
-	assert_eq(w.count_below(touch), 1)
+	w.setup(7.0, 5.0)
+	w.lower()
+	w.lower()
+	w.lower()
+	assert_eq(w.row(), 5.0)  # clamped at the floor
+	assert_eq(w.row(2), 3.0)  # tower shifted up 2 sees it lower
+	assert_true(w.touches(5.0))
+	assert_false(w.touches(4.0))
+	assert_true(w.touches(4.0, 1))
 
 
 func test_piece_counter() -> void:

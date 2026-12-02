@@ -5,7 +5,8 @@ extends RefCounted
 ## "key: value", so a new mode needs no HUD code. Plain English until translation keys (M8).
 
 const _STAT_LABELS: Dictionary[String, String] = {"time": "Time", "height": "Height", "placed": "Placed",
-		"lives": "Lives", "score": "Score"}
+		"used": "Pieces used", "lives": "Lives", "score": "Score", "pieces_left": "Pieces left",
+		"laser_row": "Laser"}
 const _FLAG_LABELS: Dictionary[String, String] = {"won": "won", "eliminated": "eliminated",
 		"reached": "finish", "laser_hit": "laser", "done": "done", "holding": "holding"}
 const _HIDDEN: Array[String] = ["target", "finish", "hold_left"]  # consumed by their partner key
@@ -25,7 +26,7 @@ static func rows(state: Dictionary) -> Array[String]:
 			out.append("Placed %d / %d" % [int(v), int(state["target"])])
 		elif k == "height" and state.has("finish"):
 			out.append("Height %.1f / %.1f" % [float(v), float(state["finish"])])
-		elif k == "laser":
+		elif k == "laser_row" or k == "laser":
 			out.append("Laser %.1f" % float(v))
 		elif v is bool:
 			if v:

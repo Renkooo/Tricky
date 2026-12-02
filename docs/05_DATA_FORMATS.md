@@ -83,8 +83,8 @@ Not runtime-tunable: physics ticks and solver iterations (project.godot only).
   "teams": false, "spells_default": true,
   "defaults": { "hold_time_s": 3.0 } }
 ```
-All fields are required (Registry validates, bad files are skipped with `push_error`). `defaults` are overridden by `map.mode_values[mode_id]`; optional key `countdown_s` (default 3). Lines are heights in cells above platform row 0 (`finish`: tower height >= finish; `laser`: a piece top >= laser touches it).
-Defaults of the M2 modes: race `{"hold_time_s": 3.0}` (needs finish), survival `{"pieces": 30}`, puzzle `{"pieces": 15}` (needs laser; lives come from the RuleSet).
+All fields are required (Registry validates, bad files are skipped with `push_error`). `defaults` are overridden by the optional `by_difficulty[difficulty_id]` object (same keys; applied by `MatchContext.merge_mode_values` for every mode), and finally by `map.mode_values[mode_id]` (map wins); optional key `countdown_s` (default 3). Lines are heights in cells above platform row 0 (`finish`: tower height >= finish; `laser`: a piece top >= laser touches it).
+Defaults of the M2 modes: race `{"hold_time_s": 3.0}` (needs finish); survival `{"pieces": 30, "lives": 3}` (lives are fixed per mode: the RuleSet/difficulty `lives` is ignored by Survival; a map may still override via mode_values); puzzle `{"drop_penalty": "shift_tower"}` + `"by_difficulty": {"hard": {"drop_penalty": "lower_laser_all"}}` (needs laser; no pieces budget, no lives).
 
 ## 4. Spells / chaos (`spell_list.json`, `chaos_list.json`)
 ```json

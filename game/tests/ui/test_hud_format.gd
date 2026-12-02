@@ -8,12 +8,10 @@ func test_race_rows() -> void:
 
 
 func test_survival_and_puzzle_rows() -> void:
-	assert_eq(HudFormat.rows({"lives": 2, "placed": 4, "target": 30}),
-			["Lives: 2", "Placed 4 / 30"] as Array[String])
-	var rows: Array[String] = HudFormat.rows({"lives": 3, "placed": 1, "target": 15, "score": 7,
-			"laser": 4.2, "done": false})
-	assert_true("Score: 7" in rows and "Laser 4.2" in rows)
-	assert_eq(rows.size(), 4)
+	assert_eq(HudFormat.rows({"lives": 2, "pieces_left": 12}),
+			["Lives: 2", "Pieces left: 12"] as Array[String])
+	var rows: Array[String] = HudFormat.rows({"score": 7, "laser_row": 4.0, "done": false})
+	assert_eq(rows, ["Score: 7", "Laser 4.0"] as Array[String])
 
 
 func test_unknown_key_is_generic() -> void:

@@ -72,9 +72,10 @@ Every mode = a `GameMode` script + default rules JSON. Every mode works with any
 ### Puzzle (close to the original)
 - A **laser line** sits above the platform. Pieces are **unlimited**.
 - Goal: fit as many pieces as possible **fully below the laser**. Most pieces wins (tiebreak = lower tower).
-- **Dropped piece** → the tower comes **1 cell closer to the laser** (implemented by lowering the laser 1 row). Any settled pieces that now touch the laser are **removed**; play continues.
+- The laser is **one shared line**, at the same height for everybody (map `lines.laser`).
+- **Dropped piece** (Easy/Medium, `drop_penalty: shift_tower`) → only **your tower** (platform + pieces) is moved **up 1 cell**, closer to the laser. Hard (`lower_laser_all`) → the shared laser goes **down 1 row for everyone**. Either way, settled pieces that now touch the laser are **removed**; play continues. A tower is not moved further once a 1-cell piece would no longer fit below the laser.
 - If **the piece you just placed** settles touching/crossing the laser → that one piece is removed and **your round ends**.
-- No lives in Puzzle (the laser shift is the drop penalty).
+- No lives in Puzzle (the drop penalty is the shift / lowered laser). Score = pieces fully below the laser when your round ends.
 
 ### Co-op tower
 - Teams of 2–3 share **one wide platform**; each teammate controls their own falling piece simultaneously (separate spawn points from the map).
