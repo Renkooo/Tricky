@@ -222,7 +222,8 @@ func send_shift_up(pid, cells); send_remove_piece(pid, piece_id); send_stop_spaw
 # net/snapshot_buffer.gd (SnapshotBuffer, pure): push(snap, now) / sample(now) (100 ms interpolation) / latest() / remove_piece(id)
 # net/remote_tower_proxy.gd (RemoteTowerProxy, HOST ONLY) - what modes see instead of a Tower for a remote player:
 #   get_top_height_cells(); get_settled_pieces() -> Array[RemotePieceInfo{id, top_cells()}]; shift_up(n); remove_piece(id);
-#   spawning_enabled (setter forwards); shift_cells; signals piece_settled / piece_dropped / height_changed
+#   spawning_enabled (setter forwards); shift_cells; signals piece_settled / piece_dropped / height_changed; crumble_next() -> bool; crumble_cells_left() -> int (M6)
+# net/match_sync.gd M6: chaos_warning/started/ended (host: send_chaos_*), set_control_swap(a, b) / clear_control_swap(), route_command(src, cmd, arg) -> bool; see docs/04 §9
 # net/hud_mirror_mode.gd (HudMirrorMode): client-side stand-in for the mode node; get_hud_state(pid) = host's last states
 ```
 Modes may only use on `ctx.towers[id]`: `get_top_height_cells, get_settled_pieces (items with id + top_cells()), shift_up, remove_piece, spawning_enabled, shift_cells`. `GameMode.on_player_left(pid)` is called on the host when a client disconnects.

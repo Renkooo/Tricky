@@ -22,6 +22,22 @@ var _since_full: Dictionary[int, float] = {}
 var _asleep: Dictionary[int, Dictionary] = {}
 var _meta_sent: Dictionary[int, Dictionary] = {}
 var _materials: Array[String] = MaterialDB.ids()
+var _hooks: Array[Array] = []  ## [signal, callable] connections made in start(), undone in stop()
+
+
+func _ready() -> void:
+	if Net.match_sync != null:
+		Net.match_sync.platform_crumbled.connect(_on_platform_crumbled)
+
+
+func _hook(sig: Signal, c: Callable) -> void:
+	sig.connect(c)
+	_hooks.append([sig, c])
+
+
+func _on_platform_crumbled(pid: int, x: int, y: int) -> void:
+	if views.has(pid):
+		views[pid].crumble_cell(x, y)
 
 
 ## Starts sending one locally simulated `tower` as player `pid`.
@@ -33,9 +49,22 @@ func start(tower: Tower, pid: int) -> void:
 	_since_full[pid] = FULL_INTERVAL_S  # first snapshot is full
 	_asleep[pid] = {}
 	_meta_sent[pid] = {}
+	var sync: MatchSync = Net.match_sync
+	_hook(tower.platform_crumbled, func(x: int, y: int) -> void: sync.report_crumbled(pid, x, y))
+	_hook(sync.crumble_requested, func(who: int) -> void:
+		if who == pid:
+			tower.crumble_next())
+	_hook(sync.command_delivered, func(who: int, cmd: int, _arg: int) -> void:
+		if who == pid:
+			tower.handle_external_command(cmd))
 
 
 func stop() -> void:
+	for h in _hooks:
+		var sig: Signal = h[0]
+		if sig.is_connected(h[1]):
+			sig.disconnect(h[1])
+	_hooks.clear()
 	_sources.clear()
 	_last_pid = -1
 	_seq.clear()
@@ -70,7 +99,8 @@ func build_snapshot(full: bool, pid: int = -1) -> Dictionary:
 	var asleep_map: Dictionary = _asleep[pid]
 	var meta_map: Dictionary = _meta_sent[pid]
 	var snap: Dictionary = {"tower_id": pid, "seq": _seq[pid], "base_y": tower.get_base_y(),
-			"spawn_top_y": tower.get_spawn_top_y(), "shift_cells": tower.shift_cells, "full": full}
+			"spawn_top_y": tower.get_spawn_top_y(), "shift_cells": tower.shift_cells, "full": full,
+			"angle": tower.platform_angle()}
 	var pieces: Array[Dictionary] = []
 	var live: Dictionary[int, bool] = {}
 	for p in tower.get_settled_pieces():
