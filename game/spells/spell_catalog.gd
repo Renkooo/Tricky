@@ -3,7 +3,7 @@ extends RefCounted
 ## Validated spell and orb data. A bad entry is skipped rather than crashing a match.
 
 const PATH := "res://spells/spell_list.json"
-const TYPES: Array[String] = ["light", "dark"]
+const TYPES: Array[String] = ["light", "dark", "sabotage"]  ## sabotage = Sabotage mode items, never orbs
 const TARGETS: Array[String] = ["self", "all", "opponent"]
 
 

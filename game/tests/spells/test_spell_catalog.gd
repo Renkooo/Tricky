@@ -2,7 +2,7 @@ extends GutTest
 
 
 func test_every_spell_has_a_loadable_implementation() -> void:
-	assert_eq(Registry.spells.size(), 13)
+	assert_eq(Registry.spells.size(), 17)
 	for id: String in Registry.spells:
 		var entry: Dictionary = Registry.spells[id]
 		assert_true(SpellCatalog.valid(entry), id)

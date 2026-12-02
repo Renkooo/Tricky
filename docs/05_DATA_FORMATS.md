@@ -85,7 +85,7 @@ Not runtime-tunable: physics ticks and solver iterations (project.godot only).
   "defaults": { "hold_time_s": 3.0 } }
 ```
 All fields are required (Registry validates, bad files are skipped with `push_error`). `defaults` are overridden by the optional `by_difficulty[difficulty_id]` object (same keys; applied by `MatchContext.merge_mode_values` for every mode), and finally by `map.mode_values[mode_id]` (map wins); optional key `countdown_s` (default 3). Lines are heights in cells above platform row 0 (`finish`: tower height >= finish; `laser`: a piece top >= laser touches it).
-Defaults of the M2 modes: race `{"hold_time_s": 3.0}` (needs finish); survival `{"pieces": 30, "lives": 3}` (lives are fixed per mode: the RuleSet/difficulty `lives` is ignored by Survival; a map may still override via mode_values); puzzle `{"drop_penalty": "shift_tower"}` + `"by_difficulty": {"hard": {"drop_penalty": "lower_laser_all"}}` (needs laser; no pieces budget, no lives).
+Defaults of the M2 modes: race `{"hold_time_s": 3.0}` (needs finish); survival `{"pieces": 30, "lives": 3}` (lives are fixed per mode: the RuleSet/difficulty `lives` is ignored by Survival; a map may still override via mode_values); puzzle `{"drop_penalty": "shift_tower"}` + `"by_difficulty": {"hard": {"drop_penalty": "lower_laser_all"}}` (needs laser; no pieces budget, no lives); sabotage `{"hold_time_s": 3.0, "clean_delay_s": 3.0, "points_per_clean": 1, "costs": {"bad_piece": 1, "stone": 2, "wheel": 2, "clock": 1}}` (needs finish, `spells_default` false).
 
 ## 4. Spells (`game/spells/spell_list.json`)
 ```json
@@ -98,7 +98,7 @@ Defaults of the M2 modes: race `{"hold_time_s": 3.0}` (needs finish); survival `
      "effect": {"material": "ice", "count": 3}}
   ]}
 ```
-`type` is `light` or `dark`; `target` is `self`, `all` opponents or one `opponent`.
+`type` is `light`, `dark` or `sabotage` (Sabotage-mode items `sab_*`, bought with points, never orbs); `target` is `self`, `all` opponents or one `opponent`.
 `duration` is seconds, zero for permanent or next-piece effects. Dark strength is the entry's
 difficulty multiplier times `RuleSet.dark_spell_strength`. Empty `icon` means the HUD uses a name
 until M9 art exists. The host can turn all spells off or list individual ids in `disabled_spells`.

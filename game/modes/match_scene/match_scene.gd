@@ -110,7 +110,7 @@ func _build_round() -> void:
 		mode = HudMirrorMode.new()
 	add_child(mode)
 	mode.setup(ctx)
-	if Match.spells_enabled:
+	if Match.spells_enabled or ctx.mode_id == "sabotage":
 		spells = SpellSystem.new()
 		add_child(spells)
 		spells.setup(self, ctx)
@@ -252,10 +252,10 @@ func _on_command(cmd: int, arg: int) -> void:
 		match cmd:
 			PlayerInput.Cmd.CAST_LIGHT:
 				if spells != null:
-					spells.cast("light")
+					spells.cast("sab_next" if spells.sabotage else "light")
 			PlayerInput.Cmd.CAST_DARK:
 				if spells != null:
-					spells.cast("dark")
+					spells.cast("sab_send" if spells.sabotage else "dark")
 			PlayerInput.Cmd.SELECT_TARGET:
 				if spells != null:
 					spells.select_slot(arg)
