@@ -36,6 +36,18 @@ func test_match_options_roundtrip() -> void:
 	assert_eq(o.settings(), want)
 
 
+func test_host_spell_options_roundtrip() -> void:
+	var o := MatchOptions.new()
+	add_child_autofree(o)
+	var want: Dictionary = LobbyFormat.settings("race", Match.RANDOM_MAP, "medium", 3,
+			false, ["ice", "wind"] as Array[String])
+	o.show_settings(want)
+	assert_eq(o.settings(), want)
+	var i: int = o._spell_ids.find("wind")
+	o._toggle_spell(i)
+	assert_false("wind" in o.settings().disabled_spells)
+
+
 func test_screens_instantiate_while_hosting() -> void:
 	var online := OnlineMenu.new()
 	add_child_autofree(online)

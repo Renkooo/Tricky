@@ -1,0 +1,242 @@
+{
+  "format_version": 1,
+  "id": "spell_list",
+  "orb": {
+    "lifetime_s": 20.0,
+    "clearance_cells": 5,
+    "radius_px": 18.0
+  },
+  "spells": [
+    {
+      "id": "anchor",
+      "type": "light",
+      "target": "self",
+      "duration": 0,
+      "script": "res://spells/anchor.gd",
+      "vfx_id": "anchor",
+      "sfx_id": "anchor",
+      "strength_by_difficulty": {
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 1.0
+      },
+      "icon": "",
+      "effect": {}
+    },
+    {
+      "id": "scaffold",
+      "type": "light",
+      "target": "self",
+      "duration": 10,
+      "script": "res://spells/scaffold.gd",
+      "vfx_id": "scaffold",
+      "sfx_id": "scaffold",
+      "strength_by_difficulty": {
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 1.0
+      },
+      "icon": "",
+      "effect": {
+        "min_height_cells": 16
+      }
+    },
+    {
+      "id": "slow_time",
+      "type": "light",
+      "target": "self",
+      "duration": 10,
+      "script": "res://spells/slow_time.gd",
+      "vfx_id": "slow_time",
+      "sfx_id": "slow_time",
+      "strength_by_difficulty": {
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 1.0
+      },
+      "icon": "",
+      "effect": {
+        "fall_multiplier": 0.5
+      }
+    },
+    {
+      "id": "glue",
+      "type": "light",
+      "target": "self",
+      "duration": 0,
+      "script": "res://spells/glue.gd",
+      "vfx_id": "glue",
+      "sfx_id": "glue",
+      "strength_by_difficulty": {
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 1.0
+      },
+      "icon": "",
+      "effect": {
+        "material": "glue",
+        "count": 3
+      }
+    },
+    {
+      "id": "shrink",
+      "type": "light",
+      "target": "self",
+      "duration": 0,
+      "script": "res://spells/shrink.gd",
+      "vfx_id": "shrink",
+      "sfx_id": "shrink",
+      "strength_by_difficulty": {
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 1.0
+      },
+      "icon": "",
+      "effect": {}
+    },
+    {
+      "id": "ice",
+      "type": "dark",
+      "target": "all",
+      "duration": 0,
+      "script": "res://spells/ice.gd",
+      "vfx_id": "ice",
+      "sfx_id": "ice",
+      "strength_by_difficulty": {
+        "easy": 0.9,
+        "medium": 1.0,
+        "hard": 1.1
+      },
+      "icon": "",
+      "effect": {
+        "material": "ice",
+        "count": 3
+      }
+    },
+    {
+      "id": "wind",
+      "type": "dark",
+      "target": "all",
+      "duration": 5,
+      "script": "res://spells/wind.gd",
+      "vfx_id": "wind",
+      "sfx_id": "wind",
+      "strength_by_difficulty": {
+        "easy": 0.9,
+        "medium": 1.0,
+        "hard": 1.1
+      },
+      "icon": "",
+      "effect": {
+        "accel_px_s2": 300.0,
+        "drift_cells_s": 0.5
+      }
+    },
+    {
+      "id": "earthquake",
+      "type": "dark",
+      "target": "all",
+      "duration": 3,
+      "script": "res://spells/earthquake.gd",
+      "vfx_id": "earthquake",
+      "sfx_id": "earthquake",
+      "strength_by_difficulty": {
+        "easy": 0.9,
+        "medium": 1.0,
+        "hard": 1.1
+      },
+      "icon": "",
+      "effect": {
+        "accel_px_s2": 1100.0,
+        "step_s": 0.18,
+        "platform_px": 2.0
+      }
+    },
+    {
+      "id": "giant",
+      "type": "dark",
+      "target": "all",
+      "duration": 0,
+      "script": "res://spells/giant.gd",
+      "vfx_id": "giant",
+      "sfx_id": "giant",
+      "strength_by_difficulty": {
+        "easy": 0.9,
+        "medium": 1.0,
+        "hard": 1.1
+      },
+      "icon": "",
+      "effect": {}
+    },
+    {
+      "id": "darkness",
+      "type": "dark",
+      "target": "all",
+      "duration": 8,
+      "script": "res://spells/darkness.gd",
+      "vfx_id": "darkness",
+      "sfx_id": "darkness",
+      "strength_by_difficulty": {
+        "easy": 0.9,
+        "medium": 1.0,
+        "hard": 1.1
+      },
+      "icon": "",
+      "effect": {
+        "radius_cells": 2.5,
+        "opacity": 0.88
+      }
+    },
+    {
+      "id": "mirror",
+      "type": "dark",
+      "target": "all",
+      "duration": 8,
+      "script": "res://spells/mirror.gd",
+      "vfx_id": "mirror",
+      "sfx_id": "mirror",
+      "strength_by_difficulty": {
+        "easy": 0.9,
+        "medium": 1.0,
+        "hard": 1.1
+      },
+      "icon": "",
+      "effect": {}
+    },
+    {
+      "id": "lightning",
+      "type": "dark",
+      "target": "opponent",
+      "duration": 0,
+      "script": "res://spells/lightning.gd",
+      "vfx_id": "lightning",
+      "sfx_id": "lightning",
+      "strength_by_difficulty": {
+        "easy": 0.9,
+        "medium": 1.0,
+        "hard": 1.1
+      },
+      "icon": "",
+      "effect": {}
+    },
+    {
+      "id": "curse",
+      "type": "dark",
+      "target": "opponent",
+      "duration": 0,
+      "script": "res://spells/curse.gd",
+      "vfx_id": "curse",
+      "sfx_id": "curse",
+      "strength_by_difficulty": {
+        "easy": 0.9,
+        "medium": 1.0,
+        "hard": 1.1
+      },
+      "icon": "",
+      "effect": {
+        "material": "rubber",
+        "count": 2
+      }
+    }
+  ]
+}

@@ -29,6 +29,16 @@ var _clients: int = 1
 var _t_stats: float = 0.0
 var _scene: Node
 var _result_seen: bool = false
+var _spell_check: bool = false
+var _spell_index: int = 0
+var _spell_received: int = 0
+var _next_spell_time: float = 0.0
+var _orb_spawned_smoke: bool = false
+var _orb_claimed_smoke: bool = false
+var _cast_requested_smoke: bool = false
+var _all_cast_smoke: bool = false
+const SPELL_ORDER: Array[String] = ["slow_time", "scaffold", "glue", "shrink", "ice",
+		"mirror", "wind", "earthquake", "giant", "darkness", "curse", "anchor", "lightning"]
 
 
 func _ready() -> void:
@@ -37,12 +47,17 @@ func _ready() -> void:
 		_args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	_role = _args.get("role", "host")
 	_mode = _args.get("mode", "survival")
+	_spell_check = _args.get("spells", "0") == "1"
 	_stack_target = int(_args.get("pieces", 40))
 	_clients = maxi(int(_args.get("clients", 1)), 1)
 	Net.set_player_name(_role)
 	Net.set_sim(int(_args.get("latency", 0)), float(_args.get("loss", 0.0)))
 	Net.lobby.match_starting.connect(_on_match_starting)
 	Match.phase_changed.connect(_on_phase)
+	Net.match_sync.spell_applied.connect(func(id: String, victim: int, _params: Dictionary, _strength: float) -> void:
+		if _spell_check and victim == Match.local_player_id:
+			_spell_received += 1
+			print("[%s] SPELL APPLIED %s to %d" % [_role, id, victim]))
 	get_tree().create_timer(TIMEOUT_S).timeout.connect(_finish.bind(1, "TIMEOUT"))
 	var port: int = int(_args.get("port", 7790))
 	if _role == "host":
@@ -72,7 +87,8 @@ func _host_check() -> void:
 		Net.lobby.set_ready(true)
 	elif Net.lobby.can_start():
 		_started = true
-		Net.lobby.set_settings({"mode_id": _mode, "map_id": "random", "difficulty_id": "medium", "rounds": 1})
+		Net.lobby.set_settings({"mode_id": _mode, "map_id": "random", "difficulty_id": "medium", "rounds": 1,
+				"spells_enabled": _spell_check})
 		Net.lobby.start()
 
 
@@ -90,18 +106,51 @@ func _on_phase(phase: int) -> void:
 	print("[%s] phase -> %s" % [_role, Match.Phase.keys()[phase]])
 	if phase == Match.Phase.PLAYING and _role == "client":
 		_driving = true
+	elif phase == Match.Phase.PLAYING and _role == "host" and _spell_check:
+		_next_spell_time = _t + 2.0
 	elif phase == Match.Phase.MATCH_END:
 		_result_seen = true
 		print("[%s] ROUND RESULT ranking=%s scores=%s stats=%s" % [_role, Match.round_results[0].ranking,
 				Match.scores, JSON.stringify(Match.round_results[0].stats)])
 		var ranking: Array = Match.round_results[0].ranking
 		var ok: bool = _mode != "survival" or (ranking[0] == 0 and ranking.size() == Match.player_ids.size())  # the host (0) outlasts the clients
+		if _spell_check and _role == "client":
+			ok = ok and (_cast_requested_smoke and _spell_received >= 8 if Match.local_player_id == 1
+				else _spell_received >= 1)
 		await get_tree().create_timer(FLUSH_S).timeout
 		_finish(0 if ok else 1, "OK" if ok else "unexpected ranking")
 
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _spell_check and _role == "host" and Match.phase == Match.Phase.PLAYING \
+			and _scene != null and _spell_index < SPELL_ORDER.size() and _t >= _next_spell_time:
+		_next_spell_time = _t + 1.0
+		var spell_id: String = SPELL_ORDER[_spell_index]
+		_spell_index += 1
+		(_scene as MatchScene).spells.debug_apply(spell_id)
+		print("[host] SPELL SENT %s" % spell_id)
+	if _spell_check and Match.phase == Match.Phase.PLAYING and _scene != null:
+		var system: SpellSystem = (_scene as MatchScene).spells
+		if _role == "host" and Match.player_ids.size() > 2 and not _all_cast_smoke and _spell_index >= 2:
+			_all_cast_smoke = true
+			system.inventory[0]["dark"] = "ice"
+			system.cast("dark")
+			print("[host] DARK CAST TO ALL")
+		if _role == "host" and not _orb_spawned_smoke and _t >= _next_spell_time - 0.5:
+			_orb_spawned_smoke = true
+			system._spawn(1, "light", 0.0)
+			print("[host] ORB SPAWNED for player 1")
+		elif _role == "client" and Match.local_player_id == 1 and not _orb_claimed_smoke \
+				and system.orbs.has(Match.local_player_id):
+			_orb_claimed_smoke = true
+			Net.match_sync.report_orb_claim(Match.local_player_id, system.orbs[Match.local_player_id].id)
+			print("[client] ORB CLAIM REQUESTED")
+		elif _role == "client" and _orb_claimed_smoke and not _cast_requested_smoke \
+				and not system.inventory_for(Match.local_player_id).light.is_empty():
+			_cast_requested_smoke = true
+			system.cast("light")
+			print("[client] LIGHT CAST REQUESTED")
 	if _scene != null and _role == "host" and _t - _t_stats >= 1.0 and Match.phase == Match.Phase.PLAYING:
 		_t_stats = _t
 		var views: Dictionary = (_scene as MatchScene).views
@@ -133,7 +182,10 @@ func _stack(tower: Tower) -> void:
 		var s: Dictionary = Net.stats()
 		print("[client] BANDWIDTH with %d settled pieces: tx=%.0f B/s rx=%.0f B/s (steady state, unreliable payload only)" % [
 				tower.settled_count(), s.tx_bps, s.rx_bps])
-		_finish(0, "OK (bandwidth run)")
+		var required: int = 8 if Match.local_player_id == 1 else 1
+		_finish(0 if not _spell_check or _spell_received >= required else 1,
+				"OK (bandwidth run, %d spells received)" % _spell_received if not _spell_check or _spell_received >= required
+				else "too few spells received: %d" % _spell_received)
 		return
 	_next = _t + STACK_INTERVAL_S
 	_dropped += 1

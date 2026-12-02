@@ -17,6 +17,8 @@ var mode: GameMode
 ## Towers simulated on this machine: every player offline, only the local one online.
 var towers: Dictionary[int, Tower] = {}
 var views: Dictionary[int, RemoteTowerView] = {}  ## remote players (online)
+var runtimes: Dictionary[int, SpellRuntime] = {}
+var spells: SpellSystem
 
 var _frames: Dictionary[int, Node2D] = {}  ## towers + views (camera range: get_base_y / get_spawn_top_y)
 var _net := MatchNet.new(self)
@@ -103,6 +105,10 @@ func _build_round() -> void:
 		mode = HudMirrorMode.new()
 	add_child(mode)
 	mode.setup(ctx)
+	if Match.spells_enabled:
+		spells = SpellSystem.new()
+		add_child(spells)
+		spells.setup(self, ctx)
 	for l in _lines:
 		l.mode = mode
 	mode.round_finished.connect(_on_round_finished)
@@ -118,6 +124,10 @@ func _add_tower(id: int, x: float, ctx: MatchContext) -> void:
 	tower.position = Vector2(x, 0.0)
 	add_child(tower)
 	tower.setup(id, ctx.map, ctx.rules, ctx.seed_value)
+	var runtime := SpellRuntime.new()
+	tower.add_child(runtime)
+	runtime.setup(tower)
+	runtimes[id] = runtime
 	tower.process_mode = Node.PROCESS_MODE_DISABLED  # frozen during the countdown
 	var sync: MatchSync = Net.match_sync
 	tower.piece_settled.connect(func(pid: int) -> void: sync.report_settled(id, pid, _top_of(tower, pid)))
@@ -165,7 +175,18 @@ func forward(player_id: int, piece_id: int, settled: bool) -> void:
 
 func _on_command(cmd: int, arg: int) -> void:
 	if Match.phase == Match.Phase.PLAYING and not input_blocked and towers.has(Match.local_player_id):
-		towers[Match.local_player_id].handle_command(cmd, arg)
+		match cmd:
+			PlayerInput.Cmd.CAST_LIGHT:
+				if spells != null:
+					spells.cast("light")
+			PlayerInput.Cmd.CAST_DARK:
+				if spells != null:
+					spells.cast("dark")
+			PlayerInput.Cmd.SELECT_TARGET:
+				if spells != null:
+					spells.select_slot(arg)
+			_:
+				towers[Match.local_player_id].handle_command(cmd, arg)
 
 
 func _on_round_finished(ranking: Array[int]) -> void:
@@ -182,9 +203,14 @@ func _set_towers_active(on: bool) -> void:
 
 
 func _clear() -> void:
+	if spells != null:
+		spells.teardown()
+		spells.queue_free()
+		spells = null
 	for id in towers:
 		towers[id].queue_free()
 	towers = {}
+	runtimes.clear()
 	for id in views:
 		views[id].queue_free()
 	views = {}

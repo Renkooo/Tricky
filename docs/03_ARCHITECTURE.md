@@ -20,6 +20,7 @@ game/
     rule_set.gd        # typed RuleSet resource (all tunables)
     piece/             # ControlledPiece (kinematic) + SettledPiece (RigidBody2D) scenes
     tower/             # Tower scene: platform, pieces, height tracking, drop detection
+                       # TowerSpellState holds mirror/fall/wind flags and queued materials/variants
     platform/          # Platform builder from map cells (solid/crumble/pivot)
     input/             # PlayerInput: maps actions -> commands; local/remote/AI sources
     materials/         # materials.json + MaterialDB (builds PhysicsMaterial in code)
@@ -29,9 +30,13 @@ game/
     race/  survival/  puzzle/  coop/  sabotage/  battle_royale/  chaos/  campaign/  training/
   spells/
     spell.gd           # base class
-    spell_system.gd    # inventory, orbs, casting, targeting
+    spell_context.gd   # effect dependencies and host-chosen parameters
+    spell_runtime.gd   # timed effects on the tower owner's machine
+    spell_orb.gd       # visual pickup + cell contact
+    spell_catalog.gd   # validated data and seeded selection
+    spell_system.gd    # host inventory, orbs, casting, targeting
     spell_list.json
-    light/ dark/ targeted/   # one file per spell
+    <spell_id>.gd       # one file per spell
   chaos/
     chaos_event.gd  chaos_scheduler.gd  chaos_list.json  events/
   net/
@@ -144,10 +149,14 @@ static func resolve_rules(preset, overrides) -> RuleSet   # preset + custom over
 var ctx: MatchContext; scores; round_results [{ranking, points, stats}]; rules; countdown_left
 # Registry: modes (validated mode.json), maps_for_mode(mode_id) -> Array[String]
 
-# spells/spell.gd  (extends RefCounted)
-var id: String; var kind: int   # LIGHT, DARK, TARGETED
-func apply(ctx: SpellContext, caster_id: int, target_ids: Array[int]) -> void
-func duration() -> float
+# spells/spell.gd (RefCounted): one instance per application
+func can_cast(target: Object) -> bool
+func prepare(target: Object, rng: RandomNumberGenerator) -> Dictionary  # host-chosen params
+func host_prepare(target: Object, params: Dictionary) -> void          # remote proxy updates
+func apply(ctx: SpellContext) -> void            # tower owner's machine only
+func revert(ctx: SpellContext) -> void           # timed effects
+# SpellSystem: host owns orb schedule/inventory/cast validation; MatchSync carries reliable events.
+# SpellRuntime: tower owner applies effects; same timed effect reverts and refreshes its duration.
 
 # chaos/chaos_event.gd  (extends RefCounted)
 var id: String
@@ -177,7 +186,7 @@ func note_rx(bytes: int) -> void
 signal lobby_changed; signal match_starting(cfg: Dictionary)   # cfg: Match.configure keys + players, seed, online
 var state: LobbyState
 func set_ready(v: bool); func set_my_name(n: String); func my_slot() -> int
-func set_settings(d: Dictionary) -> bool   # host only: mode_id, map_id, difficulty_id, rounds
+func set_settings(d: Dictionary) -> bool   # host only: mode_id, map_id, difficulty_id, rounds, spells_enabled, disabled_spells
 func can_start() -> bool; func start() -> bool   # host only
 ```
 

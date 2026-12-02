@@ -54,7 +54,7 @@ Effects that change *your* tower (wind, ice, lightning on you…) are **sent to 
 | Header | 10 | tower_id u8, seq u16 (wraps), base_y i16, spawn_top_y i16, shift_cells i16, flags u8 (bit0 = falling piece present) |
 | Falling piece (optional) | 8 | id u16, kind u8, rot_index u8, x i16, y i16 |
 | Piece count | 2 | u16 |
-| Piece | 9 (+2) | id u16, flags u8 (bit0 asleep, bit1 has_meta), x i16, y i16, rot i16 (radians wrapped to +-PI, scale 32767/PI); if has_meta: kind u8, material u8 (index in `MaterialDB.ids()`) |
+| Piece | 9 (+3) | id u16, flags u8 (bit0 asleep, bit1 has_meta), x i16, y i16, rot i16 (radians wrapped to +-PI, scale 32767/PI); if has_meta: packed kind u8, rot_index u8, material u8 (index in `MaterialDB.ids()`) |
 80 awake pieces = ~750 bytes (test limit 1200). `has_meta` is set by the sender the first time it sends a piece (and may repeat it for resync). Stale packets: `TowerSnapshot.is_newer(seq_a, seq_b)`.
 
 **Dev simulation.** `Net.send_unreliable(node, method, to_peer, args)` applies `Net.latency_ms` / `Net.loss_pct` (also read from `settings.cfg` section `[dev]` keys `latency_ms`, `loss_pct`; setter `Net.set_sim`). The target RPC must be `@rpc("any_peer", "unreliable_ordered")`.
@@ -74,3 +74,9 @@ Effects that change *your* tower (wind, ice, lightning on you…) are **sent to 
 - **Pause.** Online the pause overlay is overlay-only (tree keeps running); it blocks local piece commands (`MatchScene.input_blocked`) and closes when the round ends.
 - **Back to lobby.** Host's results button -> `Lobby.return_to_lobby()`: clears `join_lock`, resets all ready flags, broadcasts `returned_to_lobby`; every peer resets Match and shows the lobby.
 - **Known gaps.** Bots (M5), control-swap routing, spectators.
+
+## 8. M4 spells and orbs
+- `MatchSync` carries reliable orb spawn/remove, owner pickup claim, inventory updates, cast requests and effects. The host checks a claim against an active orb id and a cast against inventory, allowed ids and valid targets. Effect parameters, including wind direction and lightning's piece id, are chosen once by the host.
+- The target tower's owner applies physics through `SpellRuntime`; other peers see the result in snapshots. Host `RemoteTowerProxy` removes lightning's piece immediately so ranking logic does not wait for a full snapshot.
+- Snapshot `kind` packs the shape variant in its high bits (`kind | variant << 3`): 0 normal, 1 shrunk, 2 giant. Falling and settled pieces use the same byte count as M3. `SnapshotBuffer` keeps `variant` in merged state and `RemotePiece` draws it.
+- Lobby settings now include `spells_enabled` and `disabled_spells`; mode defaults set the initial toggle. The host can change either before starting. M3's documented 3–5 KB/s expectation remains for normal pieces; giant pieces do not increase snapshot bytes per piece.

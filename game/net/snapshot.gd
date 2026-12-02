@@ -54,7 +54,7 @@ static func encode(s: Dictionary) -> PackedByteArray:
 	buf.put_u8((FLAG_FALLING if not falling.is_empty() else 0) | (FLAG_FULL if s.get("full", false) else 0))
 	if not falling.is_empty():
 		buf.put_u16(int(falling.id))
-		buf.put_u8(int(falling.kind))
+		buf.put_u8(int(falling.kind) | (int(falling.get("variant", 0)) << 3))
 		buf.put_u8(int(falling.rot_index))
 		buf.put_16(_fx(float(falling.x)))
 		buf.put_16(_fx(float(falling.y)))
@@ -68,7 +68,7 @@ static func encode(s: Dictionary) -> PackedByteArray:
 		buf.put_16(_fx(float(p.y)))
 		buf.put_16(_rot_q(float(p.rot)))
 		if meta:
-			buf.put_u8(int(p.kind))
+			buf.put_u8(int(p.kind) | (int(p.get("variant", 0)) << 3))
 			buf.put_u8(int(p.get("rot_index", 0)))
 			buf.put_u8(int(p.material))
 	return buf.data_array
@@ -88,7 +88,9 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 	if (flags & FLAG_FALLING) != 0:
 		if buf.get_available_bytes() < FALLING_BYTES + 2:
 			return {}
-		out["falling"] = {"id": buf.get_u16(), "kind": buf.get_u8(), "rot_index": buf.get_u8(),
+		var fid: int = buf.get_u16()
+		var fkind: int = buf.get_u8()
+		out["falling"] = {"id": fid, "kind": fkind & 7, "variant": fkind >> 3, "rot_index": buf.get_u8(),
 				"x": buf.get_16() / FIXED_SCALE, "y": buf.get_16() / FIXED_SCALE}
 	var count: int = buf.get_u16()
 	var pieces: Array[Dictionary] = []
@@ -105,7 +107,9 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 		if p.has_meta:
 			if buf.get_available_bytes() < META_BYTES:
 				return {}
-			p["kind"] = buf.get_u8()
+			var packed_kind: int = buf.get_u8()
+			p["kind"] = packed_kind & 7
+			p["variant"] = packed_kind >> 3
 			p["rot_index"] = buf.get_u8()
 			p["material"] = buf.get_u8()
 		pieces.append(p)

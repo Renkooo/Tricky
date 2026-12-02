@@ -10,7 +10,9 @@ var _info: Label
 var _count: Label
 var _alert: Label
 var _preview: PiecePreview
+var _spells: Label
 var _pause: Control
+var _dev: PanelContainer
 var _resume: Button
 var _wind: Dictionary = {}  ## {dir, left, active} while a gust is announced / blowing
 var _tilt: Dictionary = {}  ## {deg, left, active}
@@ -29,7 +31,9 @@ func _ready() -> void:
 	_preview.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_preview.position = Vector2(-120, 16)
 	add_child(_preview)
+	_spells = _make_label(18, Control.PRESET_TOP_RIGHT, Vector2(-250, 145))
 	_build_pause()
+	_build_dev()
 	scene.round_built.connect(_wire_modifiers)
 	Match.phase_changed.connect(_on_phase)
 	_wire_modifiers()
@@ -44,6 +48,13 @@ func _process(delta: float) -> void:
 	_info.text = "Round %d / %d\n%s" % [Match.round_index, Match.rounds,
 			"\n".join(HudFormat.rows(scene.mode.get_hud_state(Match.local_player_id)))]
 	_preview.set_kinds(tower.next_pieces(maxi(1, tower.rules.preview_count)))
+	if scene.spells != null:
+		var bag: Dictionary = scene.spells.inventory_for(Match.local_player_id)
+		var target: int = scene.spells.selected_target
+		_spells.text = "J Light: %s\nK Dark: %s\nTarget: %s (1–6)" % [
+			_pretty(bag.light), _pretty(bag.dark), str(target + 1) if target >= 0 else "none"]
+	else:
+		_spells.text = ""
 	_tick_alert(_wind, delta)
 	_tick_alert(_tilt, delta)
 	var parts: PackedStringArray = []
@@ -55,6 +66,10 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if OS.is_debug_build() and event is InputEventKey and event.pressed and event.keycode == KEY_F1:
+		_dev.visible = not _dev.visible
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("pause") and Match.phase in [Match.Phase.COUNTDOWN, Match.Phase.PLAYING]:
 		_set_paused(not _pause.visible)
 		get_viewport().set_input_as_handled()
@@ -145,3 +160,31 @@ func _make_label(size: int, preset: Control.LayoutPreset, pos: Vector2) -> Label
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(l)
 	return l
+
+
+func _pretty(id: String) -> String:
+	return id.replace("_", " ").capitalize() if not id.is_empty() else "empty"
+
+
+func _build_dev() -> void:
+	_dev = PanelContainer.new()
+	_dev.visible = false
+	_dev.position = Vector2(16, 110)
+	_dev.custom_minimum_size = Vector2(220, 0)
+	add_child(_dev)
+	var box := VBoxContainer.new()
+	_dev.add_child(box)
+	var title := Label.new()
+	title.text = "Spells (F1)"
+	box.add_child(title)
+	var ids: Array[String] = []
+	ids.assign(Registry.spells.keys())
+	ids.sort()
+	for id in ids:
+		var button := Button.new()
+		button.text = _pretty(id)
+		button.disabled = not Match.is_authority()
+		button.pressed.connect(func() -> void:
+			if scene.spells != null:
+				scene.spells.debug_apply(id))
+		box.add_child(button)

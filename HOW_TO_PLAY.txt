@@ -22,3 +22,7 @@ Map editor: in Terminal  open Tricky.app --args --editor
 Multiplayer
 -----------
 Everyone on the same network (e.g. Tailscale). Host: "Host game". Others: "Join" + the host's IP. UDP port 7777.
+The host can enable spells and choose which spells are allowed in the lobby.
+Touch a gold or purple orb with your falling piece to collect a light or dark spell.
+J casts your light spell; K casts your dark spell. Keys 1-6 choose a target for targeted dark spells.
+The match HUD shows your spells and selected target. In debug builds, F1 opens spell triggers.

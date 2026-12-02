@@ -16,5 +16,7 @@
   "modifiers": {
     "wind": 0.0,
     "gravity_tilt": 0.0
-  }
+  },
+  "orb_interval_s": 14.0,
+  "orb_height_step_cells": 6.0
 }

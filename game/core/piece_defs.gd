@@ -11,6 +11,8 @@ enum Kind { I, O, T, S, Z, J, L }
 
 const KIND_COUNT := 7
 const ROTATIONS := 4
+enum Variant { NORMAL, SHRUNK, GIANT }
+const VARIANT_COUNT := 3
 const CELLS_PER_PIECE := 4
 const BOX_SMALL := 2
 const BOX_NORMAL := 3
@@ -37,7 +39,9 @@ static var _cache: Dictionary = {}
 
 
 ## Side length (in cells) of the square bounding box of a kind.
-static func box_size(kind: int) -> int:
+static func box_size(kind: int, variant: int = Variant.NORMAL) -> int:
+	if variant == Variant.GIANT:
+		return box_size(kind) * 2
 	if kind == Kind.I:
 		return BOX_LONG
 	if kind == Kind.O:
@@ -46,10 +50,10 @@ static func box_size(kind: int) -> int:
 
 
 ## The 4 cell offsets of a kind at a rotation (0..3, clockwise; wraps).
-static func cells(kind: int, rotation: int) -> Array[Vector2i]:
-	var key: int = kind * ROTATIONS + posmod(rotation, ROTATIONS)
+static func cells(kind: int, rotation: int, variant: int = Variant.NORMAL) -> Array[Vector2i]:
+	var key: int = (kind * VARIANT_COUNT + variant) * ROTATIONS + posmod(rotation, ROTATIONS)
 	if not _cache.has(key):
-		_build(kind)
+		_build(kind, variant)
 	return _cache[key]
 
 
@@ -58,12 +62,21 @@ static func color(kind: int) -> Color:
 	return _COLORS[kind]
 
 
-static func _build(kind: int) -> void:
-	var size: int = box_size(kind)
+static func _build(kind: int, variant: int) -> void:
+	var size: int = box_size(kind, variant)
 	var current: Array[Vector2i] = []
 	current.assign(_BASE[kind])
+	if variant == Variant.SHRUNK:
+		current.remove_at(0 if kind == Kind.O else 3)
+	elif variant == Variant.GIANT:
+		var expanded: Array[Vector2i] = []
+		for c in current:
+			for y in 2:
+				for x in 2:
+					expanded.append(c * 2 + Vector2i(x, y))
+		current = expanded
 	for r in ROTATIONS:
-		_cache[kind * ROTATIONS + r] = current
+		_cache[(kind * VARIANT_COUNT + variant) * ROTATIONS + r] = current
 		var next: Array[Vector2i] = []
 		for c in current:
 			next.append(Vector2i(size - 1 - c.y, c.x))  # clockwise inside the box

@@ -74,13 +74,14 @@ func sample(now: float) -> Dictionary:
 
 func _merge(p: Dictionary, old: Dictionary) -> Dictionary:
 	var e: Dictionary = {"x": p.x, "y": p.y, "rot": p.rot, "asleep": p.asleep, "kind": NO_KIND,
-			"rot_index": 0, "material": 0, "top": 0.0}
+			"variant": 0, "rot_index": 0, "material": 0, "top": 0.0}
 	var src: Dictionary = p if p.get("has_meta", false) else old
 	if not src.is_empty() and src.kind != NO_KIND:
 		e.kind = src.kind
+		e.variant = src.get("variant", 0)
 		e.rot_index = src.rot_index
 		e.material = src.material
-		e.top = RemotePiece.top_cells(e.kind, e.rot_index, e.x, e.y, e.rot)
+		e.top = RemotePiece.top_cells(e.kind, e.rot_index, e.x, e.y, e.rot, e.variant)
 	return e
 
 

@@ -25,6 +25,8 @@ var left_players: Array[int] = []
 var local_player_id: int = 0
 ## Online match (cfg `online`): the host runs the rules for everybody, clients mirror its phases.
 var online: bool = false
+var spells_enabled: bool = false
+var disabled_spells: Array[String] = []
 ## [{player_id, peer_id, name, is_bot}] (cfg `players`, online only).
 var players: Array[Dictionary] = []
 var match_seed: int = 0
@@ -112,6 +114,8 @@ func configure(cfg: Dictionary) -> bool:
 	online = bool(cfg.get("online", false)) and Net.is_online()
 	players.assign(cfg.get("players", []))
 	_mode_def = mdef
+	spells_enabled = bool(cfg.get("spells_enabled", mdef.get("spells_default", false)))
+	disabled_spells.assign(cfg.get("disabled_spells", []))
 	mode_id = mid
 	map_id = map_name
 	_map_def = Registry.maps[map_name]
@@ -215,6 +219,8 @@ func reset(clear_lock: bool = true) -> void:
 			Net.join_lock = ""
 		Net.match_sync.drop_pending()
 	online = false
+	spells_enabled = false
+	disabled_spells.clear()
 	players.clear()
 	left_players.clear()
 	mode_id = ""

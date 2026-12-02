@@ -13,6 +13,7 @@ const OUTLINE_WIDTH := 2.0
 var id: int = 0
 var kind: int = 0
 var rot_index: int = 0
+var variant: int = PieceDefs.Variant.NORMAL
 ## Horizontal speed (px/s) handed to the SettledPiece when a side bump lands this piece.
 var side_velocity: float = 0.0
 
@@ -22,14 +23,17 @@ var _soft: bool = false
 var _lock: float = 0.0
 var _lock_resets: int = 0
 var _done: bool = false
+var fall_multiplier: float = 1.0
 var _ghost_y: float = INF  # absolute y (parent space) of the hard-drop spot, INF = none
 var _ghost_timer: float = 0.0
 
 
 ## Configure before adding to the tree. `origin` is the top-left of the bounding box.
 ## `fall_cells` < 0 = RuleSet.fall_speed (cells/s; the Tower passes the ramped speed).
-func setup(p_id: int, p_kind: int, rules: RuleSet, origin: Vector2, fall_cells: float = -1.0) -> void:
+func setup(p_id: int, p_kind: int, rules: RuleSet, origin: Vector2, fall_cells: float = -1.0,
+		p_variant: int = PieceDefs.Variant.NORMAL) -> void:
 	id = p_id
+	variant = p_variant
 	_fall_cells = rules.fall_speed if fall_cells < 0.0 else fall_cells
 	kind = p_kind
 	_rules = rules
@@ -38,7 +42,7 @@ func setup(p_id: int, p_kind: int, rules: RuleSet, origin: Vector2, fall_cells: 
 
 ## Current fall speed in px/s.
 func fall_speed_px() -> float:
-	return _fall_cells * (Tuning.piece_soft_drop_multiplier if _soft else 1.0) * Grid.CELL
+	return _fall_cells * fall_multiplier * (Tuning.piece_soft_drop_multiplier if _soft else 1.0) * Grid.CELL
 
 
 ## Apply a PlayerInput.Cmd (other commands are ignored here).
@@ -92,7 +96,7 @@ func _blocked(origin: Vector2, cells: Array[Vector2i], graze: float = 0.0) -> bo
 
 ## How far (px, <= max_px) the piece can move straight down before overlapping.
 func _free_drop(max_px: float) -> float:
-	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index)
+	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index, variant)
 	var lo: float = 0.0
 	while lo < max_px:
 		var hi: float = minf(lo + Grid.CELL, max_px)  # steps of one cell: nothing thin enough to skip
@@ -121,7 +125,7 @@ func _space() -> PhysicsDirectSpaceState2D:
 
 
 func _try_move(dx: float) -> void:
-	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index)
+	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index, variant)
 	var off: Vector2 = PieceMotion.move_offset(_space(), cells, global_position, dx)
 	if off != Vector2.ZERO:
 		position += off
@@ -133,8 +137,8 @@ func _try_move(dx: float) -> void:
 
 func _try_rotate(dir: int) -> void:
 	var new_rot: int = posmod(rot_index + dir, PieceDefs.ROTATIONS)
-	var cells: Array[Vector2i] = PieceDefs.cells(kind, new_rot)
-	var base: float = PieceProbe.depth(_space(), PieceDefs.cells(kind, rot_index), global_position)
+	var cells: Array[Vector2i] = PieceDefs.cells(kind, new_rot, variant)
+	var base: float = PieceProbe.depth(_space(), PieceDefs.cells(kind, rot_index, variant), global_position)
 	for k: float in Tuning.piece_rotation_kicks:
 		var shift := Vector2(k * Grid.CELL, 0.0)
 		if PieceMotion.allowed(_space(), cells, global_position + shift, base):
@@ -167,7 +171,7 @@ func _draw() -> void:
 	if _rules == null:
 		return
 	var col: Color = PieceDefs.color(kind)
-	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index)
+	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index, variant)
 	if _ghost_y != INF:
 		GhostBeam.draw(self, cells, _ghost_y - position.y, col)
 	var cell_size := Vector2.ONE * Grid.CELL

@@ -74,7 +74,8 @@ func build_snapshot(full: bool) -> Dictionary:
 		var e: Dictionary = {"id": p.id, "x": p.position.x, "y": p.position.y, "rot": p.rotation,
 				"asleep": asleep, "has_meta": meta}
 		if meta:
-			e.merge({"kind": p.kind, "rot_index": p.rot_index, "material": maxi(_materials.find(p.material_id), 0)})
+			e.merge({"kind": p.kind, "variant": p.variant, "rot_index": p.rot_index,
+					"material": maxi(_materials.find(p.material_id), 0)})
 		pieces.append(e)
 	snap["pieces"] = pieces
 	for id: int in _asleep.keys():
@@ -84,7 +85,7 @@ func build_snapshot(full: bool) -> Dictionary:
 	for c in _tower.get_children():
 		if c is ControlledPiece:
 			var cp: ControlledPiece = c
-			snap["falling"] = {"id": cp.id, "kind": cp.kind, "rot_index": cp.rot_index,
+			snap["falling"] = {"id": cp.id, "kind": cp.kind, "variant": cp.variant, "rot_index": cp.rot_index,
 					"x": cp.position.x, "y": cp.position.y}
 	return snap
 
