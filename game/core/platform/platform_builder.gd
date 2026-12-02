@@ -31,14 +31,21 @@ static func build(map: Dictionary) -> StaticBody2D:
 
 
 ## Horizontal runs of platform cells as Rect2i(map cell of leftmost, Vector2i(length, 1)).
-## ponytail: all types (solid/crumble/pivot) are solid for now; crumble/pivot come in M6.
+## All types count as cells here (the net view draws them all); the Tower's TowerPlatform splits them.
 static func runs(map: Dictionary) -> Array[Rect2i]:
-	var rows: Dictionary = {}  # y -> Array[int] of x
+	var cells: Array[Vector2i] = []
 	for cell: Dictionary in map.get("platform", []):
-		var y: int = int(cell["y"])
-		if not rows.has(y):
-			rows[y] = []
-		rows[y].append(int(cell["x"]))
+		cells.append(Vector2i(int(cell["x"]), int(cell["y"])))
+	return runs_of(cells)
+
+
+## Same as runs() for an explicit list of map cells.
+static func runs_of(cells: Array[Vector2i]) -> Array[Rect2i]:
+	var rows: Dictionary = {}  # y -> Array[int] of x
+	for c in cells:
+		if not rows.has(c.y):
+			rows[c.y] = []
+		rows[c.y].append(c.x)
 	var out: Array[Rect2i] = []
 	for y: int in rows:
 		var xs: Array = rows[y]

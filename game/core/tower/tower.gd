@@ -8,6 +8,7 @@ signal piece_settled(piece_id: int)
 signal piece_dropped(piece_id: int)
 signal piece_removed(piece_id: int)  ## remove_piece() finished (not a drop)
 signal height_changed(height_cells: float)
+signal platform_crumbled(x: int, y: int)  ## a crumble cell vanished (map cell)
 
 const _CONTROLLED := preload("res://core/piece/controlled_piece.tscn")
 const _SETTLED := preload("res://core/piece/settled_piece.tscn")
@@ -15,6 +16,7 @@ const _SETTLED := preload("res://core/piece/settled_piece.tscn")
 const HEIGHT_EPSILON := 0.01
 const PLAY_MARGIN_CELLS := 2  ## play rect margin left/right/above (tilt area)
 const DEFAULT_GRID := Vector2i(10, 40)
+const WHEEL_MATERIAL := "stone"  ## a wheel is stone-heavy unless a spell chose a material
 
 var player_id: int = 0
 var rules: RuleSet
@@ -39,6 +41,8 @@ var _settled: Array[SettledPiece] = []
 var _next_id: int = 0
 var _landed_total: int = 0  ## pieces landed so far (drives fall_speed_ramp)
 var _forces := TowerForces.new()
+var _chaos := TowerChaos.new()
+var _platform: TowerPlatform
 var _soft_drop: bool = false
 var _height: float = 0.0
 var _height_timer: float = 0.0
@@ -56,7 +60,11 @@ func setup(p_player_id: int, map: Dictionary, p_rules: RuleSet, piece_seed: int 
 	var g: Dictionary = map.get("grid", {})
 	_grid = Vector2i(int(g.get("w", DEFAULT_GRID.x)), int(g.get("h", DEFAULT_GRID.y)))
 	_queue = PieceQueue.new(piece_seed if piece_seed >= 0 else randi())
-	add_child(PlatformBuilder.build(map))
+	_platform = TowerPlatform.new()
+	_platform.build(self, map)
+	_platform.crumbled.connect(func(c: Vector2i) -> void:
+		wake_all()
+		platform_crumbled.emit(c.x, c.y))
 	var lowest: int = 0
 	for cell: Dictionary in map.get("platform", []):
 		lowest = mini(lowest, int(cell["y"]))
@@ -110,9 +118,57 @@ func grid_width_px() -> float:
 	return _grid.x * Grid.CELL
 
 
-## The tower's platform body, for temporary shaking effects.
+## The tower's static platform body, for temporary shaking effects.
 func platform_body() -> StaticBody2D:
-	return get_node("Platform") as StaticBody2D
+	return _platform.static_body
+
+
+## Crumbles the next crumble cell (outermost first, alternating sides): it shakes for
+## Tuning.platform_crumble_warning s, then leaves the collision. False when none is left.
+func crumble_next() -> bool:
+	return _platform.crumble_next()
+
+
+## Crumble cells that have not started crumbling yet.
+func crumble_cells_left() -> int:
+	return _platform.cells_left()
+
+
+## See-saw angle in radians (0 on maps without a pivot). Platform at rest = unchanged coordinates.
+func platform_angle() -> float:
+	return _platform.angle()
+
+
+## Chaos: gravity factor for settled pieces and the falling piece's fall speed (1.0 = normal).
+func set_gravity_scale(f: float) -> void:
+	_chaos.set_gravity_scale(f, _settled)
+	if _current != null:
+		_current.fall_multiplier = _fall_multiplier()
+	wake_all()
+
+
+## Chaos: every settled piece (and pieces landing meanwhile) takes material `id` until restore_materials().
+func set_material_all(id: String) -> void:
+	_chaos.set_material_all(id, _settled, rules)
+	wake_all()
+
+
+func restore_materials() -> void:
+	_chaos.restore_materials(_settled, rules)
+
+
+## Chaos growth: settled pieces (incl. collision) scale by `f`; 1.0 reverts.
+func set_piece_scale(f: float) -> void:
+	_chaos.set_piece_scale(f, _settled)
+	wake_all()
+
+
+## Chaos: a heavy round body falls from above at `x_cells` (grid columns) and frees itself below the drop line.
+func spawn_meteor(x_cells: float) -> Meteor:
+	var m := Meteor.new()
+	m.setup(Vector2(x_cells * Grid.CELL, minf(_spawn_top_y, -_height * Grid.CELL) - 4.0 * Grid.CELL), _drop_line_y + 4.0 * Grid.CELL)
+	add_child(m)
+	return m
 
 
 ## Number of settled pieces (debug panel, tests).
@@ -139,7 +195,11 @@ func last_settled_piece() -> SettledPiece:
 func set_fall_multiplier(value: float) -> void:
 	spell_state.fall_multiplier = value
 	if _current != null:
-		_current.fall_multiplier = value
+		_current.fall_multiplier = _fall_multiplier()
+
+
+func _fall_multiplier() -> float:
+	return spell_state.fall_multiplier * maxf(_chaos.gravity_scale, 0.0)
 
 
 ## Moves the whole tower (platform, pieces, spawn) up `cells`; bodies keep velocity, all woken.
@@ -208,7 +268,7 @@ func _spawn_next() -> void:
 	_current = _CONTROLLED.instantiate()
 	_current_material = spell_state.next_material(material_id)
 	_current.setup(_next_id, kind, rules, origin, rules.fall_speed_at(_landed_total), variant)
-	_current.fall_multiplier = spell_state.fall_multiplier
+	_current.fall_multiplier = _fall_multiplier()
 	_next_id += 1
 	_current.landed.connect(_on_landed)
 	add_child(_current)
@@ -219,8 +279,10 @@ func _spawn_next() -> void:
 func _on_landed() -> void:
 	var p: ControlledPiece = _current
 	var s: SettledPiece = _SETTLED.instantiate()
-	s.setup(p.id, p.kind, p.rot_index, rules, p.transform, Vector2(p.side_velocity, p.fall_speed_px()), _current_material, p.variant)
+	var mat: String = WHEEL_MATERIAL if p.kind == PieceDefs.Kind.WHEEL and _current_material == "wood" else _current_material
+	s.setup(p.id, p.kind, p.rot_index, rules, p.transform, Vector2(p.side_velocity, p.fall_speed_px()), mat, p.variant)
 	add_child(s)
+	_chaos.on_landed(s, rules)
 	_settled.append(s)
 	_landed_total += 1
 	p.queue_free()

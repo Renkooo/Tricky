@@ -43,6 +43,19 @@
     "das_delay": 0.17,
     "das_interval": 0.05
   },
+  "platform": {
+    "_help": "crumble_warning = seconds a crumble cell shakes before it vanishes. seesaw_mass = mass of the whole see-saw plank (pieces weigh about 1 per cell). seesaw_angular_damp = higher means slower, calmer tilting. seesaw_max_deg = largest tilt angle each way.",
+    "crumble_warning": 1.0,
+    "seesaw_mass": 20,
+    "seesaw_angular_damp": 3,
+    "seesaw_max_deg": 20
+  },
+  "chaos": {
+    "_help": "meteor_mass / meteor_radius_cells / meteor_speed (px/s) = the falling meteor.",
+    "meteor_mass": 12,
+    "meteor_radius_cells": 0.8,
+    "meteor_speed": 250
+  },
   "tower": {
     "_help": "drop_line_cells = how far below the platform a piece counts as dropped. stable_speed (px/s) = slower pieces count towards tower height. height_interval = seconds between height updates.",
     "drop_line_cells": 3,

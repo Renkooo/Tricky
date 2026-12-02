@@ -89,6 +89,15 @@ func get_settled_pieces() -> Array[SettledPiece]   # live pieces; SettledPiece.t
 var spawning_enabled: bool                 # false = no new piece spawns (set by a mode when a player's round is over)
 var shift_cells: int                       # cells the tower was moved up by shift_up()
 func shift_up(cells: int) -> void          # moves the whole Tower node up (platform, pieces, spawn); Puzzle drop penalty. Piece heights vs a shared line = top_cells() + shift_cells
+signal platform_crumbled(x: int, y: int)   # a crumble cell left the collision (map cell)
+func crumble_next() -> bool             # crumbles the next crumble cell (outermost first, alternating left/right; shakes Tuning.platform_crumble_warning s, then vanishes; pieces on it fall); false if none left
+func crumble_cells_left() -> int        # crumble cells that have not started crumbling
+func platform_angle() -> float          # see-saw angle in rad (0 without a `pivot` cell). Pivot map: solid cells = one RigidBody2D "Seesaw" on a PinJoint2D at the pivot cell centre (mass/damp/max angle in tuning.json "platform"); at rest same coordinates as a static platform
+func set_gravity_scale(f: float) -> void   # chaos: settled pieces' gravity_scale + falling piece's fall speed (1.0 reverts)
+func set_material_all(id: String) -> void; func restore_materials() -> void   # chaos: all settled (and newly landing) pieces take material id until restore
+func set_piece_scale(f: float) -> void  # chaos growth: scales settled pieces' collision + look about their centroid (1.0 reverts)
+func spawn_meteor(x_cells: float) -> Meteor   # heavy round RigidBody2D (not a SettledPiece), frees itself below the drop line
+# PieceDefs.Kind.WHEEL (round, 2x2 box, CircleShape2D when settled; never in the 7-bag, KIND_COUNT stays 7): only via inject_next(WHEEL); stone material; rotation no-op. Falling wheel is probed as its 2x2 square.
 func remove_piece(id: int) -> void      # removes a settled piece, wakes the rest, emits piece_removed
 var wind_visual: WindVisual             # null unless wind exists; background air streaks driven by wind signals (z_index -1)
 var material_id: String                 # applies to pieces landing afterwards

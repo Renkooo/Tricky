@@ -7,7 +7,8 @@ extends RefCounted
 ## offsets inside that box. Rotation turns the cells inside the box, so they always stay
 ## on whole cells relative to the origin; only the origin x snaps to half cells.
 
-enum Kind { I, O, T, S, Z, J, L }
+## WHEEL (round, 2x2 box, rolls) is never in the 7-bag (KIND_COUNT = bag kinds); only Tower.inject_next.
+enum Kind { I, O, T, S, Z, J, L, WHEEL }
 
 const KIND_COUNT := 7
 const ROTATIONS := 4
@@ -27,12 +28,13 @@ const _BASE: Dictionary = {
 	Kind.Z: [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(2, 1)],
 	Kind.J: [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)],
 	Kind.L: [Vector2i(2, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)],
+	Kind.WHEEL: [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)],
 }
 
 const _COLORS: Dictionary = {
 	Kind.I: Color("4dd0e1"), Kind.O: Color("fdd835"), Kind.T: Color("ab47bc"),
 	Kind.S: Color("66bb6a"), Kind.Z: Color("ef5350"), Kind.J: Color("5c6bc0"),
-	Kind.L: Color("ffa726"),
+	Kind.L: Color("ffa726"), Kind.WHEEL: Color("8d9aa6"),
 }
 
 static var _cache: Dictionary = {}
@@ -40,17 +42,19 @@ static var _cache: Dictionary = {}
 
 ## Side length (in cells) of the square bounding box of a kind.
 static func box_size(kind: int, variant: int = Variant.NORMAL) -> int:
-	if variant == Variant.GIANT:
+	if variant == Variant.GIANT and kind != Kind.WHEEL:  # a wheel is always one size
 		return box_size(kind) * 2
 	if kind == Kind.I:
 		return BOX_LONG
-	if kind == Kind.O:
+	if kind == Kind.O or kind == Kind.WHEEL:
 		return BOX_SMALL
 	return BOX_NORMAL
 
 
 ## The 4 cell offsets of a kind at a rotation (0..3, clockwise; wraps).
 static func cells(kind: int, rotation: int, variant: int = Variant.NORMAL) -> Array[Vector2i]:
+	if kind == Kind.WHEEL:
+		variant = Variant.NORMAL
 	var key: int = (kind * VARIANT_COUNT + variant) * ROTATIONS + posmod(rotation, ROTATIONS)
 	if not _cache.has(key):
 		_build(kind, variant)
