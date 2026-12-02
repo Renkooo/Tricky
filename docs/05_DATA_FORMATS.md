@@ -61,16 +61,16 @@ One file, loaded by `MaterialDB` (no `.tres`). Keys under `"materials"`: wood, s
 `mass_per_cell` multiplies `MaterialDB.BASE_CELL_MASS` (1.0) per cell; `color` multiplies the placeholder piece colour. Rule: values are absolute, except a material with `"uses_rules": true` (wood) takes friction/bounce from the RuleSet so difficulty presets still matter. Unknown id -> `push_error` + wood.
 
 ## 2c. Tuning (`game/config/tuning.json`)
-One file with every gameplay tuning value (René edits it). Loaded by `Registry.load_tuning()`: `res://config/tuning.json`, then `<data_dir>/config/tuning.json` (per-key override, so the user file may contain only the keys it changes), applied through `Tuning.apply()`. Layout `{"section": {"key": value}}` maps to the static var `Tuning.<section>_<key>`; defaults live in `core/tuning.gd` (tests do not read files). Keys starting with `_` (`_help`, in Slovak) are ignored; unknown keys -> `push_warning`, wrong type -> `push_error` and the default stays. Numbers may be int or float in JSON. Difficulty presets and `materials.json` stay separate files.
+One file with every gameplay tuning value (René edits it). Loaded by `Registry.load_tuning()`: `res://config/tuning.json`, then `<data_dir>/config/tuning.json` (per-key override, so the user file may contain only the keys it changes), applied through `Tuning.apply()`. Layout `{"section": {"key": value}}` maps to the static var `Tuning.<section>_<key>`; defaults live in `core/tuning.gd` (tests do not read files). Keys starting with `_` (`_help`, English) are ignored; unknown keys -> `push_warning`, wrong type -> `push_error` and the default stays. Numbers may be int or float in JSON. Difficulty presets and `materials.json` stay separate files.
 
 | Section | Keys |
 |---|---|
 | spawn | clearance_cells |
 | camera | min_visible_cells, max_visible_cells, margin_cells, headroom_cells, side_cells, smooth |
-| piece | lock_delay, max_lock_resets, soft_drop_multiplier, tuck_step, tuck_max, probe_skin, sweep_step, graze_overlap_max, side_hit_speed, ghost_refresh, rotation_kicks (array, cells) |
+| piece | lock_delay, max_lock_resets, soft_drop_multiplier, tuck_step, tuck_max, probe_skin, sweep_step, graze_overlap_max, side_hit_speed, ghost_refresh, ghost_alpha_top, ghost_alpha_bottom, ghost_edge_alpha, rotation_kicks (array, cells) |
 | input | das_delay, das_interval |
 | tower | drop_line_cells, stable_speed, height_interval |
-| modifiers | warning_lead, wind_gap_min/max, wind_duration_min/max, wind_max_accel (px/s^2 at strength 1), wind_drift_cells (cells/s), tilt_gap_min/max, tilt_duration_min/max, tilt_max_deg, tilt_ease, fall_speed_max (cells/s cap for `fall_speed_ramp`) |
+| modifiers | warning_lead, wind_gap_min/max, wind_duration_min/max, wind_max_accel (px/s^2 at strength 1), wind_drift_cells (cells/s), wind_visual_streaks/warning/speed/alpha/len_min/len_max/fade (background air streaks), tilt_gap_min/max, tilt_duration_min/max, tilt_max_deg, tilt_ease, fall_speed_max (cells/s cap for `fall_speed_ramp`) |
 | physics | gravity (px/s^2, pushed into the default 2D space at startup; keep `project.godot` default_gravity equal) |
 
 Not runtime-tunable: physics ticks and solver iterations (project.godot only).
@@ -83,8 +83,8 @@ Not runtime-tunable: physics ticks and solver iterations (project.godot only).
   "teams": false, "spells_default": true,
   "defaults": { "hold_time_s": 3.0 } }
 ```
-All fields are required (Registry validates, bad files are skipped with `push_error`). `defaults` are overridden by `map.mode_values[mode_id]`; optional key `countdown_s` (default 3). Lines are heights in cells above platform row 0 (`finish`: tower height >= finish; `laser`: a piece top >= laser touches it).
-Defaults of the M2 modes: race `{"hold_time_s": 3.0}` (needs finish), survival `{"pieces": 30}`, puzzle `{"pieces": 15}` (needs laser; lives come from the RuleSet).
+All fields are required (Registry validates, bad files are skipped with `push_error`). `defaults` are overridden by the optional `by_difficulty[difficulty_id]` object (same keys; applied by `MatchContext.merge_mode_values` for every mode), and finally by `map.mode_values[mode_id]` (map wins); optional key `countdown_s` (default 3). Lines are heights in cells above platform row 0 (`finish`: tower height >= finish; `laser`: a piece top >= laser touches it).
+Defaults of the M2 modes: race `{"hold_time_s": 3.0}` (needs finish); survival `{"pieces": 30, "lives": 3}` (lives are fixed per mode: the RuleSet/difficulty `lives` is ignored by Survival; a map may still override via mode_values); puzzle `{"drop_penalty": "shift_tower"}` + `"by_difficulty": {"hard": {"drop_penalty": "lower_laser_all"}}` (needs laser; no pieces budget, no lives).
 
 ## 4. Spells / chaos (`spell_list.json`, `chaos_list.json`)
 ```json

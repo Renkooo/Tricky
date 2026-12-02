@@ -1,5 +1,5 @@
 extends GutTest
-## Same code path as the "Štart" button: Main.start_match(cfg) -> MatchScene -> final results.
+## Same code path as the "Start" button: Main.start_match(cfg) -> MatchScene -> final results.
 
 
 func after_all() -> void:

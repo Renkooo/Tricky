@@ -17,6 +17,7 @@ var _cam: TowerCamera
 var _stride_px: float = 0.0
 var _platform_px: float = 0.0
 var _over: bool = false
+var _lines: Array[TowerLines] = []
 
 
 func _ready() -> void:
@@ -71,11 +72,14 @@ func _build_round() -> void:
 		var lines := TowerLines.new()
 		tower.add_child(lines)
 		lines.setup(ctx, tower)
+		_lines.append(lines)
 	ctx.towers = towers
 	var script: GDScript = load(Registry.modes[ctx.mode_id]["script"])
 	mode = script.new()
 	add_child(mode)
 	mode.setup(ctx)
+	for l in _lines:
+		l.mode = mode
 	mode.round_finished.connect(_on_round_finished)
 	mode.player_eliminated.connect(func(id: int) -> void: towers[id].process_mode = Node.PROCESS_MODE_DISABLED)
 	_over = false
@@ -115,6 +119,7 @@ func _clear() -> void:
 	for id in towers:
 		towers[id].queue_free()
 	towers = {}
+	_lines.clear()
 	if mode != null:
 		mode.queue_free()
 		mode = null

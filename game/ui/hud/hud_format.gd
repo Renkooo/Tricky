@@ -1,13 +1,14 @@
 class_name HudFormat
 extends RefCounted
 ## Pure text helpers for the HUD and results: turn a mode's `get_hud_state` / `get_round_result`
-## dictionaries into display rows. Known keys get Slovak labels, unknown keys are printed as
-## "key: value", so a new mode needs no HUD code. Plain Slovak until translation keys (M8).
+## dictionaries into display rows. Known keys get English labels, unknown keys are printed as
+## "key: value", so a new mode needs no HUD code. Plain English until translation keys (M8).
 
-const _STAT_LABELS: Dictionary[String, String] = {"time": "Čas", "height": "Výška", "placed": "Položené",
-		"lives": "Životy", "score": "Skóre"}
-const _FLAG_LABELS: Dictionary[String, String] = {"won": "výhra", "eliminated": "vyradený",
-		"reached": "cieľ", "laser_hit": "laser", "done": "hotovo", "holding": "držíš"}
+const _STAT_LABELS: Dictionary[String, String] = {"time": "Time", "height": "Height", "placed": "Placed",
+		"used": "Pieces used", "lives": "Lives", "score": "Score", "pieces_left": "Pieces left",
+		"laser_row": "Laser"}
+const _FLAG_LABELS: Dictionary[String, String] = {"won": "won", "eliminated": "eliminated",
+		"reached": "finish", "laser_hit": "laser", "done": "done", "holding": "holding"}
 const _HIDDEN: Array[String] = ["target", "finish", "hold_left"]  # consumed by their partner key
 
 
@@ -20,12 +21,12 @@ static func rows(state: Dictionary) -> Array[String]:
 			continue
 		if k == "holding":
 			if v:
-				out.append("Drž výšku! %.1f s" % float(state.get("hold_left", 0.0)))
+				out.append("Hold the height! %.1f s" % float(state.get("hold_left", 0.0)))
 		elif k == "placed" and state.has("target"):
-			out.append("Položené %d / %d" % [int(v), int(state["target"])])
+			out.append("Placed %d / %d" % [int(v), int(state["target"])])
 		elif k == "height" and state.has("finish"):
-			out.append("Výška %.1f / %.1f" % [float(v), float(state["finish"])])
-		elif k == "laser":
+			out.append("Height %.1f / %.1f" % [float(v), float(state["finish"])])
+		elif k == "laser_row" or k == "laser":
 			out.append("Laser %.1f" % float(v))
 		elif v is bool:
 			if v:
@@ -50,9 +51,9 @@ static func stats_text(stats: Dictionary) -> String:
 	return ", ".join(parts)
 
 
-## "Ty" for the local player in a solo match, "Hráč N" otherwise.
+## "You" for the local player in a solo match, "Player N" otherwise.
 static func player_name(id: int, local_id: int, player_count: int) -> String:
-	return "Ty" if player_count == 1 and id == local_id else "Hráč %d" % (id + 1)
+	return "You" if player_count == 1 and id == local_id else "Player %d" % (id + 1)
 
 
 static func _value(k: String, v: Variant) -> String:

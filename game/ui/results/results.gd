@@ -20,29 +20,29 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.custom_minimum_size.x = 560.0
 	center.add_child(box)
-	_label(box, "Koniec zápasu" if final else "Kolo %d / %d" % [Match.round_index, Match.rounds], 48)
+	_label(box, "Match over" if final else "Round %d / %d" % [Match.round_index, Match.rounds], 48)
 	if not Match.round_results.is_empty():
-		_label(box, "Poradie v kole", 24)
+		_label(box, "Round ranking", 24)
 		_label(box, "\n".join(round_lines()), 20)
-	_label(box, "Celkové poradie", 24)
+	_label(box, "Overall standings", 24)
 	_label(box, "\n".join(standing_lines()), 20)
 	var first: Button
 	if not final:
-		first = _button(box, "Ďalšie kolo", "next")
+		first = _button(box, "Next round", "next")
 	else:
-		first = _button(box, "Hrať znova", "again")
-	_button(box, "Do menu", "menu")
+		first = _button(box, "Play again", "again")
+	_button(box, "Main menu", "menu")
 	first.grab_focus()
 
 
-## "1. Ty  +3 b  (Čas 12.3 s, ...)" for the last finished round.
+## "1. You  +3 pts  (Time 12.3 s, ...)" for the last finished round.
 func round_lines() -> Array[String]:
 	var r: Dictionary = Match.round_results[-1]
 	var out: Array[String] = []
 	var ranking: Array[int] = r["ranking"]
 	for i in ranking.size():
 		var id: int = ranking[i]
-		out.append("%d. %s  +%d b   %s" % [i + 1, _name(id), int(r["points"].get(id, 0)),
+		out.append("%d. %s  +%d pts   %s" % [i + 1, _name(id), int(r["points"].get(id, 0)),
 				HudFormat.stats_text(r["stats"].get(id, {}))])
 	return out
 
@@ -50,7 +50,7 @@ func round_lines() -> Array[String]:
 func standing_lines() -> Array[String]:
 	var out: Array[String] = []
 	for s in Match.get_standings():
-		out.append("%d. %s  %d b" % [s["rank"], _name(s["player_id"]), s["score"]])
+		out.append("%d. %s  %d pts" % [s["rank"], _name(s["player_id"]), s["score"]])
 	return out
 
 

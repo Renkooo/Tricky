@@ -8,15 +8,16 @@ var rules: RuleSet
 var map: Dictionary = {}
 var player_ids: Array[int] = []
 var towers: Dictionary[int, Tower] = {}
-## mode.json `defaults` merged with `map.mode_values[mode_id]` (map wins).
+## mode.json `defaults` + `by_difficulty` merged with `map.mode_values[mode_id]` (map wins).
 var mode_values: Dictionary = {}
 ## Piece-queue seed of this round (same for every player).
 var seed_value: int = 0
 
 
-## mode.json defaults + map overrides for this mode.
-static func merge_mode_values(mode_def: Dictionary, map: Dictionary) -> Dictionary:
+## mode.json defaults, then `by_difficulty[difficulty_id]`, then map `mode_values` (map wins).
+static func merge_mode_values(mode_def: Dictionary, map: Dictionary, difficulty_id: String = "") -> Dictionary:
 	var out: Dictionary = (mode_def.get("defaults", {}) as Dictionary).duplicate()
+	out.merge((mode_def.get("by_difficulty", {}) as Dictionary).get(difficulty_id, {}), true)
 	var over: Variant = (map.get("mode_values", {}) as Dictionary).get(mode_def.get("id", ""), {})
 	if over is Dictionary:
 		out.merge(over, true)

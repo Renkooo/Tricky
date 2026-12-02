@@ -6,6 +6,7 @@ extends Node2D
 
 signal piece_settled(piece_id: int)
 signal piece_dropped(piece_id: int)
+signal piece_removed(piece_id: int)  ## remove_piece() finished (not a drop)
 signal height_changed(height_cells: float)
 
 const _CONTROLLED := preload("res://core/piece/controlled_piece.tscn")
@@ -19,10 +20,14 @@ var player_id: int = 0
 var rules: RuleSet
 ## Material of pieces that land from now on (already settled pieces keep theirs).
 var material_id: String = "wood"
+## False = no new piece spawns after the current one resolves (a mode ended this player's round).
+var spawning_enabled: bool = true
+var shift_cells: int = 0  ## cells the whole tower was moved up by shift_up()
 
 ## Modifiers (null when strength is 0 for these rules + map). Connect to their signals for warnings.
 var wind: WindModifier
 var tilt: GravityTiltModifier
+var wind_visual: WindVisual
 
 var _map: Dictionary
 var _grid: Vector2i = DEFAULT_GRID
@@ -94,6 +99,30 @@ func settled_count() -> int:
 	return _settled.size()
 
 
+## Live settled pieces (not the falling one, none queued for deletion).
+func get_settled_pieces() -> Array[SettledPiece]:
+	return _settled.duplicate()
+
+
+## Moves the whole tower (platform, pieces, spawn) up `cells`; bodies keep velocity, all woken.
+func shift_up(cells: int) -> void:
+	position.y -= cells * Grid.CELL
+	shift_cells += cells
+	wake_all()
+
+
+## Removes a settled piece (no piece_dropped), wakes the rest, emits piece_removed.
+func remove_piece(id: int) -> void:
+	for i in _settled.size():
+		if _settled[i].id == id:
+			_settled[i].queue_free()
+			_settled.remove_at(i)
+			wake_all()
+			_height_timer = 0.0
+			piece_removed.emit(id)
+			return
+
+
 ## The next `n` piece kinds (PieceDefs.Kind) for a preview.
 func next_pieces(n: int) -> Array[int]:
 	return _queue.peek(n)
@@ -131,6 +160,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _spawn_next() -> void:
+	if not spawning_enabled:
+		return
 	var kind: int = _queue.pop()
 	var size: int = PieceDefs.box_size(kind)
 	var spawn: Vector2i = Vector2i(_grid.x / 2, _grid.y - 2)
@@ -210,6 +241,9 @@ func _setup_modifiers(base_seed: int) -> void:
 		wind = WindModifier.new()
 		add_child(wind)
 		wind.setup(self, w, hash("wind%d" % base_seed))
+		wind_visual = WindVisual.new()
+		add_child(wind_visual)
+		wind_visual.setup(get_play_rect(), wind)
 	var t: float = rules.gravity_tilt + float(mods.get("gravity_tilt", 0.0))
 	if t > 0.0:
 		tilt = GravityTiltModifier.new()

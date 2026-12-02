@@ -54,3 +54,9 @@ func finish(ranking: Array[int]) -> void:
 		return
 	finished = true
 	round_finished.emit(ranking)
+
+
+## Stops a player's tower from spawning more pieces (their round is over).
+func stop_spawning(player_id: int) -> void:
+	if ctx.towers.has(player_id):
+		ctx.towers[player_id].spawning_enabled = false

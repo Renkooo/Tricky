@@ -9,9 +9,13 @@ var _laser_y: float = INF
 var _x0: float = 0.0
 var _x1: float = 0.0
 var _drop_y: float = 0.0
+## Set by MatchScene once the mode exists; its `laser_row` hud state (per player) moves the laser line.
+var mode: GameMode
+var _player_id: int = 0
 
 
 func setup(ctx: MatchContext, tower: Tower) -> void:
+	_player_id = tower.player_id
 	_finish_y = _y_of(ctx.line("finish"))
 	_laser_y = _y_of(ctx.line("laser"))
 	var r: Rect2 = tower.get_play_rect()
@@ -19,6 +23,15 @@ func setup(ctx: MatchContext, tower: Tower) -> void:
 	_x1 = r.end.x
 	_drop_y = r.end.y
 	z_index = 5
+
+
+func _process(_delta: float) -> void:
+	if mode == null:
+		return
+	var row: Variant = mode.get_hud_state(_player_id).get("laser_row")
+	if row is float and not is_equal_approx(_y_of(row), _laser_y):
+		_laser_y = _y_of(row)
+		queue_redraw()
 
 
 func _y_of(height: float) -> float:

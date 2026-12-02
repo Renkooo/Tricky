@@ -15,7 +15,7 @@ All numbers here are **starting values**; they live in data files and will be tu
 - **Shapes:** the 7 classic tetrominoes only: I, O, T, S, Z, J, L. (Special sabotage/chaos pieces in §8 are also built from whole cells, or have a circular collider whose diameter is whole cells.)
 - **Randomizer:** 7-bag, seeded. All players in a match get the **same seed** → same piece sequence (fairness). Sabotage-injected pieces are inserted on top of that queue.
 - **Preview:** number of next pieces shown depends on difficulty.
-- **Ghost:** a translucent outline shows where the piece would land on hard drop (shape cast straight down). Shown on Easy/Medium, optional on Hard (host setting).
+- **Ghost:** a translucent vertical **beam** (column with the piece's silhouette) is cast from the falling piece straight down to where it would land on hard drop, like Tricky Towers. Shown on Easy/Medium, optional on Hard (host setting).
 
 ## 3. Controls (defaults — all rebindable, saved per player)
 | Action | Default key |
@@ -64,15 +64,18 @@ Every mode = a `GameMode` script + default rules JSON. Every mode works with any
 - Spells: on by default.
 
 ### Survival
-- Goal: place **N pieces** (default 30) without losing all lives. Winner = first to place all N, or the last one alive.
+- No height limit. Every player has a fixed **piece budget** (N pieces, default 30) and **3 lives** (fixed for the mode, independent of difficulty).
 - Each dropped piece = −1 life. 0 lives = eliminated (becomes spectator).
-- HUD: hearts + `placed/N`.
+- Winner = the **first player to use up all their pieces**, or the **last one alive**.
+- HUD: hearts + pieces left.
 
 ### Puzzle (close to the original)
-- A **laser line** sits low above the platform. You get a fixed number of pieces.
-- Goal: fit as many pieces as possible **fully below the laser**.
-- A piece that settles touching/crossing the laser ends your round (it stays, laser flashes). Dropped piece = −1 life (3 lives).
-- Score = pieces fully below laser; tiebreak = lower tower height.
+- A **laser line** sits above the platform. Pieces are **unlimited**.
+- Goal: fit as many pieces as possible **fully below the laser**. Most pieces wins (tiebreak = lower tower).
+- The laser is **one shared line**, at the same height for everybody (map `lines.laser`).
+- **Dropped piece** (Easy/Medium, `drop_penalty: shift_tower`) → only **your tower** (platform + pieces) is moved **up 1 cell**, closer to the laser. Hard (`lower_laser_all`) → the shared laser goes **down 1 row for everyone**. Either way, settled pieces that now touch the laser are **removed**; play continues. A tower is not moved further once a 1-cell piece would no longer fit below the laser.
+- If **the piece you just placed** settles touching/crossing the laser → that one piece is removed and **your round ends**.
+- No lives in Puzzle (the drop penalty is the shift / lowered laser). Score = pieces fully below the laser when your round ends.
 
 ### Co-op tower
 - Teams of 2–3 share **one wide platform**; each teammate controls their own falling piece simultaneously (separate spawn points from the map).

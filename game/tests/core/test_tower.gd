@@ -58,3 +58,23 @@ func test_stack_of_pieces_stays_on_platform() -> void:
 func test_spawn_is_high_above_empty_platform() -> void:
 	var cells: float = -_tower.get_spawn_top_y() / Grid.CELL - _tower.get_base_y() / Grid.CELL
 	assert_gte(cells, float(Tuning.spawn_clearance_cells))
+
+
+func test_shift_up_keeps_stack_together() -> void:
+	watch_signals(_tower)
+	for i in 5:
+		_tower.handle_command(PlayerInput.Cmd.HARD_DROP)
+		await wait_seconds(0.6)
+	await wait_seconds(1.0)
+	var before: Array[Vector2] = []
+	for p in _tower.get_settled_pieces():
+		before.append(p.global_position)
+	_tower.shift_up(1)
+	await wait_seconds(2.0)
+	var pieces: Array[SettledPiece] = _tower.get_settled_pieces()
+	assert_eq(pieces.size(), before.size())
+	for i in pieces.size():
+		var d: Vector2 = pieces[i].global_position - (before[i] + Vector2(0, -Grid.CELL))
+		assert_lt(d.length(), 2.0, "piece %d drifted %s" % [i, d])
+	assert_eq(_tower.shift_cells, 1)
+	assert_signal_not_emitted(_tower, "piece_dropped")

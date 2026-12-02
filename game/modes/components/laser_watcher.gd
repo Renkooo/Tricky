@@ -1,38 +1,45 @@
 class_name LaserWatcher
 extends RefCounted
-## Puzzle laser: a settled piece whose top reaches the laser height ends the player's round.
-## Heights are in cells (same unit as Tower.get_top_height_cells()).
-
-signal crossed(player_id: int)
+## Puzzle laser: ONE shared line (cells above the platform row 0, like SettledPiece.top_cells()).
+## A tower moved up by `shift` cells (Tower.shift_up) sees the laser `shift` cells lower in its
+## own coordinates, so every check takes the tower's shift.
 
 const TOUCH_EPSILON := 0.05  ## cells; resting exactly on the line counts as touching
 
-var laser: float = INF
-var _crossed: Dictionary[int, bool] = {}
+var floor_row: float = 0.0
+var _laser: float = INF
 
 
-## Laser height in cells.
-func setup(laser_height: float) -> void:
-	laser = laser_height
-	_crossed.clear()
+## Laser starts at `start` (cells); lower() never goes below `lowest`.
+func setup(start: float, lowest: float) -> void:
+	floor_row = lowest
+	_laser = maxf(start, lowest)
 
 
-## Checks a player's settled piece tops; emits `crossed` once. Returns true if crossed.
-func check(player_id: int, tops: Array[float]) -> bool:
-	if _crossed.get(player_id, false):
-		return true
-	for t in tops:
-		if t >= laser - TOUCH_EPSILON:
-			_crossed[player_id] = true
-			crossed.emit(player_id)
-			return true
-	return false
+## Laser row in the coordinates of a tower shifted up by `shift` cells.
+func row(shift: int = 0) -> float:
+	return _laser - shift
+
+
+## Moves the shared laser one row down (clamped at the floor).
+func lower() -> void:
+	_laser = maxf(_laser - 1.0, floor_row)
+
+
+## True when a piece top touches or crosses the laser.
+func touches(top: float, shift: int = 0) -> bool:
+	return top >= row(shift) - TOUCH_EPSILON
+
+
+## Ids of the pieces touching the laser.
+func touching_ids(pieces: Array[SettledPiece], shift: int = 0) -> Array[int]:
+	var out: Array[int] = []
+	for p in pieces:
+		if touches(p.top_cells(), shift):
+			out.append(p.id)
+	return out
 
 
 ## Number of pieces fully below the laser.
-func count_below(tops: Array[float]) -> int:
-	var n: int = 0
-	for t in tops:
-		if t < laser - TOUCH_EPSILON:
-			n += 1
-	return n
+func count_below(pieces: Array[SettledPiece], shift: int = 0) -> int:
+	return pieces.size() - touching_ids(pieces, shift).size()

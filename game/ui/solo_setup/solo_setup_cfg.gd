@@ -6,9 +6,9 @@ const MIN_ROUNDS := 1
 const MAX_ROUNDS := 15
 const DEFAULT_ROUNDS := 3
 
-# Temporary Slovak names (translation keys come in M8); mode.json `name_key` stays untouched.
-const _MODE_NAMES: Dictionary[String, String] = {"race": "Preteky", "survival": "Prežitie", "puzzle": "Puzzle"}
-const _DIFFICULTY_NAMES: Dictionary[String, String] = {"easy": "Ľahká", "medium": "Stredná", "hard": "Ťažká"}
+# Temporary English names (translation keys come in M8); mode.json `name_key` stays untouched.
+const _MODE_NAMES: Dictionary[String, String] = {"race": "Race", "survival": "Survival", "puzzle": "Puzzle"}
+const _DIFFICULTY_NAMES: Dictionary[String, String] = {"easy": "Easy", "medium": "Medium", "hard": "Hard"}
 
 
 static func mode_name(id: String) -> String:

@@ -120,7 +120,7 @@ func start_next_round() -> void:
 	ctx.rules = rules
 	ctx.map = _map_def
 	ctx.player_ids = player_ids
-	ctx.mode_values = MatchContext.merge_mode_values(_mode_def, _map_def)
+	ctx.mode_values = MatchContext.merge_mode_values(_mode_def, _map_def, difficulty_id)
 	ctx.seed_value = hash([match_seed, round_index]) & 0x7fffffff
 	countdown_left = float(ctx.mode_values.get("countdown_s", COUNTDOWN_S))
 	_set_phase(Phase.COUNTDOWN)

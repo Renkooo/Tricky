@@ -8,5 +8,6 @@
   "max_players": 6,
   "teams": false,
   "spells_default": false,
-  "defaults": { "pieces": 15 }
+  "defaults": { "drop_penalty": "shift_tower" },
+  "by_difficulty": { "hard": { "drop_penalty": "lower_laser_all" } }
 }
