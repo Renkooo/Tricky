@@ -11,10 +11,6 @@ signal height_changed(height_cells: float)
 const _CONTROLLED := preload("res://core/piece/controlled_piece.tscn")
 const _SETTLED := preload("res://core/piece/settled_piece.tscn")
 
-const STABLE_SPEED := 20.0  # px/s: slower pieces count for the height
-const DROP_MARGIN_CELLS := 3
-const SPAWN_CLEARANCE_CELLS := 11  # spawn this far above the tower top (never above the map spawn row)
-const HEIGHT_INTERVAL := 0.2
 const HEIGHT_EPSILON := 0.01
 const DEFAULT_GRID := Vector2i(10, 40)
 
@@ -51,7 +47,7 @@ func setup(p_player_id: int, map: Dictionary, p_rules: RuleSet, piece_seed: int 
 	for cell: Dictionary in map.get("platform", []):
 		lowest = mini(lowest, int(cell["y"]))
 	_base_y = -lowest * Grid.CELL
-	_drop_line_y = _base_y + DROP_MARGIN_CELLS * Grid.CELL
+	_drop_line_y = _base_y + Tuning.tower_drop_line_cells * Grid.CELL
 	_spawn_next()
 
 
@@ -108,7 +104,7 @@ func _physics_process(delta: float) -> void:
 	_check_drops()
 	_height_timer -= delta
 	if _height_timer <= 0.0:
-		_height_timer = HEIGHT_INTERVAL
+		_height_timer = Tuning.tower_height_interval
 		_update_height()
 
 
@@ -123,7 +119,7 @@ func _spawn_next() -> void:
 	x = clampf(x, 0.0, (_grid.x - size) * Grid.CELL)
 	# Whichever is lower on screen: the map spawn row or a few cells above the tower top.
 	var spawn_y: float = -(spawn.y + 1) * Grid.CELL
-	var above_tower: float = -(_height + SPAWN_CLEARANCE_CELLS + size) * Grid.CELL
+	var above_tower: float = -(_height + Tuning.spawn_clearance_cells + size) * Grid.CELL
 	_spawn_top_y = maxf(spawn_y, above_tower)
 	_current = _CONTROLLED.instantiate()
 	_current.setup(_next_id, kind, rules, Vector2(x, _spawn_top_y))
@@ -137,7 +133,7 @@ func _spawn_next() -> void:
 func _on_landed() -> void:
 	var p: ControlledPiece = _current
 	var s: SettledPiece = _SETTLED.instantiate()
-	s.setup(p.id, p.kind, p.rot_index, rules, p.transform, Vector2(0.0, p.fall_speed_px()), material_id)
+	s.setup(p.id, p.kind, p.rot_index, rules, p.transform, Vector2(p.side_velocity, p.fall_speed_px()), material_id)
 	add_child(s)
 	_settled.append(s)
 	p.queue_free()
@@ -167,7 +163,7 @@ func _drop(id: int) -> void:
 func _update_height() -> void:
 	var top: float = 0.0
 	for p in _settled:
-		if p.linear_velocity.length() < STABLE_SPEED:
+		if p.linear_velocity.length() < Tuning.tower_stable_speed:
 			top = maxf(top, -p.top_y() / Grid.CELL - 1.0)
 	if absf(top - _height) > HEIGHT_EPSILON:
 		_height = top

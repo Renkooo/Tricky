@@ -10,6 +10,7 @@ var campaign: Dictionary[String, Dictionary] = {}
 
 func _ready() -> void:
 	reload()
+	load_tuning()
 	print_summary()
 
 
@@ -18,6 +19,16 @@ func reload() -> void:
 	maps = load_json_dir_set(_dirs("maps"))
 	presets = load_json_dir_set(_dirs("presets"))
 	campaign = load_json_dir_set(_dirs("campaign"))
+
+
+## Applies config/tuning.json from res:// and then the user data folder (user keys win),
+## and pushes gravity into the default physics space.
+func load_tuning() -> void:
+	for dir: String in _dirs("config"):
+		var path: String = dir.path_join("tuning.json")
+		if FileAccess.file_exists(path):
+			Tuning.apply(load_json(path))
+	Tuning.apply_gravity(get_viewport().find_world_2d().space)
 
 
 ## Prints a one-line overview of everything loaded.

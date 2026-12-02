@@ -90,6 +90,10 @@ static func fit(bottom_y: float, top_y: float, viewport: Vector2, min_width := 0
 func frame_range(bottom_y: float, top_y: float, center_x: float, min_width := 0.0) -> void  # M3: call per frame with the UNION of towers
 func track(tower: Tower, center_x: float, platform_width_px := 0.0) -> void  # single tower: derives the range itself
 
+# core/tuning.gd  (class_name Tuning, static vars `<section>_<key>`; defaults in code, overridden from config/tuning.json)
+static func apply(d: Dictionary) -> void        # Registry calls it at startup (res:// then user data folder)
+# core/piece/piece_motion.gd  PieceMotion (pure): allowed() / move_offset() for ControlledPiece
+
 # modes/game_mode.gd  (extends Node)
 func setup(match_ctx: MatchContext) -> void      # rules, players, towers
 func on_round_start() -> void

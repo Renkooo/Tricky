@@ -8,8 +8,6 @@ enum Cmd { MOVE_L_HALF, MOVE_R_HALF, MOVE_L_FULL, MOVE_R_FULL, ROTATE_CW, ROTATE
 
 signal command(cmd: int, arg: int)  ## arg is used by SELECT_TARGET (1..6)
 
-const DAS_DELAY := 0.17  # ponytail: constants until settings exist (M8)
-const DAS_INTERVAL := 0.05
 const TARGET_COUNT := 6
 
 ## Actions that auto-repeat while held.
@@ -29,7 +27,7 @@ var _das: Dictionary[String, DasTimer] = {}
 
 func _ready() -> void:
 	for action: String in _REPEATING:
-		_das[action] = DasTimer.new(DAS_DELAY, DAS_INTERVAL)
+		_das[action] = DasTimer.new(Tuning.input_das_delay, Tuning.input_das_interval)
 
 
 func _unhandled_input(event: InputEvent) -> void:

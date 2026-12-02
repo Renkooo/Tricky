@@ -60,6 +60,20 @@ One file, loaded by `MaterialDB` (no `.tres`). Keys under `"materials"`: wood, s
 ```
 `mass_per_cell` multiplies `MaterialDB.BASE_CELL_MASS` (1.0) per cell; `color` multiplies the placeholder piece colour. Rule: values are absolute, except a material with `"uses_rules": true` (wood) takes friction/bounce from the RuleSet so difficulty presets still matter. Unknown id -> `push_error` + wood.
 
+## 2c. Tuning (`game/config/tuning.json`)
+One file with every gameplay tuning value (René edits it). Loaded by `Registry.load_tuning()`: `res://config/tuning.json`, then `<data_dir>/config/tuning.json` (per-key override, so the user file may contain only the keys it changes), applied through `Tuning.apply()`. Layout `{"section": {"key": value}}` maps to the static var `Tuning.<section>_<key>`; defaults live in `core/tuning.gd` (tests do not read files). Keys starting with `_` (`_help`, in Slovak) are ignored; unknown keys -> `push_warning`, wrong type -> `push_error` and the default stays. Numbers may be int or float in JSON. Difficulty presets and `materials.json` stay separate files.
+
+| Section | Keys |
+|---|---|
+| spawn | clearance_cells |
+| camera | min_visible_cells, max_visible_cells, margin_cells, headroom_cells, side_cells, smooth |
+| piece | lock_delay, max_lock_resets, soft_drop_multiplier, tuck_step, tuck_max, probe_skin, sweep_step, graze_overlap_max, side_hit_speed, ghost_refresh, rotation_kicks (array, cells) |
+| input | das_delay, das_interval |
+| tower | drop_line_cells, stable_speed, height_interval |
+| physics | gravity (px/s^2, pushed into the default 2D space at startup; keep `project.godot` default_gravity equal) |
+
+Not runtime-tunable: physics ticks and solver iterations (project.godot only).
+
 ## 3. Mode definition (`game/modes/<id>/mode.json`)
 ```json
 { "format_version": 1, "id": "race", "name_key": "MODE_RACE",

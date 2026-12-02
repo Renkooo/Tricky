@@ -1,0 +1,47 @@
+{
+  "format_version": 1,
+  "id": "tuning",
+  "_help": "Ladiace hodnoty hry. Uprav cislo a spusti hru znova. Vsetko je v bunkach (1 bunka = 32 px), ak nie je uvedene inak. Vlastne zmeny daj radsej do data/config/tuning.json (prepisu tieto).",
+  "spawn": {
+    "_help": "clearance_cells = o kolko buniek nad vrchom veze sa objavi novy kus (vyssie = dlhsie padanie).",
+    "clearance_cells": 11
+  },
+  "camera": {
+    "_help": "min/max_visible_cells = kolko buniek na vysku kamera ukazuje (min = max priblizenie). margin_cells = rezerva hore/dole. headroom_cells = miesto nad miestom zrodenia kusa. side_cells = miesto po stranach platformy. smooth = rychlost dobiehania kamery (vyssie = rychlejsie).",
+    "min_visible_cells": 16,
+    "max_visible_cells": 32,
+    "margin_cells": 1,
+    "headroom_cells": 2,
+    "side_cells": 4,
+    "smooth": 3
+  },
+  "piece": {
+    "_help": "lock_delay = sekundy dotyku, kym sa kus zafixuje. max_lock_resets = kolkokrat posun/otocenie predlzi lock_delay. soft_drop_multiplier = nasobok rychlosti pri drzani S. tuck_step/tuck_max (px) = o kolko sa kus smie posunut hore/dole, aby presiel do medzery. probe_skin (px) = o kolko je kus pri kolizii mensi. sweep_step (px) = krok, ktorym sa blokovany pohyb pritlaci k veze. graze_overlap_max (px) = ak padajuci kus zachyti iba okrajom sirky do tolkoto px, prepadne rovno dole (vacsie = zhovievavejsie pristatie). side_hit_speed (px/s) = rychlost, ktoru kus dostane, ked ho zablokujes pohybom do strany o pol bunky (o celu bunku 2x); kus sa hned usadi a nesie tuto rychlost do veze. ghost_refresh = s. rotation_kicks = posuny (v bunkach) skusane pri otoceni.",
+    "lock_delay": 0.15,
+    "max_lock_resets": 8,
+    "soft_drop_multiplier": 4,
+    "tuck_step": 2,
+    "tuck_max": 16,
+    "probe_skin": 1,
+    "sweep_step": 2,
+    "graze_overlap_max": 8,
+    "side_hit_speed": 100,
+    "ghost_refresh": 0.1,
+    "rotation_kicks": [0, 0.5, -0.5, 1, -1]
+  },
+  "input": {
+    "_help": "das_delay = s do prveho opakovania drzaneho klavesu, das_interval = s medzi opakovaniami.",
+    "das_delay": 0.17,
+    "das_interval": 0.05
+  },
+  "tower": {
+    "_help": "drop_line_cells = ako hlboko pod platformou kus 'spadne'. stable_speed (px/s) = pomalsie kusy sa zapocitaju do vysky veze. height_interval = s medzi prepoctami vysky.",
+    "drop_line_cells": 3,
+    "stable_speed": 20,
+    "height_interval": 0.2
+  },
+  "physics": {
+    "_help": "gravity (px/s^2) = gravitacia usadenych kusov. Rychlost padajuceho kusa urcuje obtiaznost (fall_speed v presets), nie toto.",
+    "gravity": 600
+  }
+}
