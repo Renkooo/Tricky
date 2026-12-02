@@ -1,5 +1,7 @@
 # Decisions log
 
+- 2026-12-02 — M5: bots emit ordinary PlayerInput commands from host-owned physical towers. PlacementSearch enumerates rotations and half-cell positions over a static heightmap, scoring height, support, holes, bumpiness and balance; the actual landing remains physical. Easy/Medium/Hard action timing and random choice live in ai/bot_profiles.json. Offline Training creates 1–5 bots; online host can fill lobby slots with bots. A joining human replaces a bot when full. On client disconnect the host reconstructs settled pieces from its latest remote snapshot, resumes the same player slot and sequence with a Medium bot; the in-flight piece is skipped. TowerSync sends multiple host-owned towers and verifies the sender owns incoming snapshots.
+
 - 2026-12-02 — M4 smoke exposed a delayed M3 snapshot send to a peer that had just disconnected. `Net._send_now` now skips a specific recipient absent from `peers()`; broadcast sends still use the current peer set.
 
 - 2026-12-02 — M4: host owns timed/height-triggered orb schedule, random grant, inventory and cast validation; the tower owner alone applies spell physics. Orb interval and height step come from RuleSet/presets (currently 14 s / 6 cells on all difficulties); lifetime/placement come from spell_list.json. Orb contact is checked against falling piece cells. Same timed spell reverts then refreshes; queued material/shape effects apply to future spawns. Host lobby controls spells_enabled and disabled_spells.

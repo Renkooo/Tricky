@@ -22,7 +22,14 @@ Map editor: in Terminal  open Tricky.app --args --editor
 Multiplayer
 -----------
 Everyone on the same network (e.g. Tailscale). Host: "Host game". Others: "Join" + the host's IP. UDP port 7777.
+The host can add 0-5 Easy, Medium or Hard bots in the lobby. A joining friend takes a bot slot if the lobby is full.
+If a player disconnects during a match, a Medium bot takes over their tower from its last received snapshot.
 The host can enable spells and choose which spells are allowed in the lobby.
 Touch a gold or purple orb with your falling piece to collect a light or dark spell.
 J casts your light spell; K casts your dark spell. Keys 1-6 choose a target for targeted dark spells.
 The match HUD shows your spells and selected target. In debug builds, F1 opens spell triggers.
+
+Training
+--------
+Choose "Training vs bots" in the main menu. Pick a mode, map, difficulty, rounds, 1-5 bots and their skill.
+Easy bots take their time; Hard bots use safe hard drops and spells. Training runs locally, without a network connection.

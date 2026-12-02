@@ -61,6 +61,14 @@ func set_settings(d: Dictionary) -> bool:
 	return true
 
 
+func set_bots(count: int, skill: String) -> bool:
+	if not Net.is_host():
+		return false
+	state.set_bots(count, skill)
+	_broadcast()
+	return true
+
+
 func can_start() -> bool:
 	return Net.is_host() and state.can_start()
 
@@ -104,6 +112,15 @@ func _on_peer_joined(id: int) -> void:
 
 
 func _on_peer_left(id: int) -> void:
+	if not Net.is_host():
+		return
+	if Net.is_host() and Match.online and Match.phase != Match.Phase.LOBBY:
+		var slot: int = state.slot_of(id)
+		if slot >= 0:
+			state.slots[slot] = {"peer_id": -slot - 1, "name": "Medium Bot", "ready": true,
+					"is_bot": true, "bot_skill": "medium"}
+			_broadcast()
+			return
 	if state.remove_peer(id):
 		_broadcast()
 
@@ -124,6 +141,14 @@ func _srv_set_name(p_name: String) -> void:
 func _cl_sync_lobby(d: Dictionary) -> void:
 	if not Net.is_host():
 		state.from_dict(d)
+		if Match.online:
+			for i in mini(state.slots.size(), Match.players.size()):
+				if state.slots[i].is_bot:
+					Match.players[i].is_bot = true
+					Match.players[i].bot_skill = state.slots[i].get("bot_skill", "medium")
+					Match.players[i].name = state.slots[i].name
+					Match.players[i].peer_id = state.slots[i].peer_id
+					Match.left_players.erase(i)
 	lobby_changed.emit()
 
 

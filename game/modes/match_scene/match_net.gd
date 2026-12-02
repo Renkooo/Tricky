@@ -65,6 +65,8 @@ func _on_height(pid: int, h: float) -> void:
 func _on_eliminated(pid: int) -> void:
 	if _scene.towers.has(pid):
 		_scene.towers[pid].process_mode = Node.PROCESS_MODE_DISABLED
+	if _scene.bots.has(pid):
+		_scene.bots[pid].enabled = false
 
 
 func _on_shift_up(pid: int, cells: int) -> void:
@@ -90,6 +92,8 @@ func _on_hud(states: Dictionary) -> void:
 
 
 func _on_player_left(pid: int) -> void:
+	if Match.is_authority() and _scene.take_over(pid):
+		return
 	# Outside PLAYING Match.left_players holds it; MatchScene applies the list when PLAYING starts.
 	if _scene.mode != null and Match.is_authority() and Match.phase == Match.Phase.PLAYING:
 		_scene.mode.on_player_left(pid)

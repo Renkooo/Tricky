@@ -73,6 +73,10 @@ func latest_pieces() -> Dictionary:
 	return _buffer.latest().get("pieces", {})
 
 
+func latest_falling() -> Dictionary:
+	return _buffer.latest().get("falling", {})
+
+
 ## Drops a piece for good (host effect / reported drop).
 func remove_piece(id: int) -> void:
 	_buffer.remove_piece(id)

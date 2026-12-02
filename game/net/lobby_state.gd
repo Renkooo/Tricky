@@ -43,10 +43,31 @@ func slot_of(peer_id: int) -> int:
 
 ## False if full or the peer is already in.
 func add_player(peer_id: int, p_name: String) -> bool:
-	if is_full() or slot_of(peer_id) >= 0:
+	if slot_of(peer_id) >= 0:
 		return false
+	if is_full():
+		var replace: int = -1
+		for i in slots.size():
+			if slots[i].is_bot:
+				replace = i
+				break
+		if replace < 0:
+			return false
+		slots.remove_at(replace)
 	slots.append({"peer_id": peer_id, "name": clean_name(p_name), "ready": false, "is_bot": false})
 	return true
+
+
+## Host bot slots use negative peer ids. Humans always keep their existing slots.
+func set_bots(count: int, skill: String) -> void:
+	for i in range(slots.size() - 1, -1, -1):
+		if slots[i].is_bot:
+			slots.remove_at(i)
+	var level: String = skill if skill in ["easy", "medium", "hard"] else "medium"
+	for i in mini(clampi(count, 0, MAX_SLOTS - 1), MAX_SLOTS - slots.size()):
+		var pid: int = -i - 1
+		slots.append({"peer_id": pid, "name": "%s Bot %d" % [level.capitalize(), i + 1],
+				"ready": true, "is_bot": true, "bot_skill": level})
 
 
 func remove_peer(peer_id: int) -> bool:
@@ -66,7 +87,7 @@ func set_ready(peer_id: int, value: bool) -> void:
 ## Back from a match: nobody is ready any more.
 func reset_ready() -> void:
 	for s in slots:
-		s.ready = false
+		s.ready = bool(s.is_bot)
 
 
 func set_name(peer_id: int, p_name: String) -> void:
@@ -107,7 +128,7 @@ func build_cfg(match_seed: int) -> Dictionary:
 	for i in slots.size():
 		ids.append(i)
 		players.append({"player_id": i, "peer_id": slots[i].peer_id, "name": slots[i].name,
-				"is_bot": slots[i].is_bot})
+				"is_bot": slots[i].is_bot, "bot_skill": slots[i].get("bot_skill", "")})
 	var cfg: Dictionary = settings.duplicate()
 	cfg.merge({"player_ids": ids, "players": players, "seed": match_seed, "online": true,
 			"local_player_id": 0})

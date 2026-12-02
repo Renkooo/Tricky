@@ -10,6 +10,8 @@ var _options: MatchOptions
 var _ready_btn: CheckButton
 var _start: Button
 var _hint: Label
+var _bot_count: SpinBox
+var _bot_skill: OptionButton
 
 
 func _ready() -> void:
@@ -23,6 +25,8 @@ func _ready() -> void:
 	_build_controls(box)
 	Net.lobby.lobby_changed.connect(_refresh)
 	_options.set_readonly(not Net.is_host())
+	_bot_count.editable = Net.is_host()
+	_bot_skill.disabled = not Net.is_host()
 	_start.visible = Net.is_host()
 	if Net.is_host():
 		var ips: Array[String] = LobbyFormat.sorted_ips(IP.get_local_addresses())
@@ -48,6 +52,20 @@ func _build_controls(box: VBoxContainer) -> void:
 	_options = MatchOptions.new()
 	_options.changed.connect(func() -> void: Net.lobby.set_settings(_options.settings()))
 	box.add_child(_options)
+	var bot_label := Label.new()
+	bot_label.text = "Bots"
+	box.add_child(bot_label)
+	_bot_count = SpinBox.new()
+	_bot_count.min_value = 0
+	_bot_count.max_value = 5
+	_bot_count.value_changed.connect(_bots_changed)
+	box.add_child(_bot_count)
+	_bot_skill = OptionButton.new()
+	for label: String in ["Easy", "Medium", "Hard"]:
+		_bot_skill.add_item(label)
+	_bot_skill.select(1)
+	_bot_skill.item_selected.connect(func(_i: int) -> void: _bots_changed(0.0))
+	box.add_child(_bot_skill)
 	_start = Button.new()
 	_start.text = "Start"
 	_start.pressed.connect(Net.lobby.start)
@@ -72,7 +90,20 @@ func _refresh() -> void:
 	for i in _rows.size():
 		_rows[i].text = LobbyFormat.slot_row(i, st.slots[i] if i < st.slots.size() else {}, Net.my_id())
 	_options.show_settings(st.settings)
+	var count: int = 0
+	var skill: String = "medium"
+	for slot in st.slots:
+		if slot.is_bot:
+			count += 1
+			skill = str(slot.get("bot_skill", "medium"))
+	_bot_count.max_value = LobbyState.MAX_SLOTS - st.slots.size() + count
+	_bot_count.set_value_no_signal(count)
+	_bot_skill.select(maxi(["easy", "medium", "hard"].find(skill), 0))
 	_start.disabled = not Net.lobby.can_start()
 	var me: int = Net.lobby.my_slot()
 	if me >= 0:
 		_ready_btn.set_pressed_no_signal(st.slots[me].ready)
+
+
+func _bots_changed(_value: float) -> void:
+	Net.lobby.set_bots(int(_bot_count.value), ["easy", "medium", "hard"][_bot_skill.selected])

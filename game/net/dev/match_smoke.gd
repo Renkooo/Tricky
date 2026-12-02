@@ -26,6 +26,7 @@ var _next: float = 1.0
 var _dropped: int = 0
 var _stack_target: int = 0
 var _clients: int = 1
+var _bots: int = 0
 var _t_stats: float = 0.0
 var _scene: Node
 var _result_seen: bool = false
@@ -50,6 +51,7 @@ func _ready() -> void:
 	_spell_check = _args.get("spells", "0") == "1"
 	_stack_target = int(_args.get("pieces", 40))
 	_clients = maxi(int(_args.get("clients", 1)), 1)
+	_bots = clampi(int(_args.get("bots", 0)), 0, LobbyState.MAX_SLOTS - 1 - _clients)
 	Net.set_player_name(_role)
 	Net.set_sim(int(_args.get("latency", 0)), float(_args.get("loss", 0.0)))
 	Net.lobby.match_starting.connect(_on_match_starting)
@@ -62,6 +64,8 @@ func _ready() -> void:
 	var port: int = int(_args.get("port", 7790))
 	if _role == "host":
 		_check(Net.host(port), "host")
+		if _bots > 0:
+			Net.lobby.set_bots(_bots, _args.get("bot_skill", "hard"))
 		Net.lobby.lobby_changed.connect(_host_check)
 		Net.peer_left.connect(func(id: int) -> void:
 			print("[host] peer_left ", id)
@@ -81,7 +85,11 @@ func _check(err: Error, what: String) -> void:
 
 func _host_check() -> void:
 	var st: LobbyState = Net.lobby.state
-	if _started or st.slots.size() < 1 + _clients:
+	var humans: int = 0
+	for slot: Dictionary in st.slots:
+		if not slot.is_bot:
+			humans += 1
+	if _started or humans < 1 + _clients:
 		return
 	if not st.slots[0].ready:
 		Net.lobby.set_ready(true)

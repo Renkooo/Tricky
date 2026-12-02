@@ -174,7 +174,11 @@ func _reject_reason(version: String) -> String:
 		return "Version mismatch: host has %s, you have %s." % [game_version, version]
 	if not join_lock.is_empty():
 		return join_lock
-	if _names.size() + 1 >= MAX_PLAYERS:
+	var bot_slots: int = 0
+	for slot: Dictionary in lobby.state.slots:
+		if slot.is_bot:
+			bot_slots += 1
+	if (lobby.state.is_full() and bot_slots == 0) or _names.size() + 1 >= MAX_PLAYERS:
 		return "Lobby is full (%d players)." % MAX_PLAYERS
 	return ""
 

@@ -3,8 +3,8 @@ extends Node2D
 ## Plays the rounds of Match (docs/03 §6): one Tower per player side by side, one shared camera
 ## framing the union of their ranges, the mode node, and the local player's input.
 ## The HUD (ui/hud/hud.gd) is mounted into %HudLayer and reads `mode`, `towers` and Match.
-## Online (Match.online): only the LOCAL player's tower is a real Tower (`towers`); the others are
-## RemoteTowerViews (`views`). The host runs the mode for everybody (remote towers via
+## Online (Match.online): the local player's tower and host-owned bots are real Towers (`towers`);
+## the others are RemoteTowerViews (`views`). The host runs the mode for everybody (remote towers via
 ## RemoteTowerProxy); a client runs a HudMirrorMode that shows the host's HUD states. Gameplay events
 ## travel through Net.match_sync (offline it just calls back locally).
 
@@ -14,10 +14,11 @@ const _TOWER: PackedScene = preload("res://core/tower/tower.tscn")
 const TOWER_GAP_CELLS := 6  ## empty cells between neighbouring maps
 
 var mode: GameMode
-## Towers simulated on this machine: every player offline, only the local one online.
+## Towers simulated on this machine: every player offline; local player and bots on the host online.
 var towers: Dictionary[int, Tower] = {}
 var views: Dictionary[int, RemoteTowerView] = {}  ## remote players (online)
 var runtimes: Dictionary[int, SpellRuntime] = {}
+var bots: Dictionary[int, BotInput] = {}
 var spells: SpellSystem
 
 var _frames: Dictionary[int, Node2D] = {}  ## towers + views (camera range: get_base_y / get_spawn_top_y)
@@ -66,10 +67,14 @@ func _on_phase(phase: int) -> void:
 	elif phase == Match.Phase.PLAYING:
 		_set_towers_active(true)
 		_input.enabled = true
+		for bot: BotInput in bots.values():
+			bot.enabled = true
 		mode.on_round_start()
 		_apply_left_players.call_deferred(mode)
 	elif phase in [Match.Phase.ROUND_END, Match.Phase.MATCH_END]:
 		_input.enabled = false  # a client learns the round is over from the host
+		for bot: BotInput in bots.values():
+			bot.enabled = false
 		_set_towers_active(false)
 
 
@@ -92,7 +97,7 @@ func _build_round() -> void:
 	_platform_px = _platform_width_px(ctx.map)
 	for i in ctx.player_ids.size():
 		var id: int = ctx.player_ids[i]
-		if Match.online and id != Match.local_player_id:
+		if Match.online and id != Match.local_player_id and (not Match.is_authority() or Match.bot_skill(id).is_empty()):
 			_add_view(id, i * _stride_px, ctx)
 		else:
 			_add_tower(id, i * _stride_px, ctx)
@@ -109,6 +114,9 @@ func _build_round() -> void:
 		spells = SpellSystem.new()
 		add_child(spells)
 		spells.setup(self, ctx)
+	for bot: BotInput in bots.values():
+		bot.mode = mode
+		bot.spell_system = spells
 	for l in _lines:
 		l.mode = mode
 	mode.round_finished.connect(_on_round_finished)
@@ -142,6 +150,12 @@ func _add_tower(id: int, x: float, ctx: MatchContext) -> void:
 	_lines.append(lines)
 	if Match.online:
 		Net.tower_sync.start(tower, id)
+	if Match.is_authority() and not Match.bot_skill(id).is_empty():
+		var bot := BotInput.new()
+		bot.setup(tower, mode, Match.bot_skill(id), ctx.seed_value + id * 7919)
+		bot.command.connect(func(cmd: int, arg: int) -> void: tower.handle_command(cmd, arg))
+		add_child(bot)
+		bots[id] = bot
 
 
 func _add_view(id: int, x: float, ctx: MatchContext) -> void:
@@ -155,6 +169,66 @@ func _add_view(id: int, x: float, ctx: MatchContext) -> void:
 	Net.tower_sync.views[id] = view
 	if Match.is_authority():
 		_net.proxies[id] = RemoteTowerProxy.new(id, view, Net.match_sync)
+
+
+## The host turns a disconnected player's last settled snapshot into a live bot tower.
+func take_over(pid: int) -> bool:
+	if not Match.online or not Match.is_authority() or not views.has(pid):
+		return false
+	var view: RemoteTowerView = views[pid]
+	var pieces: Dictionary = view.latest_pieces()
+	var falling: Dictionary = view.latest_falling()
+	var x: float = view.origin_x
+	var y: float = view.position.y
+	var old_shift: int = int(roundf(-y / Grid.CELL))
+	var material_ids: Array[String] = MaterialDB.ids()
+	for player in Match.players:
+		if int(player.player_id) == pid:
+			player.peer_id = -pid - 1
+			player.name = "Medium Bot"
+			player.is_bot = true
+			player.bot_skill = "medium"
+	view.queue_free()
+	views.erase(pid)
+	_frames.erase(pid)
+	Net.tower_sync.views.erase(pid)
+	_net.proxies.erase(pid)
+	_add_tower(pid, x, Match.ctx)
+	var tower: Tower = towers[pid]
+	tower.position.y = y
+	tower.shift_cells = old_shift
+	if tower.current_piece() != null:
+		tower.current_piece().queue_free()
+		tower._current = null
+	var top: float = 0.0
+	var next_id: int = 0
+	for id: int in pieces:
+		var data: Dictionary = pieces[id]
+		if int(data.kind) < 0:
+			continue
+		var material: String = material_ids[clampi(int(data.material), 0, material_ids.size() - 1)]
+		var settled: SettledPiece = (load("res://core/piece/settled_piece.tscn") as PackedScene).instantiate()
+		settled.setup(id, int(data.kind), int(data.rot_index), Match.rules,
+				Transform2D(float(data.rot), Vector2(float(data.x), float(data.y))),
+				Vector2.ZERO, material, int(data.variant))
+		tower.add_child(settled)
+		tower._settled.append(settled)
+		top = maxf(top, float(data.top))
+		next_id = maxi(next_id, id + 1)
+	if not falling.is_empty():
+		next_id = maxi(next_id, int(falling.id) + 1)
+	tower._height = top
+	tower._queue = PieceQueue.new(Match.ctx.seed_value)
+	for i in next_id:
+		tower._queue.pop()
+	tower._next_id = next_id
+	tower._spawn_next()
+	Match.ctx.towers[pid] = tower
+	Match.left_players.erase(pid)
+	if Match.phase == Match.Phase.PLAYING:
+		tower.process_mode = Node.PROCESS_MODE_INHERIT
+		bots[pid].enabled = true
+	return true
 
 
 func _top_of(tower: Tower, piece_id: int) -> float:
@@ -210,6 +284,9 @@ func _clear() -> void:
 	for id in towers:
 		towers[id].queue_free()
 	towers = {}
+	for bot: BotInput in bots.values():
+		bot.queue_free()
+	bots.clear()
 	runtimes.clear()
 	for id in views:
 		views[id].queue_free()

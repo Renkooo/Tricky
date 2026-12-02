@@ -43,6 +43,14 @@ func show_solo_setup() -> void:
 	_set_screen(s)
 
 
+func show_training_setup() -> void:
+	var s: SoloSetup = SOLO_SETUP.instantiate()
+	s.training = true
+	s.start_requested.connect(start_match)
+	s.back_requested.connect(show_screen.bind(MAIN_MENU))
+	_set_screen(s)
+
+
 ## Online screen: name, host / join. On success continues to the lobby.
 func show_online() -> void:
 	var s := OnlineMenu.new()
@@ -84,6 +92,7 @@ func _set_screen(node: Node) -> void:
 	if node.has_signal("solo_requested"):
 		node.solo_requested.connect(show_solo_setup)
 		node.online_requested.connect(show_online)
+		node.training_requested.connect(show_training_setup)
 
 
 func _on_phase(phase: int) -> void:

@@ -155,8 +155,8 @@ func flush_pending() -> void:
 
 func _on_peer_left(peer: int) -> void:
 	var pid: int = Match.player_of_peer(peer)
-	if Match.online and pid >= 0:
-		print("[match_sync] player %d (peer %d) disconnected; recorded in Match.left_players, the mode drops them while PLAYING (bot replacement: M5)" % [pid, peer])
+	if Match.online and Net.is_host() and pid >= 0:
+		print("[match_sync] player %d (peer %d) disconnected; host handing tower to bot" % [pid, peer])
 		Match.mark_left(pid)
 		player_left.emit(pid)
 
