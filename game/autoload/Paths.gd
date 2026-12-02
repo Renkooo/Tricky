@@ -27,7 +27,7 @@ func open_data_dir() -> void:
 func _copy_defaults_if_missing() -> void:
 	for sub: String in DATA_SUBDIRS:
 		var dst: String = data_dir().path_join(sub)
-		if DirAccess.dir_exists_absolute(dst):
+		if DirAccess.dir_exists_absolute(dst) or not DirAccess.dir_exists_absolute("res://".path_join(sub)):
 			continue
 		DirAccess.make_dir_recursive_absolute(dst)
 		for file: String in DirAccess.get_files_at("res://".path_join(sub)):
