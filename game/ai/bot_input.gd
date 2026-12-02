@@ -44,6 +44,8 @@ func setup(p_tower: Tower, p_mode: GameMode, p_skill: String, seed_value: int) -
 	var data: Dictionary = Registry.load_json("res://ai/bot_profiles.json")
 	_profile = data[skill].duplicate()
 	_weights = data.get("weights", {}).duplicate(true)
+	for objective: String in _profile.get("weights", {}):
+		_weights[objective].merge(_profile.weights[objective], true)
 	for key: String in overrides:
 		if key.begins_with("p."):
 			_profile[key.substr(2)] = overrides[key]
