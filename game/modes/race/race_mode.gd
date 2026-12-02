@@ -6,6 +6,7 @@ var _watcher := FinishLineWatcher.new()
 var _heights: Dictionary[int, float] = {}
 var _finish_time: Dictionary[int, float] = {}
 var _placed: Dictionary[int, int] = {}
+var _left: Dictionary[int, bool] = {}  ## disconnected players: frozen, can no longer reach the finish
 
 
 func setup(match_ctx: MatchContext) -> void:
@@ -23,6 +24,11 @@ func on_piece_settled(player_id: int, _piece_id: int) -> void:
 	_placed[player_id] += 1
 
 
+func on_player_left(player_id: int) -> void:
+	_left[player_id] = true
+	stop_spawning(player_id)
+
+
 func on_tick(delta: float) -> void:
 	super(delta)
 	var heights: Dictionary = {}
@@ -37,7 +43,8 @@ func step(delta: float, heights: Dictionary) -> void:
 		return
 	for id: int in heights:
 		_heights[id] = heights[id]
-		_watcher.update(id, heights[id], delta)
+		if not _left.has(id):
+			_watcher.update(id, heights[id], delta)
 
 
 func get_hud_state(player_id: int) -> Dictionary:

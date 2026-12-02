@@ -2,7 +2,7 @@ class_name Hud
 extends Control
 ## In-match HUD (mounted by MatchScene into %HudLayer): countdown, per-mode info rows from
 ## `get_hud_state`, next-piece preview, wind / tilt warnings, pause overlay (Esc). Reads only;
-## the one action it takes is `Match.reset()` for "Main menu".
+## the one action it takes is leaving the match for "Main menu" (online: leaves the session too).
 
 var scene: MatchScene  ## set by MatchScene before add_child
 
@@ -31,6 +31,7 @@ func _ready() -> void:
 	add_child(_preview)
 	_build_pause()
 	scene.round_built.connect(_wire_modifiers)
+	Match.phase_changed.connect(_on_phase)
 	_wire_modifiers()
 
 
@@ -85,8 +86,14 @@ func _wire_modifiers() -> void:
 		t.tilt.tilt_ended.connect(func() -> void: _tilt = {})
 
 
+func _on_phase(phase: int) -> void:
+	if phase not in [Match.Phase.COUNTDOWN, Match.Phase.PLAYING] and _pause.visible:
+		_set_paused(false)  # the round ended under the open overlay
+
+
 func _set_paused(on: bool) -> void:
 	_pause.visible = on
+	scene.input_blocked = on  # online the tower keeps running: the overlay must not steer it
 	get_tree().paused = on and not Net.is_online()  # online: overlay only, the match keeps running
 	if on:
 		_resume.grab_focus()
@@ -94,6 +101,8 @@ func _set_paused(on: bool) -> void:
 
 func _to_menu() -> void:
 	get_tree().paused = false
+	if Net.is_online():
+		Net.leave()  # same as main.gd's leave path: no ghost player on the host, nothing queued
 	Match.reset()
 
 

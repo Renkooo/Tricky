@@ -10,8 +10,7 @@ signal phase_changed(phase: int)
 
 const COUNTDOWN_S := 3.0  ## overridden by mode value `countdown_s`
 const DEFAULT_ROUNDS := 5
-const RANDOM_MAP := "random"
-const _MODIFIER_KEYS: Array[String] = ["wind", "gravity_tilt"]
+const RANDOM_MAP := MatchSetup.RANDOM_MAP
 
 var phase: Phase = Phase.LOBBY
 var mode_id: String = ""
@@ -20,6 +19,9 @@ var difficulty_id: String = ""
 var rounds: int = 0
 var round_index: int = 0  ## 1-based, 0 before the first round
 var player_ids: Array[int] = []
+## Online players who disconnected: stay in player_ids/standings, the mode drops them at the start
+## of every round (MatchScene applies `on_player_left` once PLAYING begins).
+var left_players: Array[int] = []
 var local_player_id: int = 0
 ## Online match (cfg `online`): the host runs the rules for everybody, clients mirror its phases.
 var online: bool = false
@@ -73,6 +75,12 @@ func _lookup(key: String, value: int, result: String) -> int:
 	return -1
 
 
+## Host: a player disconnected. Recorded here (any phase); MatchScene applies it when PLAYING.
+func mark_left(player_id: int) -> void:
+	if player_id not in left_players:
+		left_players.append(player_id)
+
+
 ## Advances the countdown (called every frame; tests call it directly).
 func tick(delta: float) -> void:
 	if phase != Phase.COUNTDOWN:
@@ -80,20 +88,6 @@ func tick(delta: float) -> void:
 	countdown_left = maxf(countdown_left - delta, 0.0)
 	if countdown_left <= 0.0 and is_authority():  # clients wait for the host's PLAYING
 		_set_phase(Phase.PLAYING)
-
-
-## Resolves rules for a preset with custom overrides (flat RuleSet field names, wind and
-## gravity_tilt allowed). Unknown preset -> push_error and defaults.
-static func resolve_rules(preset: Dictionary, overrides: Dictionary = {}) -> RuleSet:
-	var d: Dictionary = preset.duplicate(true)
-	var mods: Dictionary = d.get("modifiers", {})
-	for k: String in overrides:
-		if k in _MODIFIER_KEYS:
-			mods[k] = overrides[k]
-		else:
-			d[k] = overrides[k]
-	d["modifiers"] = mods
-	return RuleSet.from_dict(d)
 
 
 ## Sets up a match from {mode_id, map_id ("random" ok), difficulty_id, rounds, player_ids, seed,
@@ -111,7 +105,7 @@ func configure(cfg: Dictionary) -> bool:
 		push_error("Match.configure: mode '%s' does not support %d players" % [mid, ids.size()])
 		return false
 	var seed_value: int = int(cfg.get("seed", randi()))
-	var map_name: String = _pick_map(mid, cfg.get("map_id", RANDOM_MAP), seed_value)
+	var map_name: String = MatchSetup.pick_map(mid, cfg.get("map_id", MatchSetup.RANDOM_MAP), seed_value)
 	if map_name.is_empty():
 		return false
 	reset(false)
@@ -126,7 +120,7 @@ func configure(cfg: Dictionary) -> bool:
 	player_ids = ids
 	local_player_id = int(cfg.get("local_player_id", ids[0]))
 	match_seed = seed_value
-	rules = resolve_rules(preset, cfg.get("rule_overrides", {}))
+	rules = MatchSetup.resolve_rules(preset, cfg.get("rule_overrides", {}))
 	point_table.assign(cfg.get("points", RoundScorer.DEFAULT_POINTS))
 	return true
 
@@ -210,25 +204,19 @@ func _apply_result(ranking: Array[int], pts: Dictionary[int, int], stats: Dictio
 
 ## [{player_id, score, rank}] best first (ties share a rank, ordered by player id).
 func get_standings() -> Array[Dictionary]:
-	var ids: Array[int] = player_ids.duplicate()
-	ids.sort_custom(func(a: int, b: int) -> bool:
-		return scores.get(a, 0) > scores.get(b, 0) or (scores.get(a, 0) == scores.get(b, 0) and a < b))
-	var out: Array[Dictionary] = []
-	for i in ids.size():
-		var rank: int = i + 1
-		if i > 0 and scores.get(ids[i], 0) == out[i - 1]["score"]:
-			rank = out[i - 1]["rank"]
-		out.append({"player_id": ids[i], "score": scores.get(ids[i], 0), "rank": rank})
-	return out
+	return MatchSetup.standings(player_ids, scores)
 
 
 ## Back to LOBBY, forgetting the match (online: locally only; the host re-opens joining).
 ## `clear_lock` false is used by configure() (the lobby set the join lock for this very match).
 func reset(clear_lock: bool = true) -> void:
-	if clear_lock and Net.is_host():
-		Net.join_lock = ""
+	if clear_lock:
+		if Net.is_host():
+			Net.join_lock = ""
+		Net.match_sync.drop_pending()
 	online = false
 	players.clear()
+	left_players.clear()
 	mode_id = ""
 	map_id = ""
 	round_index = 0
@@ -246,18 +234,3 @@ func _set_phase(p: Phase) -> void:
 	if p == Phase.PLAYING:
 		Net.match_sync.send_playing()  # no-op offline / on clients
 	phase_changed.emit(p)
-
-
-func _pick_map(mid: String, wanted: String, seed_value: int) -> String:
-	var options: Array[String] = Registry.maps_for_mode(mid)
-	if wanted == RANDOM_MAP:
-		if options.is_empty():
-			push_error("Match.configure: no map supports mode '%s'" % mid)
-			return ""
-		var rng := RandomNumberGenerator.new()
-		rng.seed = seed_value
-		return options[rng.randi_range(0, options.size() - 1)]
-	if wanted not in options:
-		push_error("Match.configure: map '%s' does not exist or does not support '%s'" % [wanted, mid])
-		return ""
-	return wanted

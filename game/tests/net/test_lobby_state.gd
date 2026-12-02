@@ -68,5 +68,14 @@ func test_build_cfg() -> void:
 	assert_eq(cfg.player_ids, [0, 1])
 	assert_eq(cfg.players[1].peer_id, 7)
 	assert_eq(cfg.seed, 42)
-	assert_eq(cfg.mode_id, "race")
+	assert_eq(cfg.mode_id, s.settings.mode_id)
 	assert_true(cfg.online)
+
+
+func test_reset_ready_and_default_mode() -> void:
+	var st := LobbyState.new()
+	assert_true(Registry.modes.has(st.settings.mode_id))
+	st.add_player(1, "a")
+	st.set_ready(1, true)
+	st.reset_ready()
+	assert_false(st.slots[0].ready)

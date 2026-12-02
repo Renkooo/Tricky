@@ -13,11 +13,11 @@ func after_all() -> void:
 
 
 func test_resolve_rules_overrides() -> void:
-	var rs: RuleSet = Match.resolve_rules(Registry.presets["medium"], {"lives": 9, "wind": 0.7})
+	var rs: RuleSet = MatchSetup.resolve_rules(Registry.presets["medium"], {"lives": 9, "wind": 0.7})
 	assert_eq(rs.lives, 9)
 	assert_eq(rs.wind, 0.7)
 	assert_eq(rs.fall_speed, 2.5)
-	assert_eq(Match.resolve_rules(Registry.presets["hard"]).lives, 1)
+	assert_eq(MatchSetup.resolve_rules(Registry.presets["hard"]).lives, 1)
 
 
 func test_configure_validates() -> void:
@@ -61,3 +61,25 @@ func test_map_mode_values_override_defaults() -> void:
 	Match.start_match()
 	assert_eq(Match.ctx.mode_values["pieces"], 15.0)
 	assert_eq(Match.ctx.rules.lives, 5)
+
+
+func test_left_players_survive_rounds_and_reset() -> void:
+	assert_true(Match.configure(CFG))
+	Match.mark_left(1)
+	Match.mark_left(1)
+	assert_eq(Match.left_players, [1] as Array[int])
+	Match.start_match()
+	Match.tick(10.0)
+	Match.report_round_finished([0, 1] as Array[int], {})
+	Match.start_next_round()
+	assert_eq(Match.left_players, [1] as Array[int])  # still out in round 2
+	assert_eq(Match.get_standings().size(), 2)  # but still in the standings
+	Match.reset()
+	assert_true(Match.left_players.is_empty())
+
+
+func test_report_round_finished_needs_playing() -> void:
+	assert_true(Match.configure(CFG))
+	Match.start_match()
+	Match.report_round_finished([0, 1] as Array[int], {})
+	assert_push_error("not PLAYING")

@@ -90,5 +90,6 @@ func _on_hud(states: Dictionary) -> void:
 
 
 func _on_player_left(pid: int) -> void:
-	if _scene.mode != null and Match.is_authority():
+	# Outside PLAYING Match.left_players holds it; MatchScene applies the list when PLAYING starts.
+	if _scene.mode != null and Match.is_authority() and Match.phase == Match.Phase.PLAYING:
 		_scene.mode.on_player_left(pid)

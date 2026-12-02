@@ -1,8 +1,9 @@
 extends Node
 ## Two-process match smoke test (host + client on localhost, headless). After
 ## `godot --headless --path game --import --quit`:
-##   godot --headless --path game res://net/dev/match_smoke.tscn -- role=host [port=7790] [latency=100 loss=5]
+##   godot --headless --path game res://net/dev/match_smoke.tscn -- role=host [port=7790] [clients=1] [latency=100 loss=5]
 ##   godot --headless --path game res://net/dev/match_smoke.tscn -- role=client [ip=127.0.0.1] [port=7790] [latency=100 loss=5]
+## `clients=N` (host only): wait for N clients before starting (run N client processes).
 ## Default `mode=survival`: the client drops every piece off the platform until its lives are gone;
 ## the host must register that and end the round. Both print the round result, exit 0 = ok.
 ## `mode=race pieces=40` (bandwidth run): the client hard-drops 40 pieces onto its platform (some fall off),
@@ -24,6 +25,7 @@ var _t: float = 0.0
 var _next: float = 1.0
 var _dropped: int = 0
 var _stack_target: int = 0
+var _clients: int = 1
 var _t_stats: float = 0.0
 var _scene: Node
 var _result_seen: bool = false
@@ -36,6 +38,7 @@ func _ready() -> void:
 	_role = _args.get("role", "host")
 	_mode = _args.get("mode", "survival")
 	_stack_target = int(_args.get("pieces", 40))
+	_clients = maxi(int(_args.get("clients", 1)), 1)
 	Net.set_player_name(_role)
 	Net.set_sim(int(_args.get("latency", 0)), float(_args.get("loss", 0.0)))
 	Net.lobby.match_starting.connect(_on_match_starting)
@@ -63,7 +66,7 @@ func _check(err: Error, what: String) -> void:
 
 func _host_check() -> void:
 	var st: LobbyState = Net.lobby.state
-	if _started or st.slots.size() < 2:
+	if _started or st.slots.size() < 1 + _clients:
 		return
 	if not st.slots[0].ready:
 		Net.lobby.set_ready(true)
@@ -92,7 +95,7 @@ func _on_phase(phase: int) -> void:
 		print("[%s] ROUND RESULT ranking=%s scores=%s stats=%s" % [_role, Match.round_results[0].ranking,
 				Match.scores, JSON.stringify(Match.round_results[0].stats)])
 		var ranking: Array = Match.round_results[0].ranking
-		var ok: bool = _mode != "survival" or ranking == [0, 1]  # the host (0) beats the client (1)
+		var ok: bool = _mode != "survival" or (ranking[0] == 0 and ranking.size() == Match.player_ids.size())  # the host (0) outlasts the clients
 		await get_tree().create_timer(FLUSH_S).timeout
 		_finish(0 if ok else 1, "OK" if ok else "unexpected ranking")
 

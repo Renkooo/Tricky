@@ -8,6 +8,8 @@ signal lobby_changed
 ## Every peer (host included) gets this once the host starts; cfg is Match.configure-style
 ## with `local_player_id` already set for this peer.
 signal match_starting(cfg: Dictionary)
+## Every peer: the host sent everybody back to the lobby (the UI resets Match and shows it).
+signal returned_to_lobby
 
 var state := LobbyState.new()
 
@@ -72,6 +74,16 @@ func start() -> bool:
 	return true
 
 
+## Host only: ends the match for everybody: joining re-opens, ready flags reset, clients follow.
+func return_to_lobby() -> void:
+	if not Net.is_host():
+		return
+	Net.join_lock = ""
+	state.reset_ready()
+	_broadcast()
+	_cl_return_to_lobby.rpc()
+
+
 func _broadcast() -> void:
 	_cl_sync_lobby.rpc(state.to_dict())
 
@@ -121,3 +133,8 @@ func _cl_start_match(cfg: Dictionary) -> void:
 		if p.peer_id == Net.my_id():
 			cfg["local_player_id"] = p.player_id
 	match_starting.emit(cfg)
+
+
+@rpc("authority", "reliable", "call_local")
+func _cl_return_to_lobby() -> void:
+	returned_to_lobby.emit()

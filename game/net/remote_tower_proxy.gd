@@ -10,6 +10,8 @@ extends RefCounted
 ## (RemoteTowerView). `sync`: anything with send_shift_up(pid, cells), send_remove_piece(pid, id),
 ## send_stop_spawning(pid). Both are duck-typed so tests can use fakes.
 
+const CACHE_KEY_STRIDE := 100003  ## prime: view.version * stride + revision stays unique
+
 signal piece_settled(piece_id: int)
 signal piece_dropped(piece_id: int)
 signal height_changed(height_cells: float)
@@ -46,7 +48,7 @@ func get_top_height_cells() -> float:
 ## Settled pieces as RemotePieceInfo {id, top_cells()}: newest snapshot state plus pieces reported
 ## settled that no snapshot has shown yet.
 func get_settled_pieces() -> Array[RemotePieceInfo]:
-	var key: int = _view.version * 100003 + _revision
+	var key: int = _view.version * CACHE_KEY_STRIDE + _revision
 	if key != _cache_key:
 		_cache_key = key
 		_cache.clear()

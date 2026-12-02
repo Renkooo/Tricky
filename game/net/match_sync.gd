@@ -24,8 +24,6 @@ func _ready() -> void:
 	Net.peer_left.connect(_on_peer_left)
 
 
-
-
 # ---- client -> host -------------------------------------------------------------------------
 
 func report_settled(pid: int, piece_id: int, top_cells: float) -> void:
@@ -92,6 +90,11 @@ func _broadcast(method: StringName, args: Array) -> void:
 		callv("rpc", [method] + args)
 
 
+## Forgets held host messages (Match.reset / Net.leave) so they never replay into a later match.
+func drop_pending() -> void:
+	_pending.clear()
+
+
 ## Runs `c` now, or after Match.start_match() when the match is not configured yet.
 func _when_ready(c: Callable) -> void:
 	if Match.mode_id.is_empty():
@@ -111,7 +114,8 @@ func flush_pending() -> void:
 func _on_peer_left(peer: int) -> void:
 	var pid: int = Match.player_of_peer(peer)
 	if Match.online and pid >= 0:
-		print("[match_sync] player %d (peer %d) disconnected; tower frozen, counted as eliminated (bot replacement: M5)" % [pid, peer])
+		print("[match_sync] player %d (peer %d) disconnected; recorded in Match.left_players, the mode drops them while PLAYING (bot replacement: M5)" % [pid, peer])
+		Match.mark_left(pid)
 		player_left.emit(pid)
 
 

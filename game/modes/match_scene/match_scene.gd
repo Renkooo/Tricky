@@ -24,6 +24,7 @@ var _input: PlayerInput
 var _cam: TowerCamera
 var _stride_px: float = 0.0
 var _platform_px: float = 0.0
+var input_blocked: bool = false  ## the HUD's pause overlay is open (online it does not pause the tree)
 var _over: bool = false
 var _lines: Array[TowerLines] = []
 
@@ -64,9 +65,20 @@ func _on_phase(phase: int) -> void:
 		_set_towers_active(true)
 		_input.enabled = true
 		mode.on_round_start()
+		_apply_left_players.call_deferred(mode)
 	elif phase in [Match.Phase.ROUND_END, Match.Phase.MATCH_END]:
 		_input.enabled = false  # a client learns the round is over from the host
 		_set_towers_active(false)
+
+
+## Departed players are out of every later round too (deferred: a mode may finish at once, which
+## must not happen inside the PLAYING phase_changed emission).
+func _apply_left_players(m: GameMode) -> void:
+	if m != mode or not Match.is_authority():
+		return
+	for pid in Match.left_players:
+		if Match.phase == Match.Phase.PLAYING:
+			m.on_player_left(pid)
 
 
 func _build_round() -> void:
@@ -152,7 +164,7 @@ func forward(player_id: int, piece_id: int, settled: bool) -> void:
 
 
 func _on_command(cmd: int, arg: int) -> void:
-	if Match.phase == Match.Phase.PLAYING and towers.has(Match.local_player_id):
+	if Match.phase == Match.Phase.PLAYING and not input_blocked and towers.has(Match.local_player_id):
 		towers[Match.local_player_id].handle_command(cmd, arg)
 
 

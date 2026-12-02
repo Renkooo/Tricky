@@ -18,6 +18,7 @@ func _ready() -> void:
 	Match.phase_changed.connect(_on_phase)
 	Net.lobby.match_starting.connect(start_match)
 	Net.server_lost.connect(_on_server_lost)
+	Net.lobby.returned_to_lobby.connect(_go_lobby)
 	show_screen(MAIN_MENU)
 
 
@@ -124,15 +125,20 @@ func _on_results_chosen(action: String) -> void:
 			start_match(_last_cfg)
 		"lobby":
 			if Net.is_host():
-				Net.join_lock = ""
-			Match.reset()
-			if screen is Results:  # reset() was a no-op (already LOBBY)
-				show_lobby()
+				Net.lobby.return_to_lobby()  # everybody follows (also calls _go_lobby here)
+			else:
+				_go_lobby()
 		"menu":
 			Net.leave()
 			Match.reset()
 			if screen is Results:  # reset() was a no-op (already LOBBY)
 				show_screen(MAIN_MENU)
+
+
+func _go_lobby() -> void:
+	Match.reset()
+	if screen is Results:  # reset() was a no-op (already LOBBY)
+		show_lobby()
 
 
 func _clear_overlay() -> void:

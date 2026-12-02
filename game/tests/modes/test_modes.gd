@@ -73,7 +73,7 @@ func test_race_ranks_others_by_height() -> void:
 
 func test_survival_lives_fixed_on_every_difficulty() -> void:
 	for d: String in ["easy", "hard"]:
-		var rs: RuleSet = Match.resolve_rules(Registry.presets[d])
+		var rs: RuleSet = MatchSetup.resolve_rules(Registry.presets[d])
 		var m: GameMode = _mode(SurvivalMode, _ctx("survival", [0] as Array[int], rs))
 		assert_eq(m.get_hud_state(0)["lives"], 3, d)
 
@@ -219,3 +219,13 @@ func test_puzzle_ranking_by_score_then_lower_tower() -> void:
 	for id in 3:
 		m.on_piece_settled(id, ts[id].put(9.0))  # each touches the laser and ends
 	assert_signal_emitted_with_parameters(m, "round_finished", [[1, 0, 2]])
+
+
+func test_race_left_player_cannot_win() -> void:
+	var m: GameMode = _mode(RaceMode, _ctx("race", [0, 1] as Array[int]))
+	watch_signals(m)
+	m.on_player_left(0)
+	m.step(10.0, {0: 11.0, 1: 4.0})  # player 0 is above the line but frozen out
+	assert_signal_not_emitted(m, "round_finished")
+	m.step(4.0, {0: 11.0, 1: 11.0})
+	assert_signal_emitted_with_parameters(m, "round_finished", [[1, 0]])

@@ -12,7 +12,13 @@ const SETTING_KEYS: Array[String] = ["mode_id", "map_id", "difficulty_id", "roun
 
 var slots: Array[Dictionary] = []
 ## Same fields as Match.configure's cfg (mode_id, map_id, difficulty_id, rounds).
-var settings: Dictionary = {"mode_id": "race", "map_id": "random", "difficulty_id": "medium", "rounds": 3}
+var settings: Dictionary = {"mode_id": "", "map_id": "random", "difficulty_id": "medium", "rounds": 3}
+
+
+func _init() -> void:
+	var ids: Array = Registry.modes.keys()
+	ids.sort()  # directory order is not stable across platforms
+	settings["mode_id"] = ids[0] if not ids.is_empty() else ""
 
 
 static func clean_name(raw: String) -> String:
@@ -51,6 +57,12 @@ func set_ready(peer_id: int, value: bool) -> void:
 	var i: int = slot_of(peer_id)
 	if i >= 0:
 		slots[i].ready = value
+
+
+## Back from a match: nobody is ready any more.
+func reset_ready() -> void:
+	for s in slots:
+		s.ready = false
 
 
 func set_name(peer_id: int, p_name: String) -> void:

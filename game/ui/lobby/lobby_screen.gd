@@ -20,6 +20,18 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.custom_minimum_size.x = 520.0
 	center.add_child(box)
+	_build_controls(box)
+	Net.lobby.lobby_changed.connect(_refresh)
+	_options.set_readonly(not Net.is_host())
+	_start.visible = Net.is_host()
+	if Net.is_host():
+		var ips: Array[String] = LobbyFormat.sorted_ips(IP.get_local_addresses())
+		_hint.text = "Friends join with this IP (Tailscale recommended):\n%s" % ", ".join(ips)
+	_refresh()
+	(_options.first_focus() if Net.is_host() else _ready_btn).grab_focus()
+
+
+func _build_controls(box: VBoxContainer) -> void:
 	var title := Label.new()
 	title.text = "Lobby"
 	title.add_theme_font_size_override("font_size", 48)
@@ -47,14 +59,6 @@ func _ready() -> void:
 	_hint = Label.new()
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_hint)
-	Net.lobby.lobby_changed.connect(_refresh)
-	_options.set_readonly(not Net.is_host())
-	_start.visible = Net.is_host()
-	if Net.is_host():
-		var ips: Array[String] = LobbyFormat.sorted_ips(IP.get_local_addresses())
-		_hint.text = "Friends join with this IP (Tailscale recommended):\n%s" % ", ".join(ips)
-	_refresh()
-	(_options.first_focus() if Net.is_host() else _ready_btn).grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:

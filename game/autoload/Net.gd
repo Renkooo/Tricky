@@ -15,7 +15,6 @@ const HOST_ID := 1
 const CONNECT_TIMEOUT_S := 8.0
 const KICK_DELAY_S := 0.3  ## lets the reject message reach the peer before disconnecting it
 const DEFAULT_NAME := "Player"
-const STATS_WINDOW_S := 1.0
 
 enum State { OFFLINE, HOSTING, CONNECTING, CONNECTED }
 
@@ -26,21 +25,12 @@ var join_lock: String = ""
 var lobby: NetLobby
 var match_sync: MatchSync  ## gameplay RPC hub (net/match_sync.gd), /root/Net/Sync
 var tower_sync: TowerSync  ## snapshots (net/tower_sync.gd), /root/Net/TowerSync
-## Dev simulation for send_unreliable (Settings [dev] latency_ms / loss_pct).
-var latency_ms: int = 0
-var loss_pct: float = 0.0
+## Dev simulation for send_unreliable (Settings [dev] latency_ms / loss_pct) + byte counters.
+var traffic := NetTraffic.new()
 
 var _state: State = State.OFFLINE
 var _names: Dictionary[int, String] = {}  ## accepted remote peers (host side)
-var _delayed: Array[Dictionary] = []
 var _attempt: int = 0
-var _tx_total: int = 0
-var _rx_total: int = 0
-var _win_start: int = 0
-var _win_tx: int = 0
-var _win_rx: int = 0
-var _tx_bps: float = 0.0
-var _rx_bps: float = 0.0
 
 
 func _ready() -> void:
@@ -94,8 +84,7 @@ func set_player_name(p_name: String) -> void:
 
 
 func set_sim(p_latency_ms: int, p_loss_pct: float) -> void:
-	latency_ms = maxi(p_latency_ms, 0)
-	loss_pct = clampf(p_loss_pct, 0.0, 100.0)
+	traffic.set_sim(p_latency_ms, p_loss_pct)
 
 
 func host(port: int = PORT) -> Error:
@@ -134,8 +123,10 @@ func leave() -> void:
 	_state = State.OFFLINE
 	_attempt += 1  # invalidates a pending connect timeout
 	_names.clear()
-	_delayed.clear()
+	traffic.clear()
 	join_lock = ""
+	if match_sync != null:
+		match_sync.drop_pending()
 	if lobby != null:
 		lobby.reset()
 
@@ -145,46 +136,34 @@ func leave() -> void:
 func send_unreliable(node: Node, method: StringName, to_peer: int, args: Array = []) -> void:
 	if not is_online():
 		return
-	if loss_pct > 0.0 and randf() * 100.0 < loss_pct:
+	if traffic.drops():
 		return
-	if latency_ms <= 0:
+	if traffic.latency_ms <= 0:
 		_send_now(node, method, to_peer, args)
 		return
-	_delayed.append({"due": Time.get_ticks_msec() + latency_ms, "node": node, "method": method,
-			"peer": to_peer, "args": args})
+	traffic.delay(node, method, to_peer, args)
 
 
 ## Bandwidth of the unreliable traffic (snapshots, HUD states): {tx_bps, rx_bps, tx_total, rx_total}
 ## in bytes (payload, ENet / UDP headers not counted). For a future F1 panel.
 func stats() -> Dictionary:
-	return {"tx_bps": _tx_bps, "rx_bps": _rx_bps, "tx_total": _tx_total, "rx_total": _rx_total}
+	return traffic.stats()
 
 
 ## Receivers of unreliable RPCs report their payload size here.
 func note_rx(bytes: int) -> void:
-	_rx_total += bytes
-	_win_rx += bytes
+	traffic.note_rx(bytes)
 
 
 func _process(_delta: float) -> void:
-	var now: int = Time.get_ticks_msec()
-	if now - _win_start >= int(STATS_WINDOW_S * 1000.0):
-		var secs: float = (now - _win_start) / 1000.0
-		_tx_bps = _win_tx / secs
-		_rx_bps = _win_rx / secs
-		_win_start = now
-		_win_tx = 0
-		_win_rx = 0
-	while not _delayed.is_empty() and _delayed[0].due <= now:  # due times are monotonic
-		var d: Dictionary = _delayed.pop_front()
+	for d in traffic.tick():
 		if is_online() and is_instance_valid(d.node):
 			_send_now(d.node, d.method, d.peer, d.args)
 
 
 func _send_now(node: Node, method: StringName, to_peer: int, args: Array) -> void:
 	var n: int = var_to_bytes(args).size() * (peers().size() if to_peer == 0 else 1)
-	_tx_total += n
-	_win_tx += n
+	traffic.note_tx(n)
 	node.callv("rpc_id", [to_peer, method] + args)
 
 
