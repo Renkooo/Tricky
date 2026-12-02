@@ -40,6 +40,23 @@
     "stable_speed": 20,
     "height_interval": 0.2
   },
+  "modifiers": {
+    "_help": "Vietor a naklon gravitacie (Hard). warning_lead = s varovania pred narazom/naklonom. wind_gap_* = s medzi narazmi vetra, wind_duration_* = dlzka narazu, wind_max_accel (px/s^2) = sila vetra na usadene kusy pri sile 1, wind_drift_cells = bunky/s, o ktore vietor unasa padajuci kus. tilt_gap_* / tilt_duration_* = to iste pre naklon, tilt_max_deg = max uhol v stupnoch pri sile 1, tilt_ease = s na naklonenie a vratenie. fall_speed_max = strop rychlosti padania (bunky/s) pri fall_speed_ramp. Sila vetra/naklonu je v presets (modifiers) alebo v mape.",
+    "warning_lead": 1.5,
+    "wind_gap_min": 8,
+    "wind_gap_max": 18,
+    "wind_duration_min": 2,
+    "wind_duration_max": 4,
+    "wind_max_accel": 500,
+    "wind_drift_cells": 1.5,
+    "tilt_gap_min": 12,
+    "tilt_gap_max": 25,
+    "tilt_duration_min": 4,
+    "tilt_duration_max": 6,
+    "tilt_max_deg": 12,
+    "tilt_ease": 1,
+    "fall_speed_max": 8
+  },
   "physics": {
     "_help": "gravity (px/s^2) = gravitacia usadenych kusov. Rychlost padajuceho kusa urcuje obtiaznost (fall_speed v presets), nie toto.",
     "gravity": 600

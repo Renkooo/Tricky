@@ -63,3 +63,9 @@ func _take(field: String, src: Dictionary) -> void:
 		push_error("RuleSet: field '%s' has wrong type (%s)" % [field, type_string(typeof(v))])
 		return
 	set(field, v)
+
+
+## Fall speed (cells/s) after `settled` pieces have landed: fall_speed + fall_speed_ramp per
+## landed piece, capped at Tuning.modifiers_fall_speed_max (never below the base speed).
+func fall_speed_at(settled: int) -> float:
+	return maxf(fall_speed, minf(fall_speed + fall_speed_ramp * settled, Tuning.modifiers_fall_speed_max))

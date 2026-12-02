@@ -32,6 +32,21 @@ static var input_das_interval: float = 0.05
 static var tower_drop_line_cells: float = 3.0  ## below the lowest platform cell
 static var tower_stable_speed: float = 20.0  ## px/s, slower pieces count for the height
 static var tower_height_interval: float = 0.2
+# --- modifiers (Hard / chaos) ---
+static var modifiers_warning_lead: float = 1.5  ## s, warning shown this long before a gust / tilt
+static var modifiers_wind_gap_min: float = 8.0  ## s between gusts (end -> next start)
+static var modifiers_wind_gap_max: float = 18.0
+static var modifiers_wind_duration_min: float = 2.0  ## s, gust length
+static var modifiers_wind_duration_max: float = 4.0
+static var modifiers_wind_max_accel: float = 500.0  ## px/s^2 on settled pieces at strength 1
+static var modifiers_wind_drift_cells: float = 1.5  ## cells/s the falling piece drifts at strength 1
+static var modifiers_tilt_gap_min: float = 12.0
+static var modifiers_tilt_gap_max: float = 25.0
+static var modifiers_tilt_duration_min: float = 4.0
+static var modifiers_tilt_duration_max: float = 6.0
+static var modifiers_tilt_max_deg: float = 12.0  ## degrees at strength 1
+static var modifiers_tilt_ease: float = 1.0  ## s to tilt in / out
+static var modifiers_fall_speed_max: float = 8.0  ## cells/s cap for fall_speed + fall_speed_ramp * settled
 # --- physics ---
 static var physics_gravity: float = 600.0  ## px/s^2, applied to the default 2D physics space
 

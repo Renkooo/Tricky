@@ -18,6 +18,7 @@ var rot_index: int = 0
 var side_velocity: float = 0.0
 
 var _rules: RuleSet
+var _fall_cells: float = 0.0
 var _soft: bool = false
 var _lock: float = 0.0
 var _lock_resets: int = 0
@@ -27,8 +28,10 @@ var _ghost_timer: float = 0.0
 
 
 ## Configure before adding to the tree. `origin` is the top-left of the bounding box.
-func setup(p_id: int, p_kind: int, rules: RuleSet, origin: Vector2) -> void:
+## `fall_cells` < 0 = RuleSet.fall_speed (cells/s; the Tower passes the ramped speed).
+func setup(p_id: int, p_kind: int, rules: RuleSet, origin: Vector2, fall_cells: float = -1.0) -> void:
 	id = p_id
+	_fall_cells = rules.fall_speed if fall_cells < 0.0 else fall_cells
 	kind = p_kind
 	_rules = rules
 	position = origin
@@ -36,7 +39,7 @@ func setup(p_id: int, p_kind: int, rules: RuleSet, origin: Vector2) -> void:
 
 ## Current fall speed in px/s.
 func fall_speed_px() -> float:
-	return _rules.fall_speed * (Tuning.piece_soft_drop_multiplier if _soft else 1.0) * Grid.CELL
+	return _fall_cells * (Tuning.piece_soft_drop_multiplier if _soft else 1.0) * Grid.CELL
 
 
 ## Apply a PlayerInput.Cmd (other commands are ignored here).
