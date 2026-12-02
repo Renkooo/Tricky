@@ -171,6 +171,13 @@ func revert(ctx: SpellContext) -> void           # timed effects
 var id: String
 func apply(ctx: ChaosContext) -> void
 func revert(ctx: ChaosContext) -> void
+func make_params(rng, player_ids) -> Dictionary   # host-side randomness, sent to all peers
+func can_run(player_ids) -> bool
+# ChaosContext: tower, runtime (SpellRuntime), player_id, params, config, strength, duration, primary, state
+# ChaosScheduler (Node): setup(scene, ctx); tick(dt); get_hud_state() -> {next_event, countdown, active}; signal warning
+# Host/offline picks; MatchSync: send_chaos_warning(id, in_s, params) / send_chaos_start(id, params) / send_chaos_end(id);
+# every peer receives chaos_warning / chaos_started / chaos_ended and applies to ITS towers. Control swap calls
+# Net.match_sync.set_control_swap(a, b) / clear_control_swap() on the host.
 ```
 
 ### Net / Lobby API (M3-N1)

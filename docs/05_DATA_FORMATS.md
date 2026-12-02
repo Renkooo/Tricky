@@ -104,7 +104,10 @@ difficulty multiplier times `RuleSet.dark_spell_strength`. Empty `icon` means th
 until M9 art exists. The host can turn all spells off or list individual ids in `disabled_spells`.
 The host chooses orb positions, random grants and effect parameters. The owner detects contact
 and simulates the effect; the host checks the orb id and cast inventory. Recasting a timed effect
-refreshes its duration without stacking. `chaos_list.json` is introduced in M6.
+refreshes its duration without stacking. 
+`chaos/chaos_list.json` (M6): top-level `interval_min_s`, `interval_max_s` (mode_values `chaos_interval_min_s/max_s` override), `warning_s`, and `events[]` of
+`{id, script, duration_s, weight, enabled, params, strength_by_difficulty}` (validated by `ChaosCatalog`, loaded into `Registry.chaos`).
+Event scripts extend `ChaosEvent`; `weight` is the pick chance, `params` is event config (e.g. gravity scale).
 `orb_interval_s` and `orb_height_step_cells` live in each difficulty preset's RuleSet; the
 `orb` object here controls lifetime and visual/contact placement.
 Each spell's `effect` object holds its tuning (such as duration-independent force, drift,
