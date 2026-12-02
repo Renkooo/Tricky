@@ -38,7 +38,7 @@ var _current: ControlledPiece
 var _settled: Array[SettledPiece] = []
 var _next_id: int = 0
 var _landed_total: int = 0  ## pieces landed so far (drives fall_speed_ramp)
-var _forces: Array[Dictionary] = []  ## active continuous forces {force, left, per_mass}
+var _forces := TowerForces.new()
 var _soft_drop: bool = false
 var _height: float = 0.0
 var _height_timer: float = 0.0
@@ -62,7 +62,7 @@ func setup(p_player_id: int, map: Dictionary, p_rules: RuleSet, piece_seed: int 
 		lowest = mini(lowest, int(cell["y"]))
 	_base_y = -lowest * Grid.CELL
 	_drop_line_y = _base_y + Tuning.tower_drop_line_cells * Grid.CELL
-	_setup_modifiers(piece_seed if piece_seed >= 0 else randi())
+	TowerModifiers.install(self, map, rules, piece_seed if piece_seed >= 0 else randi())
 	_spawn_next()
 
 
@@ -169,7 +169,7 @@ func next_pieces(n: int) -> Array[int]:
 ## Continuous central force on all settled pieces for `duration` s (woken). Pieces landing during
 ## that time are pushed too. `per_mass` = `force` is an acceleration (px/s^2), scaled by each mass.
 func apply_force_all(force: Vector2, duration: float, per_mass: bool = false) -> void:
-	_forces.append({"force": force, "left": duration, "per_mass": per_mass})
+	_forces.add(force, duration, per_mass)
 	wake_all()
 
 
@@ -189,10 +189,7 @@ func get_play_rect() -> Rect2:
 func _physics_process(delta: float) -> void:
 	if _queue == null:
 		return
-	_apply_forces(delta)
-	if spell_state.wind_accel != 0.0:
-		for p in _settled:
-			p.apply_central_force(Vector2(spell_state.wind_accel * p.mass, 0.0))
+	_forces.step(delta, _settled, spell_state.wind_accel)
 	_check_drops()
 	_height_timer -= delta
 	if _height_timer <= 0.0:
@@ -206,19 +203,11 @@ func _spawn_next() -> void:
 	var kind: int = _queue.pop()
 	var variant: int = spell_state.next_variant()
 	var size: int = PieceDefs.box_size(kind, variant)
-	var spawn: Vector2i = Vector2i(_grid.x / 2, _grid.y - 2)
-	var spawns: Array = _map.get("spawns", [])
-	if not spawns.is_empty():
-		spawn = Vector2i(int(spawns[0]["x"]), int(spawns[0]["y"]))
-	var x: float = Grid.snap_half((spawn.x + 0.5 - size / 2.0) * Grid.CELL)
-	x = clampf(x, 0.0, (_grid.x - size) * Grid.CELL)
-	# Whichever is lower on screen: the map spawn row or a few cells above the tower top.
-	var spawn_y: float = -(spawn.y + 1) * Grid.CELL
-	var above_tower: float = -(_height + Tuning.spawn_clearance_cells + size) * Grid.CELL
-	_spawn_top_y = maxf(spawn_y, above_tower)
+	var origin: Vector2 = TowerSpawn.origin(_map, _grid, size, _height, Tuning.spawn_clearance_cells)
+	_spawn_top_y = origin.y
 	_current = _CONTROLLED.instantiate()
 	_current_material = spell_state.next_material(material_id)
-	_current.setup(_next_id, kind, rules, Vector2(x, _spawn_top_y), rules.fall_speed_at(_landed_total), variant)
+	_current.setup(_next_id, kind, rules, origin, rules.fall_speed_at(_landed_total), variant)
 	_current.fall_multiplier = spell_state.fall_multiplier
 	_next_id += 1
 	_current.landed.connect(_on_landed)
@@ -266,30 +255,3 @@ func _update_height() -> void:
 	if absf(top - _height) > HEIGHT_EPSILON:
 		_height = top
 		height_changed.emit(_height)
-
-
-func _apply_forces(delta: float) -> void:
-	for i in range(_forces.size() - 1, -1, -1):
-		var f: Dictionary = _forces[i]
-		for p in _settled:
-			p.apply_central_force(f["force"] * (p.mass if f["per_mass"] else 1.0))
-		f["left"] = float(f["left"]) - delta
-		if float(f["left"]) <= 0.0:
-			_forces.remove_at(i)
-
-
-func _setup_modifiers(base_seed: int) -> void:
-	var mods: Dictionary = _map.get("modifiers", {})
-	var w: float = rules.wind + float(mods.get("wind", 0.0))
-	if w > 0.0:
-		wind = WindModifier.new()
-		add_child(wind)
-		wind.setup(self, w, hash("wind%d" % base_seed))
-		wind_visual = WindVisual.new()
-		add_child(wind_visual)
-		wind_visual.setup(get_play_rect(), wind)
-	var t: float = rules.gravity_tilt + float(mods.get("gravity_tilt", 0.0))
-	if t > 0.0:
-		tilt = GravityTiltModifier.new()
-		add_child(tilt)
-		tilt.setup(self, t, hash("tilt%d" % base_seed))

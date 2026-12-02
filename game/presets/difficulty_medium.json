@@ -8,7 +8,7 @@
   "ghost": true,
   "friction": 0.6,
   "bounce": 0.05,
-  "angular_damp": 1.0,
+  "angular_damp": 3,
   "preview_count": 2,
   "dark_spell_strength": 1.0,
   "lives": 3,
