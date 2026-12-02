@@ -23,7 +23,7 @@ var _next_orb_id: int = 1
 ## Configure for one round, after MatchScene has added towers and views.
 func setup(p_scene: MatchScene, ctx: MatchContext) -> void:
 	scene = p_scene
-	sabotage = ctx.mode_id == "sabotage"
+	sabotage = Registry.modes[ctx.mode_id].get("sabotage", false)
 	_cfg = Registry.load_json(SpellCatalog.PATH).get("orb", {})
 	_rng.seed = ctx.seed_value ^ 0x5E11
 	for pid in ctx.player_ids:

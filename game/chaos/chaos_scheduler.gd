@@ -37,7 +37,7 @@ func setup(p_scene: MatchScene, ctx: MatchContext) -> void:
 	interval_max = float(ctx.mode_values.get("chaos_interval_max_s", data.get("interval_max_s", 15.0)))
 	warning_s = float(data.get("warning_s", 3.0))
 	_sync = Net.match_sync
-	if _sync != null and _sync.has_signal("chaos_started"):
+	if _sync != null:
 		_sync.chaos_warning.connect(_on_warning)
 		_sync.chaos_started.connect(_on_started)
 		_sync.chaos_ended.connect(_on_ended)
@@ -47,7 +47,7 @@ func setup(p_scene: MatchScene, ctx: MatchContext) -> void:
 ## Disconnect before a new round is built in the same frame.
 func teardown() -> void:
 	set_process(false)
-	if _sync != null and is_instance_valid(_sync) and _sync.has_signal("chaos_started"):
+	if _sync != null and is_instance_valid(_sync):
 		_sync.chaos_warning.disconnect(_on_warning)
 		_sync.chaos_started.disconnect(_on_started)
 		_sync.chaos_ended.disconnect(_on_ended)
@@ -65,16 +65,15 @@ func tick(delta: float) -> void:
 	for id: String in _active.keys():
 		_active[id].left -= delta
 		if _active[id].left <= 0.0 and Match.is_authority():
-			_send("send_chaos_end", [id], "chaos_ended", [id])
+			_sync.send_chaos_end(id)
 	if not Match.is_authority() or _next_id == "":
 		return
 	_countdown -= delta
 	if not _warned and _countdown <= warning_s:
 		_warned = true
-		_send("send_chaos_warning", [_next_id, maxf(_countdown, 0.0), _next_params],
-				"chaos_warning", [_next_id, maxf(_countdown, 0.0), _next_params])
+		_sync.send_chaos_warning(_next_id, maxf(_countdown, 0.0), _next_params)
 	if _countdown <= 0.0:
-		_send("send_chaos_start", [_next_id, _next_params], "chaos_started", [_next_id, _next_params])
+		_sync.send_chaos_start(_next_id, _next_params)
 		_plan_next()
 
 
@@ -116,14 +115,6 @@ func _script(id: String) -> ChaosEvent:
 		_scripts[id] = (load(events[id].script) as GDScript).new()
 		_scripts[id].id = id
 	return _scripts[id]
-
-
-## Host message through MatchSync; local fallback while that method does not exist yet.
-func _send(method: String, args: Array, local_signal: String, local_args: Array) -> void:
-	if _sync != null and _sync.has_method(method):
-		_sync.callv(method, args)
-	else:
-		callv("_on_" + local_signal.trim_prefix("chaos_"), local_args)  # e.g. _on_started
 
 
 func _on_warning(event_id: String, in_s: float, params: Dictionary) -> void:

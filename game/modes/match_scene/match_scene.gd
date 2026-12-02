@@ -19,6 +19,7 @@ var towers: Dictionary[int, Tower] = {}
 var views: Dictionary[int, RemoteTowerView] = {}  ## remote players (online)
 var runtimes: Dictionary[int, SpellRuntime] = {}
 var bots: Dictionary[int, BotInput] = {}
+var chaos: ChaosScheduler  ## null unless mode.json "chaos": true
 var spells: SpellSystem
 
 var _frames: Dictionary[int, Node2D] = {}  ## towers + views (camera range: get_base_y / get_spawn_top_y)
@@ -110,13 +111,17 @@ func _build_round() -> void:
 		mode = HudMirrorMode.new()
 	add_child(mode)
 	mode.setup(ctx)
-	if Match.spells_enabled or ctx.mode_id == "sabotage":
+	if Match.spells_enabled or Registry.modes[ctx.mode_id].get("sabotage", false):
 		spells = SpellSystem.new()
 		add_child(spells)
 		spells.setup(self, ctx)
 	for bot: BotInput in bots.values():
 		bot.mode = mode
 		bot.spell_system = spells
+	if Registry.modes[ctx.mode_id].get("chaos", false):
+		chaos = ChaosScheduler.new()
+		add_child(chaos)
+		chaos.setup(self, ctx)
 	for l in _lines:
 		l.mode = mode
 	mode.round_finished.connect(_on_round_finished)
@@ -148,12 +153,13 @@ func _add_tower(id: int, x: float, ctx: MatchContext) -> void:
 	tower.add_child(lines)
 	lines.setup(ctx, tower)
 	_lines.append(lines)
-	if Match.online:
-		Net.tower_sync.start(tower, id)
+	Net.tower_sync.start(tower, id)  # offline too: control swap + crumble messages are wired here
 	if Match.is_authority() and not Match.bot_skill(id).is_empty():
 		var bot := BotInput.new()
 		bot.setup(tower, mode, Match.bot_skill(id), ctx.seed_value + id * 7919)
-		bot.command.connect(func(cmd: int, arg: int) -> void: tower.handle_command(cmd, arg))
+		bot.command.connect(func(cmd: int, arg: int) -> void:
+			if not Net.match_sync.route_command(id, cmd, arg):
+				tower.handle_command(cmd, arg))
 		add_child(bot)
 		bots[id] = bot
 
@@ -260,7 +266,8 @@ func _on_command(cmd: int, arg: int) -> void:
 				if spells != null:
 					spells.select_slot(arg)
 			_:
-				towers[Match.local_player_id].handle_command(cmd, arg)
+				if not Net.match_sync.route_command(Match.local_player_id, cmd, arg):
+					towers[Match.local_player_id].handle_command(cmd, arg)
 
 
 func _on_round_finished(ranking: Array[int]) -> void:
@@ -277,6 +284,10 @@ func _set_towers_active(on: bool) -> void:
 
 
 func _clear() -> void:
+	if chaos != null:
+		chaos.teardown()
+		chaos.queue_free()
+		chaos = null
 	if spells != null:
 		spells.teardown()
 		spells.queue_free()
