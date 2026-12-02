@@ -42,3 +42,21 @@ Effects that change *your* tower (wind, ice, lightning on you…) are **sent to 
 ## 5. Testing
 - Godot editor "Debug → Customize Run Instances" to run 2–4 instances locally.
 - Add artificial latency/packet loss option in a dev menu (simulate in `Net.gd` by delaying/dropping outgoing snapshot packets) and test at 100 ms / 5 % loss.
+
+## 6. Implemented in M3-N1 (foundation)
+**Handshake.** Client connects -> `Net._hello(version, name)` -> host replies `_welcome` (client emits `connected`, host emits `peer_joined(id)`) or `_rejected(reason)` and kicks the peer 0.3 s later. Reject reasons: version mismatch (`application/config/version`), lobby full (host counts as a player, max 6), `Net.join_lock` set (match in progress). Client timeout 8 s -> `connection_failed("Connection timed out...")`. Host lost after connecting -> `server_lost(reason)`.
+
+**Lobby.** `NetLobby` (child node `/root/Net/Lobby`, no autoload) + pure `LobbyState`. Host owns the state and broadcasts the FULL state (`_cl_sync_lobby`) after every change. Clients send requests (`_srv_set_ready`, `_srv_set_name`) to the host. `start()` sets `Net.join_lock`, broadcasts `_cl_start_match(cfg)` (call_local), each peer fills `cfg.local_player_id` from its peer id and emits `match_starting(cfg)`.
+
+**Snapshot layout** (`net/snapshot.gd`, little endian, positions fixed-point 1/8 px in i16 = +-4096 px = +-128 cells, clamped; towers are ~40 cells so i16 is enough):
+| Part | Bytes | Fields |
+|---|---|---|
+| Header | 10 | tower_id u8, seq u16 (wraps), base_y i16, spawn_top_y i16, shift_cells i16, flags u8 (bit0 = falling piece present) |
+| Falling piece (optional) | 8 | id u16, kind u8, rot_index u8, x i16, y i16 |
+| Piece count | 2 | u16 |
+| Piece | 9 (+2) | id u16, flags u8 (bit0 asleep, bit1 has_meta), x i16, y i16, rot i16 (radians wrapped to +-PI, scale 32767/PI); if has_meta: kind u8, material u8 (index in `MaterialDB.ids()`) |
+80 awake pieces = ~750 bytes (test limit 1200). `has_meta` is set by the sender the first time it sends a piece (and may repeat it for resync). Stale packets: `TowerSnapshot.is_newer(seq_a, seq_b)`.
+
+**Dev simulation.** `Net.send_unreliable(node, method, to_peer, args)` applies `Net.latency_ms` / `Net.loss_pct` (also read from `settings.cfg` section `[dev]` keys `latency_ms`, `loss_pct`; setter `Net.set_sim`). The target RPC must be `@rpc("any_peer", "unreliable_ordered")`.
+
+**Smoke test.** `game/net/dev/net_smoke.tscn`: `-- role=host [port=]` and `-- role=client ip=127.0.0.1 [port=] [version=]`.

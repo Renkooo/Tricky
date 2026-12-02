@@ -155,6 +155,29 @@ func apply(ctx: ChaosContext) -> void
 func revert(ctx: ChaosContext) -> void
 ```
 
+### Net / Lobby API (M3-N1)
+```gdscript
+# autoload/Net.gd
+signal connected; signal connection_failed(reason: String); signal peer_joined(id: int)
+signal peer_left(id: int); signal server_lost(reason: String)
+const PORT := 7777; const MAX_PLAYERS := 6; const HOST_ID := 1
+var game_version: String; var player_name: String; var join_lock: String   # non-empty = reject new peers
+var lobby: NetLobby                                                        # /root/Net/Lobby
+var latency_ms: int; var loss_pct: float
+func host(port: int = PORT) -> Error;  func join(ip: String, port: int = PORT) -> Error  # join is async
+func leave() -> void; func is_host() -> bool; func is_online() -> bool; func my_id() -> int
+func peers() -> Array[int]; func peer_name(id: int) -> String; func set_player_name(n: String) -> void
+func set_sim(latency_ms: int, loss_pct: float) -> void
+func send_unreliable(node: Node, method: StringName, to_peer: int, args: Array = []) -> void
+
+# net/lobby.gd (class NetLobby) — state in LobbyState (pure): slots [{peer_id, name, ready, is_bot}], settings
+signal lobby_changed; signal match_starting(cfg: Dictionary)   # cfg: Match.configure keys + players, seed, online
+var state: LobbyState
+func set_ready(v: bool); func set_my_name(n: String); func my_slot() -> int
+func set_settings(d: Dictionary) -> bool   # host only: mode_id, map_id, difficulty_id, rounds
+func can_start() -> bool; func start() -> bool   # host only
+```
+
 ## 4. Communication rules
 - **Down the tree:** direct method calls (Match → GameMode → Tower).
 - **Up the tree:** signals.
