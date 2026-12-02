@@ -4,6 +4,7 @@ You are building **Tricky**, a physics-based Tetris-like party game (inspired by
 
 ## Read before doing anything
 
+0. `docs/STATUS.md` — current state, René's standing wishes, open items, next step (handoff file; orchestrator updates it after every task)
 1. `docs/01_VISION.md` — what we build and what "done" means
 2. `docs/03_ARCHITECTURE.md` — where code goes and how modules talk
 3. `docs/07_CODING_STANDARDS.md` — non-negotiable code rules
