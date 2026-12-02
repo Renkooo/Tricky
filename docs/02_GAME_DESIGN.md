@@ -1,0 +1,182 @@
+# 02 — Game design
+
+All numbers here are **starting values**; they live in data files and will be tuned by playtesting.
+
+## 1. Core loop
+1. A piece spawns above your tower and falls at the mode/difficulty fall speed.
+2. While falling it is **controlled**: kinematic, moves in half-cell steps, rotates in 90° steps, does not collide physically yet.
+3. On first contact with the tower/platform (or when hard-dropped to contact), it **becomes a physics body** (`RigidBody2D`) and the next piece spawns.
+4. Physics decides whether your tower stands. Pieces that fall below the platform are **dropped** (consequence depends on mode).
+5. Mode rules decide scoring, elimination and the winner.
+
+## 2. Grid & pieces
+- `CELL = 32 px`. All pieces and platforms consist of whole cells. No piece is ever e.g. 3.5 cells wide.
+- Horizontal position snaps to **half cells**; rotation is only 0/90/180/270°.
+- **Shapes:** the 7 classic tetrominoes only: I, O, T, S, Z, J, L. (Special sabotage/chaos pieces in §8 are also built from whole cells, or have a circular collider whose diameter is whole cells.)
+- **Randomizer:** 7-bag, seeded. All players in a match get the **same seed** → same piece sequence (fairness). Sabotage-injected pieces are inserted on top of that queue.
+- **Preview:** number of next pieces shown depends on difficulty.
+- **Ghost:** a translucent outline shows where the piece would land on hard drop (shape cast straight down). Shown on Easy/Medium, optional on Hard (host setting).
+
+## 3. Controls (defaults — all rebindable, saved per player)
+| Action | Default key |
+|---|---|
+| Move left half cell | A |
+| Move right half cell | D |
+| Move left one full cell (fast) | U |
+| Move right one full cell (fast) | I |
+| Soft drop (faster fall while held) | S |
+| Rotate (one direction, clockwise) | Space |
+| Rotate left / right | N / M |
+| Hard drop (instant drop to contact) | W |
+| Cast light spell (self) | J |
+| Cast dark spell (opponents) | K |
+| Choose target player for targeted spell/sabotage | 1–6 |
+| Pause / menu | Esc |
+
+Holding a move key auto-repeats after a short delay (DAS-style, configurable in settings). Soft drop and hard drop can be disabled by difficulty/mode rules.
+
+## 4. Difficulty presets (`presets/difficulty_*.json`)
+Presets fill a `RuleSet`; **Custom** lets the host edit every field.
+
+| Parameter | Easy | Medium | Hard |
+|---|---|---|---|
+| Base fall speed (cells/s) | 1.5 | 2.5 | 3.5 (+ speeds up over time) |
+| Soft drop | yes | yes | no |
+| Hard drop | yes | yes | yes |
+| Ghost outline | yes | yes | no |
+| Piece friction | high (0.9) | normal (0.6) | low (0.35) |
+| Tower wobble (bounce/damping) | minimal | medium | strong |
+| Next-piece preview | 3 | 2 | 1 |
+| Dark spell strength | weak | normal | strong |
+| Survival lives | 5 | 3 | 1 |
+| Platform variant | wide & flat | normal | narrow / uneven |
+| **Wind modifier** | off | off | on – occasional gusts from left/right, announced by arrow + sound |
+| **Gravity tilt modifier** | off | off | on – world tilts a few degrees for a few seconds |
+
+Wind and gravity tilt are **modifiers** (part of the RuleSet), not a separate mode. In Custom they can be turned on at any strength in any mode.
+
+## 5. Modes
+Every mode = a `GameMode` script + default rules JSON. Every mode works with any compatible map (map declares which modes it supports, see `05_DATA_FORMATS.md`).
+
+### Race
+- Goal: be first to have your tower reach the **finish line** and stay stable above it for 3 s (countdown shown).
+- Dropped pieces: no penalty (just lost time).
+- Spells: on by default.
+
+### Survival
+- Goal: place **N pieces** (default 30) without losing all lives. Winner = first to place all N, or the last one alive.
+- Each dropped piece = −1 life. 0 lives = eliminated (becomes spectator).
+- HUD: hearts + `placed/N`.
+
+### Puzzle (close to the original)
+- A **laser line** sits low above the platform. You get a fixed number of pieces.
+- Goal: fit as many pieces as possible **fully below the laser**.
+- A piece that settles touching/crossing the laser ends your round (it stays, laser flashes). Dropped piece = −1 life (3 lives).
+- Score = pieces fully below laser; tiebreak = lower tower height.
+
+### Co-op tower
+- Teams of 2–3 share **one wide platform**; each teammate controls their own falling piece simultaneously (separate spawn points from the map).
+- Goal: team reaches finish line first (team vs team), or solo-team vs time / vs AI team.
+- Pieces of teammates collide physically.
+
+### Sabotage
+- Like Race, but **no spells**. Instead you earn **sabotage points** for clean placements (placed without dropping anything within 3 s).
+- Spend points to **inject a piece into a chosen opponent's queue** (pick target with 1–6, cast with K):
+  - Bad piece (S or Z) — 1 pt
+  - Heavy stone piece (slides after landing) — 2 pt
+  - Wheel (round, rolls) — 2 pt
+  - Clock (target's next piece falls 2× faster) — 1 pt
+- The target sees who sent it.
+
+### Battle royale
+- Up to 6 players, survival-style lives.
+- Platform **edge cells crumble** on a timer (map marks crumble cells); the platform shrinks over time.
+- Every 45 s the player with the **lowest tower** loses a life. Last alive wins.
+
+### Chaos
+- Base goal = Race (host can switch base goal to Survival).
+- Every 10–15 s a random **chaos event** (§7) hits everyone, announced 3 s in advance (icon + sound + countdown).
+- Spells work normally. Wind + gravity tilt are on at max strength. Intended to be pure mayhem.
+
+### Solo campaign
+- Sequence of levels defined in `campaign/*.json`: each level = map + mode + rules + goal (+ optional AI opponents) + star thresholds.
+- Unlocks linearly; progress saved locally.
+
+### Training
+- Any mode vs 1–5 AI bots, any difficulty. No network needed.
+
+## 6. Spells (`spells/`)
+Pickup: like the original — a **spell orb** appears at certain heights/intervals; the piece that touches it grants a random spell of that type. Each player holds max 1 light + 1 dark spell.
+
+**Light (self, key J):**
+- Anchor — your last placed piece is frozen in place permanently.
+- Scaffold — temporary side support walls next to your tower for 10 s.
+- Slow time — your pieces fall 50 % slower for 10 s.
+- Glue — your next 3 pieces have very high friction.
+- Shrink — your next piece is the 1-cell-smaller variant (still whole cells: becomes a 3-cell tromino of the same family).
+
+**Dark (all opponents, key K):**
+- Ice — opponents' next 3 pieces are ice material.
+- Wind — gust pushes opponents' towers sideways for 5 s.
+- Earthquake — opponents' platforms shake for 3 s.
+- Giant — opponents' next piece is 2× scale (each cell becomes 2×2 cells).
+- Darkness — opponents see only around their falling piece for 8 s.
+- Mirror — opponents' left/right controls are swapped for 8 s.
+
+**Targeted dark (one chosen opponent, pick with 1–6, then K):**
+- Lightning — destroys one random settled piece in target's tower.
+- Curse — target's next 2 pieces are rubber (bouncy).
+
+Each spell = one script implementing the `Spell` interface (see architecture) + one entry in `spells/spell_list.json` (id, type, target, duration, strength per difficulty, icon). Spells can be enabled/disabled individually by the host.
+
+## 7. Chaos events (`chaos/`)
+Same pattern as spells (one script + data entry). Announced 3 s ahead.
+- Wind from any side — left, right, **up** (pieces fall faster) or **down** (pieces float/slow).
+- Gravity tilt — gravity vector rotates up to ±20° for 6 s.
+- Low gravity — "moon" gravity for 8 s.
+- Earthquake — all platforms shake.
+- Darkness — everyone sees only their falling piece.
+- Material swap — all settled pieces become ice or rubber for 10 s.
+- Meteor — a heavy round object falls onto a random tower.
+- Control swap — two random players swap inputs for 10 s (network: inputs are re-routed by host).
+- Growth — all settled pieces scale up 10 % for 5 s (may break towers).
+
+## 8. Materials (`core/materials/*.tres` + `materials.json`)
+| Material | Behavior | Look |
+|---|---|---|
+| Wood (default) | normal friction/bounce | painted wood |
+| Stone | heavy, high friction, doesn't slide | grey stone |
+| Ice | very low friction | pale blue, glossy |
+| Rubber | bouncy | pink, soft |
+| Moss | sticky (very high friction, low bounce) | green, mossy top |
+
+Material comes from the mode/difficulty default, and can be overridden per piece by spells, chaos events or sabotage.
+
+## 9. Platforms
+- Defined by the map as a list of grid cells with a type: `solid`, `crumble` (Battle royale), `pivot` (Chaos see-saw hinge point).
+- Typical variants per mode: Race = narrow 4 cells; Survival = 6; Puzzle = bowl with steps; Co-op = wide 10 with 2–3 spawns; Sabotage = two pillars with a gap; Battle royale = crumbling edges; Chaos = see-saw on a pivot; Campaign = anything (stairs, L-shapes, islands).
+- Each mode can have several platform variants; one is picked randomly or by the host. Difficulty may pick narrower/uneven variants on Hard.
+- **In multiplayer everyone always has the identical platform.**
+
+## 10. Match structure & settings (host)
+- Rounds per match (1–15, default best of 5), points per round placement (default 3/2/1/0…), first to X points or most points after N rounds.
+- Mode, map (or random), difficulty preset / custom RuleSet, spells on/off and per spell, AI bots (count + skill), teams (co-op).
+- All saved as "match presets" the host can name and reuse.
+
+## 11. Players & cosmetics
+Each player chooses in the lobby (synced to everyone): name, character (wizard-like avatar standing next to the tower; original designs), block skin (texture set), accent color, celebration effect. Cosmetics never change physics.
+
+## 12. Camera & screen layout
+- Each tower has its own view; camera follows the highest point of that tower smoothly.
+- Local player's tower is large (≈50 % of screen), opponents' towers are in a strip of smaller views (all visible, labelled with name, lives/score, spell icons).
+- Co-op: team tower large.
+
+## 13. AI bots
+- Run on the host (or locally in Training). Use the same input actions as humans (no cheating physics).
+- Skill levels: Easy (slow, random mistakes), Medium, Hard (fast, good placements, uses spells smartly).
+- Details: `agents/05_ai_bots.md`.
+
+## 14. Map editor (dev tool for René)
+- Opened from the main menu when the game is started with `--editor` or via F12 in a dev build.
+- Paint platform cells on a grid (solid / crumble / pivot), set finish line row, laser row, spawn points, background, supported modes, allowed difficulties, mode-specific values, mirror tool, undo/redo, scale preview piece, validation, save/load JSON to `maps/`.
+- Details: `agents/07_map_editor.md`.

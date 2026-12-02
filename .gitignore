@@ -1,0 +1,5 @@
+.godot/
+export/
+*.translation
+.DS_Store
+.claude/settings.local.json

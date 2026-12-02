@@ -1,0 +1,90 @@
+{
+  "format_version": 1,
+  "id": "coop_meadow_wide",
+  "name": "Lúčny kopec – široká",
+  "author": "René",
+  "background": "meadow_hill",
+  "grid": {
+    "w": 10,
+    "h": 40
+  },
+  "modes": [
+    "coop"
+  ],
+  "difficulties": [
+    "easy",
+    "medium",
+    "hard"
+  ],
+  "platform": [
+    {
+      "x": 0,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "type": "solid"
+    }
+  ],
+  "lines": {
+    "finish": 26,
+    "laser": null
+  },
+  "spawns": [
+    {
+      "x": 2,
+      "y": 38
+    },
+    {
+      "x": 7,
+      "y": 38
+    }
+  ],
+  "mode_values": {},
+  "modifiers": {
+    "wind": 0.0,
+    "gravity_tilt": 0.0
+  }
+}

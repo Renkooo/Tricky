@@ -1,0 +1,58 @@
+{
+  "format_version": 1,
+  "id": "race_meadow_narrow",
+  "name": "Lúčny kopec – úzka",
+  "author": "René",
+  "background": "meadow_hill",
+  "grid": {
+    "w": 10,
+    "h": 40
+  },
+  "modes": [
+    "race",
+    "sabotage",
+    "chaos"
+  ],
+  "difficulties": [
+    "easy",
+    "medium",
+    "hard"
+  ],
+  "platform": [
+    {
+      "x": 3,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "type": "solid"
+    }
+  ],
+  "lines": {
+    "finish": 28,
+    "laser": null
+  },
+  "spawns": [
+    {
+      "x": 5,
+      "y": 38
+    }
+  ],
+  "mode_values": {},
+  "modifiers": {
+    "wind": 0.0,
+    "gravity_tilt": 0.0
+  }
+}

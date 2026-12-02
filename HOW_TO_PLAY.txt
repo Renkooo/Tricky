@@ -1,0 +1,24 @@
+TRICKY — ako spustiť
+====================
+
+Windows
+-------
+1. Rozbaľ zip a spusti Tricky.exe.
+2. SmartScreen: "Ďalšie informácie" -> "Spustiť aj tak".
+3. Pri prvom hostovaní povoľ firewall na súkromných sieťach.
+Mapy: priečinok data\ vedľa Tricky.exe (sem pridávaj vlastné mapy).
+Editor máp: "Tricky Editor.bat".
+
+macOS
+-----
+1. Rozbaľ zip, presuň Tricky.app kam chceš.
+2. Prvé spustenie: pravý klik -> Otvoriť -> Otvoriť.
+3. Ak macOS hlási, že je aplikácia poškodená, spusti raz v Termináli:
+     xattr -dr com.apple.quarantine /cesta/k/Tricky.app
+4. Pri hostovaní povoľ prichádzajúce spojenia.
+Mapy: ~/Library/Application Support/Tricky/data/ (v Nastaveniach tlačidlo "Otvoriť priečinok s mapami").
+Editor máp: v Termináli  open Tricky.app --args --editor
+
+Multiplayer
+-----------
+Všetci v jednej sieti (napr. Tailscale). Host: "Hostovať hru". Ostatní: "Pripojiť" + IP hosta. Port UDP 7777.

@@ -1,0 +1,71 @@
+{
+  "format_version": 1,
+  "id": "chaos_storm_seesaw",
+  "name": "Búrkový útes – hojdačka",
+  "author": "René",
+  "background": "storm_cliff",
+  "grid": {
+    "w": 10,
+    "h": 40
+  },
+  "modes": [
+    "chaos"
+  ],
+  "difficulties": [
+    "easy",
+    "medium",
+    "hard"
+  ],
+  "platform": [
+    {
+      "x": 2,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "type": "pivot"
+    }
+  ],
+  "lines": {
+    "finish": 28,
+    "laser": null
+  },
+  "spawns": [
+    {
+      "x": 5,
+      "y": 38
+    }
+  ],
+  "mode_values": {},
+  "modifiers": {
+    "wind": 0.3,
+    "gravity_tilt": 0.2
+  }
+}

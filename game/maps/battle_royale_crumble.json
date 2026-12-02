@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "id": "battle_royale_crumble",
+  "name": "Rozpadajúca sa plošina",
+  "author": "René",
+  "background": "forest_shrine",
+  "grid": {
+    "w": 10,
+    "h": 40
+  },
+  "modes": [
+    "battle_royale"
+  ],
+  "difficulties": [
+    "easy",
+    "medium",
+    "hard"
+  ],
+  "platform": [
+    {
+      "x": 3,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "type": "crumble"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "type": "crumble"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "type": "crumble"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "type": "crumble"
+    }
+  ],
+  "lines": {
+    "finish": null,
+    "laser": null
+  },
+  "spawns": [
+    {
+      "x": 5,
+      "y": 38
+    }
+  ],
+  "mode_values": {
+    "battle_royale": {
+      "crumble_interval_s": 20
+    }
+  },
+  "modifiers": {
+    "wind": 0.0,
+    "gravity_tilt": 0.0
+  }
+}

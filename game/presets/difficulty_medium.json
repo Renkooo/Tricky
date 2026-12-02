@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "id": "medium",
+  "fall_speed": 2.5,
+  "fall_speed_ramp": 0.0,
+  "soft_drop": true,
+  "hard_drop": true,
+  "ghost": true,
+  "friction": 0.6,
+  "bounce": 0.05,
+  "angular_damp": 1.0,
+  "preview_count": 2,
+  "dark_spell_strength": 1.0,
+  "lives": 3,
+  "platform_variant": "normal",
+  "modifiers": {
+    "wind": 0.0,
+    "gravity_tilt": 0.0
+  }
+}

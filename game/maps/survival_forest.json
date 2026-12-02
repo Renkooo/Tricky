@@ -1,0 +1,70 @@
+{
+  "format_version": 1,
+  "id": "survival_forest",
+  "name": "Lesná svätyňa",
+  "author": "René",
+  "background": "forest_shrine",
+  "grid": {
+    "w": 10,
+    "h": 40
+  },
+  "modes": [
+    "survival"
+  ],
+  "difficulties": [
+    "easy",
+    "medium",
+    "hard"
+  ],
+  "platform": [
+    {
+      "x": 2,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "type": "solid"
+    }
+  ],
+  "lines": {
+    "finish": null,
+    "laser": null
+  },
+  "spawns": [
+    {
+      "x": 5,
+      "y": 38
+    }
+  ],
+  "mode_values": {
+    "survival": {
+      "pieces": 30
+    }
+  },
+  "modifiers": {
+    "wind": 0.0,
+    "gravity_tilt": 0.0
+  }
+}

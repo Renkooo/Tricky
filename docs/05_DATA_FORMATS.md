@@ -1,0 +1,85 @@
+# 05 — Data formats
+
+All JSON, UTF-8, 2-space indent, `"format_version"` on every file. Loaders validate and print clear errors (file + field) instead of crashing.
+
+## 1. Map (`game/maps/<id>.json`)
+Coordinates: grid cells, **x from left (0..w-1), y from bottom (0 = lowest row)**.
+
+```json
+{
+  "format_version": 1,
+  "id": "race_meadow_narrow",
+  "name": "Lúčny kopec – úzka",
+  "author": "René",
+  "background": "meadow_hill",
+  "grid": { "w": 10, "h": 40 },
+  "modes": ["race", "chaos", "sabotage"],
+  "difficulties": ["easy", "medium", "hard"],
+  "platform": [
+    { "x": 3, "y": 0, "type": "solid" },
+    { "x": 4, "y": 0, "type": "solid" },
+    { "x": 5, "y": 0, "type": "solid" },
+    { "x": 6, "y": 0, "type": "solid" }
+  ],
+  "lines": { "finish": 30, "laser": null },
+  "spawns": [ { "x": 5, "y": 38 } ],
+  "mode_values": {
+    "survival": { "pieces": 30 },
+    "battle_royale": { "crumble_interval_s": 20 }
+  },
+  "modifiers": { "wind": 0.0, "gravity_tilt": 0.0 }
+}
+```
+- `type`: `solid` | `crumble` | `pivot`. A Chaos see-saw = solid cells + exactly one `pivot` cell under them.
+- `lines.finish` / `lines.laser`: row index or `null`. Race/Co-op/Chaos/Sabotage need `finish`; Puzzle needs `laser`.
+- `spawns`: 1 for most modes, 2–3 for Co-op. If missing, spawn is centered at top.
+- `modifiers` are map-level extra strength added on top of the RuleSet (0..1).
+- Validation rules (used by game and editor): platform not empty; required lines present for each listed mode; co-op needs ≥2 spawns; pivot count ≤1 and supported; all cells inside grid; finish/laser above highest platform cell.
+
+## 2. Difficulty preset (`game/presets/difficulty_<id>.json`)
+```json
+{
+  "format_version": 1,
+  "id": "medium",
+  "fall_speed": 2.5, "fall_speed_ramp": 0.0,
+  "soft_drop": true, "hard_drop": true, "ghost": true,
+  "friction": 0.6, "bounce": 0.05, "angular_damp": 1.0,
+  "preview_count": 2,
+  "dark_spell_strength": 1.0,
+  "lives": 3,
+  "platform_variant": "normal",
+  "modifiers": { "wind": 0.0, "gravity_tilt": 0.0 }
+}
+```
+
+## 3. Mode definition (`game/modes/<id>/mode.json`)
+```json
+{ "format_version": 1, "id": "race", "name_key": "MODE_RACE",
+  "script": "res://modes/race/race_mode.gd",
+  "needs": ["finish"], "min_players": 1, "max_players": 6,
+  "teams": false, "spells_default": true,
+  "defaults": { "hold_time_s": 3.0 } }
+```
+
+## 4. Spells / chaos (`spell_list.json`, `chaos_list.json`)
+```json
+{ "format_version": 1, "spells": [
+  { "id": "ice", "kind": "dark", "script": "res://spells/dark/ice.gd",
+    "duration_s": 0, "pieces": 3, "icon": "res://assets/art/icons/ice.png",
+    "strength": { "easy": 0.6, "medium": 1.0, "hard": 1.4 } }
+]}
+```
+
+## 5. Campaign level (`game/campaign/level_<nn>.json`)
+```json
+{ "format_version": 1, "id": "level_01", "name": "Prvé kroky",
+  "map": "campaign_stairs_01", "mode": "survival", "difficulty": "easy",
+  "rule_overrides": { "lives": 5 }, "goal": { "pieces": 15 },
+  "bots": [], "stars": { "1": "finish", "2": "lives>=3", "3": "lives==5" } }
+```
+
+## 6. Settings (`user://settings.cfg`, Godot ConfigFile)
+Sections: `[player]` name, character, skin, color · `[input]` one key per action · `[audio]` master/music/sfx · `[video]` fullscreen, vsync, ui_scale · `[net]` last_ip, port · `[dev]` latency_ms, loss_pct.
+
+## 7. Examples
+See `data/maps/*.json` and `data/presets/*.json` in this instruction folder — copy them into `game/maps` and `game/presets` in M0.
