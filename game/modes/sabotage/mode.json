@@ -1,0 +1,17 @@
+{
+  "format_version": 1,
+  "id": "sabotage",
+  "name_key": "MODE_SABOTAGE",
+  "script": "res://modes/sabotage/sabotage_mode.gd",
+  "needs": ["finish"],
+  "min_players": 1,
+  "max_players": 6,
+  "teams": false,
+  "spells_default": false,
+  "defaults": {
+    "hold_time_s": 3.0,
+    "clean_delay_s": 3.0,
+    "points_per_clean": 1,
+    "costs": { "bad_piece": 1, "stone": 2, "wheel": 2, "clock": 1 }
+  }
+}

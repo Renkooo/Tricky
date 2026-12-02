@@ -237,6 +237,74 @@
         "material": "rubber",
         "count": 2
       }
+    },
+    {
+      "id": "sab_bad_piece",
+      "type": "sabotage",
+      "target": "opponent",
+      "duration": 0,
+      "script": "res://spells/sab_bad_piece.gd",
+      "vfx_id": "sab_bad_piece",
+      "sfx_id": "sab_bad_piece",
+      "strength_by_difficulty": {
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 1.0
+      },
+      "icon": "",
+      "effect": {}
+    },
+    {
+      "id": "sab_stone",
+      "type": "sabotage",
+      "target": "opponent",
+      "duration": 0,
+      "script": "res://spells/sab_stone.gd",
+      "vfx_id": "sab_stone",
+      "sfx_id": "sab_stone",
+      "strength_by_difficulty": {
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 1.0
+      },
+      "icon": "",
+      "effect": {
+        "material": "stone"
+      }
+    },
+    {
+      "id": "sab_wheel",
+      "type": "sabotage",
+      "target": "opponent",
+      "duration": 0,
+      "script": "res://spells/sab_wheel.gd",
+      "vfx_id": "sab_wheel",
+      "sfx_id": "sab_wheel",
+      "strength_by_difficulty": {
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 1.0
+      },
+      "icon": "",
+      "effect": {}
+    },
+    {
+      "id": "sab_clock",
+      "type": "sabotage",
+      "target": "opponent",
+      "duration": 6,
+      "script": "res://spells/sab_clock.gd",
+      "vfx_id": "sab_clock",
+      "sfx_id": "sab_clock",
+      "strength_by_difficulty": {
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 1.0
+      },
+      "icon": "",
+      "effect": {
+        "fall_multiplier": 2.0
+      }
     }
   ]
 }

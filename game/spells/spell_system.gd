@@ -8,6 +8,7 @@ signal target_changed
 
 var scene: MatchScene
 var selected_target: int = -1
+var sabotage: bool = false  ## Sabotage mode: no orbs; J cycles an item, K buys + sends it
 var inventory: Dictionary[int, Dictionary] = {}
 var orbs: Dictionary[int, Dictionary] = {}
 
@@ -22,6 +23,7 @@ var _next_orb_id: int = 1
 ## Configure for one round, after MatchScene has added towers and views.
 func setup(p_scene: MatchScene, ctx: MatchContext) -> void:
 	scene = p_scene
+	sabotage = ctx.mode_id == "sabotage"
 	_cfg = Registry.load_json(SpellCatalog.PATH).get("orb", {})
 	_rng.seed = ctx.seed_value ^ 0x5E11
 	for pid in ctx.player_ids:
@@ -52,7 +54,7 @@ func teardown() -> void:
 
 
 func _process(delta: float) -> void:
-	if not Match.spells_enabled or Match.phase != Match.Phase.PLAYING:
+	if not Match.spells_enabled or sabotage or Match.phase != Match.Phase.PLAYING:
 		return
 	for pid: int in orbs.keys():
 		if Match.is_authority():
@@ -83,7 +85,7 @@ func select_slot(slot: int) -> void:
 
 ## Request a cast from the local inventory (J/K).
 func cast(kind: String) -> void:
-	if not Match.spells_enabled or Match.phase != Match.Phase.PLAYING:
+	if not (Match.spells_enabled or sabotage) or Match.phase != Match.Phase.PLAYING:
 		return
 	Net.match_sync.request_spell_cast(Match.local_player_id, kind, selected_target)
 
@@ -185,7 +187,10 @@ func _set_inventory(pid: int, light: String, dark: String) -> void:
 
 
 func _cast_host(pid: int, kind: String, target: int) -> void:
-	if not Match.is_authority() or Match.phase != Match.Phase.PLAYING or not Match.spells_enabled:
+	if not Match.is_authority() or Match.phase != Match.Phase.PLAYING or not (Match.spells_enabled or sabotage):
+		return
+	if kind.begins_with("sab_"):
+		_sabotage_host(pid, kind, target)
 		return
 	if not inventory.has(pid) or kind not in ["light", "dark"]:
 		return
@@ -209,6 +214,28 @@ func _cast_host(pid: int, kind: String, target: int) -> void:
 	inventory[pid][kind] = ""
 	Net.match_sync.send_inventory(pid, inventory[pid].light, inventory[pid].dark)
 	inventory_changed.emit()
+
+
+## Sabotage kinds: "sab_next" cycles the sender's item, "sab_send" buys + sends it to `target`.
+func _sabotage_host(pid: int, kind: String, target: int) -> void:
+	var mode := scene.mode as SabotageMode
+	if not sabotage or mode == null or pid in Match.left_players:
+		return
+	if kind == "sab_next":
+		mode.cycle_item(pid)
+		return
+	var id: String = mode.ready_item(pid)
+	var targets: Array[int] = _targets(pid, target, "opponent")
+	if id.is_empty() or targets.is_empty() or not Registry.spells.has(id):
+		return
+	var effect: Spell = (load(Registry.spells[id].script) as GDScript).new()
+	if not effect.can_cast(mode.ctx.towers[targets[0]]):
+		return
+	var params: Dictionary = effect.prepare(mode.ctx.towers[targets[0]], _rng)
+	effect.host_prepare(mode.ctx.towers[targets[0]], params)
+	_apply_effect(id, targets[0], params, 1.0)
+	Net.match_sync.send_spell_effect(id, targets[0], params, 1.0)
+	mode.spend(pid, targets[0])
 
 
 func _apply_effect(id: String, victim: int, params: Dictionary, strength: float) -> void:

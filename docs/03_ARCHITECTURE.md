@@ -126,7 +126,7 @@ func on_tick(delta: float) -> void
 func get_hud_state(player_id: int) -> Dictionary # what HUD shows for this mode
 signal player_eliminated(player_id: int)
 signal round_finished(ranking: Array[int])        # player ids, best first
-func get_round_result() -> Dictionary            # {player_id: {stat: value}} for the results screen (Race: time/reached/height/placed; Survival: used/lives/won/eliminated/time; Puzzle: score/laser_hit/height). HUD keys: Survival lives + pieces_left; Puzzle score + laser_row (shared laser in the player's tower coordinates, i.e. minus its shift) + done. `GameMode.stop_spawning(id)`; `TowerLines.mode` (set by MatchScene) moves the laser line from `laser_row`
+func get_round_result() -> Dictionary            # {player_id: {stat: value}} for the results screen (Race: time/reached/height/placed; Survival: used/lives/won/eliminated/time; Puzzle: score/laser_hit/height). HUD keys: Survival lives + pieces_left; Sabotage (extends Race): HUD points/selected_item/item_cost/last_received{from,item}/notice, result adds points_earned/points_spent; `SpellSystem.sabotage` (mode_id == "sabotage") disables orbs and routes cast kinds "sab_next" (J) / "sab_send" (K) to `SabotageMode.cycle_item/ready_item/spend`; Puzzle score + laser_row (shared laser in the player's tower coordinates, i.e. minus its shift) + done. `GameMode.stop_spawning(id)`; `TowerLines.mode` (set by MatchScene) moves the laser line from `laser_row`
 
 # modes/match_context.gd  MatchContext (RefCounted), one per round, built by Match
 var mode_id; rules: RuleSet; map: Dictionary; player_ids: Array[int]; towers: Dictionary   # id -> Tower | RemoteTowerProxy (host)
