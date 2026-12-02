@@ -27,7 +27,7 @@ var local_player_id: int = 0
 var online: bool = false
 var spells_enabled: bool = false
 var disabled_spells: Array[String] = []
-## [{player_id, peer_id, name, is_bot}] (cfg `players`, online only).
+## [{player_id, peer_id, name, is_bot, bot_skill}] (cfg `players`, online or Training).
 var players: Array[Dictionary] = []
 var match_seed: int = 0
 var rules: RuleSet
@@ -68,6 +68,13 @@ func peer_of(player_id: int) -> int:
 ## Player id played by `peer_id` (online), -1 if unknown.
 func player_of_peer(peer_id: int) -> int:
 	return _lookup("peer_id", peer_id, "player_id")
+
+
+func bot_skill(player_id: int) -> String:
+	for p in players:
+		if int(p.player_id) == player_id and bool(p.get("is_bot", false)):
+			return str(p.get("bot_skill", "medium"))
+	return ""
 
 
 func _lookup(key: String, value: int, result: String) -> int:

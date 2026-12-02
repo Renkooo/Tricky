@@ -38,6 +38,11 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Play online"
 
+[node name="TrainingButton" type="Button" parent="Center/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Training vs bots"
+
 [node name="SandboxButton" type="Button" parent="Center/VBox"]
 unique_name_in_owner = true
 layout_mode = 2

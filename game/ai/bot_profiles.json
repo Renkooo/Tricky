@@ -1,0 +1,7 @@
+{
+  "format_version": 1,
+  "id": "bot_profiles",
+  "easy": {"think_s": 0.6, "action_s": 0.18, "random_top": 5, "random_chance": 0.25, "hard_drop": false, "soft_drop": false, "cast_chance": 0.05},
+  "medium": {"think_s": 0.35, "action_s": 0.11, "random_top": 5, "random_chance": 0.10, "hard_drop": false, "soft_drop": true, "cast_chance": 0.55},
+  "hard": {"think_s": 0.15, "action_s": 0.065, "random_top": 1, "random_chance": 0.0, "hard_drop": true, "soft_drop": true, "cast_chance": 0.9}
+}

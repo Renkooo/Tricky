@@ -6,11 +6,15 @@ extends Control
 signal start_requested(cfg: Dictionary)
 signal back_requested
 
+var training: bool = false
+
 var _mode: OptionButton
 var _map: OptionButton
 var _difficulty: OptionButton
 var _rounds: HSlider
 var _rounds_label: Label
+var _bots: SpinBox
+var _bot_skill: OptionButton
 var _modes: Array[String] = []
 var _maps: Array[String] = []  ## parallel to the map options after "Random"
 var _difficulties: Array[String] = []
@@ -25,7 +29,7 @@ func _ready() -> void:
 	box.custom_minimum_size.x = 420.0
 	center.add_child(box)
 	var title := Label.new()
-	title.text = "Play solo"
+	title.text = "Training" if training else "Play solo"
 	title.add_theme_font_size_override("font_size", 48)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
@@ -52,6 +56,19 @@ func _ready() -> void:
 	_rounds.value_changed.connect(func(_v: float) -> void: _update_rounds_label())
 	box.add_child(_rounds)
 	_update_rounds_label()
+	if training:
+		var bots_label := Label.new()
+		bots_label.text = "Bots"
+		box.add_child(bots_label)
+		_bots = SpinBox.new()
+		_bots.min_value = 1
+		_bots.max_value = 5
+		_bots.value = 1
+		box.add_child(_bots)
+		_bot_skill = _option(box, "Bot skill")
+		for label: String in ["Easy", "Medium", "Hard"]:
+			_bot_skill.add_item(label)
+		_bot_skill.select(1)
 	var start := Button.new()
 	start.text = "Start"
 	start.pressed.connect(func() -> void: start_requested.emit(current_cfg()))
@@ -74,8 +91,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func current_cfg() -> Dictionary:
 	var map_idx: int = _map.selected
 	var map_id: String = Match.RANDOM_MAP if map_idx <= 0 else _maps[map_idx - 1]
-	return SoloSetupCfg.build(_modes[_mode.selected], map_id, _difficulties[_difficulty.selected],
-			int(_rounds.value))
+	if training:
+		return SoloSetupCfg.build_training(_modes[_mode.selected], map_id,
+			_difficulties[_difficulty.selected], int(_rounds.value), int(_bots.value),
+			["easy", "medium", "hard"][_bot_skill.selected])
+	return SoloSetupCfg.build(_modes[_mode.selected], map_id,
+			_difficulties[_difficulty.selected], int(_rounds.value))
 
 
 func _fill_maps(_idx: int = 0) -> void:

@@ -88,6 +88,12 @@ func cast(kind: String) -> void:
 	Net.match_sync.request_spell_cast(Match.local_player_id, kind, selected_target)
 
 
+## Host-owned bot casts through the same validation path as a human request.
+func cast_for(pid: int, kind: String, target: int) -> void:
+	if Match.is_authority() and not Match.bot_skill(pid).is_empty():
+		_cast_host(pid, kind, target)
+
+
 ## Inventory of one player for the HUD.
 func inventory_for(pid: int) -> Dictionary:
 	return inventory.get(pid, {"light": "", "dark": ""})
