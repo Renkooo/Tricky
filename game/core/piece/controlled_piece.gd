@@ -8,7 +8,6 @@ signal landed  ## lock delay elapsed on contact, or hard drop
 
 const MAX_DROP_CELLS := 100
 const BISECT_STEPS := 12
-const GHOST_FILL_ALPHA := 0.18
 const OUTLINE_WIDTH := 2.0
 
 var id: int = 0
@@ -168,12 +167,11 @@ func _draw() -> void:
 	if _rules == null:
 		return
 	var col: Color = PieceDefs.color(kind)
+	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index)
+	if _ghost_y != INF:
+		GhostBeam.draw(self, cells, _ghost_y - position.y, col)
 	var cell_size := Vector2.ONE * Grid.CELL
-	for c in PieceDefs.cells(kind, rot_index):
+	for c in cells:
 		var r := Rect2(Vector2(c) * Grid.CELL, cell_size)
-		if _ghost_y != INF:
-			var g := Rect2(r.position + Vector2(0.0, _ghost_y - position.y), cell_size)
-			draw_rect(g, Color(col, GHOST_FILL_ALPHA))
-			draw_rect(g, col, false, OUTLINE_WIDTH)
 		draw_rect(r, col)
 		draw_rect(r, col.darkened(0.4), false, OUTLINE_WIDTH)

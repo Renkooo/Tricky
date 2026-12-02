@@ -73,12 +73,16 @@ signal command(cmd: int, arg: int)   # arg used by SELECT_TARGET (1..6)
 # core/tower/tower.gd
 signal piece_settled(piece_id: int)
 signal piece_dropped(piece_id: int)
+signal piece_removed(piece_id: int)    # remove_piece() done; NOT piece_dropped
 signal height_changed(height_cells: float)
 func setup(player_id: int, map: Dictionary, rules: RuleSet, piece_seed: int = -1) -> void  # map = Registry dict until MapData exists
 func handle_command(cmd: int, arg: int = 0) -> void   # PlayerInput/RemoteInput/BotInput commands
 func next_pieces(n: int) -> Array[int]
 func inject_next(kind: int) -> void     # dev panel / sabotage
 func settled_count() -> int
+func get_settled_pieces() -> Array[SettledPiece]   # live pieces; SettledPiece.top_cells() = top in cells above row 0 (same unit as get_top_height_cells)
+func remove_piece(id: int) -> void      # removes a settled piece, wakes the rest, emits piece_removed
+var wind_visual: WindVisual             # null unless wind exists; background air streaks driven by wind signals (z_index -1)
 var material_id: String                 # applies to pieces landing afterwards
 func apply_force_all(force: Vector2, duration: float, per_mass := false) -> void   # continuous central force on all settled pieces (per_mass: force = acceleration)
 func wake_all() -> void                 # wake sleeping settled pieces
@@ -92,6 +96,7 @@ func get_base_y() -> float              # local px y of the platform's bottom (c
 # core/modifiers/ (children of a Tower, created in Tower.setup; seeded -> deterministic per piece_seed)
 # WindModifier:        gust_warning(direction, in_seconds) / gust_started(direction, duration) / gust_ended
 # GravityTiltModifier: tilt_warning(deg, in_seconds) / tilt_started(deg, duration) / tilt_ended  (+ = pulls right)
+# Ghost: GhostBeam (core/piece) draws a translucent column per silhouette column down to the landing spot (RuleSet.ghost).
 # Both: start_now(dir, duration) to force an event (chaos/debug). Fall speed ramp: RuleSet.fall_speed_at(settled)
 #       = min(fall_speed + fall_speed_ramp * landed pieces, Tuning.modifiers_fall_speed_max) cells/s.
 

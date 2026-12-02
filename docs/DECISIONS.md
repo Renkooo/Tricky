@@ -43,3 +43,4 @@
 - 2026-12-02 — René: Survival = 3 fixed lives, piece budget, no height limit; winner = first to use all pieces or last alive. Puzzle = unlimited pieces; drop → laser lowers 1 row (tower "comes closer"), pieces touching laser after that are removed; placed piece touching laser → removed + round ends for that player; no lives. Lowering the laser instead of moving the tower: same relative effect, no physics teleport.
 - 2026-12-02 — René: all in-game UI text in English (incl. tuning.json _help). SK translation stays optional for M8.
 - 2026-12-02 — René: ghost = vertical beam of the piece silhouette down to the landing spot; wind shown as animated air streaks in the background (direction visible already during the warning).
+- 2026-12-02 — core: ghost = GhostBeam columns (alpha gradient + landing line); WindVisual streaks pool by rank (intensity picks how many show); Tower.remove_piece has no pop effect; gravity-tilt visual skipped.

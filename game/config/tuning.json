@@ -1,13 +1,13 @@
 {
   "format_version": 1,
   "id": "tuning",
-  "_help": "Ladiace hodnoty hry. Uprav cislo a spusti hru znova. Vsetko je v bunkach (1 bunka = 32 px), ak nie je uvedene inak. Vlastne zmeny daj radsej do data/config/tuning.json (prepisu tieto).",
+  "_help": "Gameplay tuning values. Edit a number and restart the game. Everything is in cells (1 cell = 32 px) unless stated otherwise. Put your own changes in data/config/tuning.json instead (they override these).",
   "spawn": {
-    "_help": "clearance_cells = o kolko buniek nad vrchom veze sa objavi novy kus (vyssie = dlhsie padanie).",
+    "_help": "clearance_cells = how many cells above the tower top a new piece appears (higher = longer fall).",
     "clearance_cells": 11
   },
   "camera": {
-    "_help": "min/max_visible_cells = kolko buniek na vysku kamera ukazuje (min = max priblizenie). margin_cells = rezerva hore/dole. headroom_cells = miesto nad miestom zrodenia kusa. side_cells = miesto po stranach platformy. smooth = rychlost dobiehania kamery (vyssie = rychlejsie).",
+    "_help": "min/max_visible_cells = how many cells tall the camera view is (min = closest zoom). margin_cells = spare room above/below. headroom_cells = room above the piece spawn point. side_cells = room at the sides of the platform. smooth = camera catch-up speed (higher = faster).",
     "min_visible_cells": 16,
     "max_visible_cells": 32,
     "margin_cells": 1,
@@ -16,7 +16,7 @@
     "smooth": 3
   },
   "piece": {
-    "_help": "lock_delay = sekundy dotyku, kym sa kus zafixuje. max_lock_resets = kolkokrat posun/otocenie predlzi lock_delay. soft_drop_multiplier = nasobok rychlosti pri drzani S. tuck_step/tuck_max (px) = o kolko sa kus smie posunut hore/dole, aby presiel do medzery. probe_skin (px) = o kolko je kus pri kolizii mensi. sweep_step (px) = krok, ktorym sa blokovany pohyb pritlaci k veze. graze_overlap_max (px) = ak padajuci kus zachyti iba okrajom sirky do tolkoto px, prepadne rovno dole (vacsie = zhovievavejsie pristatie). side_hit_speed (px/s) = rychlost, ktoru kus dostane, ked ho zablokujes pohybom do strany o pol bunky (o celu bunku 2x); kus sa hned usadi a nesie tuto rychlost do veze. ghost_refresh = s. rotation_kicks = posuny (v bunkach) skusane pri otoceni.",
+    "_help": "lock_delay = seconds of contact before a piece locks. max_lock_resets = how many times a move/rotation may extend lock_delay. soft_drop_multiplier = fall speed multiplier while S is held. tuck_step/tuck_max (px) = how far a piece may nudge up/down to slide into a gap. probe_skin (px) = how much smaller a piece is during collision tests. sweep_step (px) = step used to push a blocked move up against the tower. graze_overlap_max (px) = a falling piece that clips something by no more than this width keeps falling (higher = more forgiving landings). side_hit_speed (px/s) = speed a piece gets when a half-cell move is blocked (x2 for a full cell); it locks at once and carries this speed into the tower. ghost_refresh = seconds between ghost beam updates. ghost_alpha_top / ghost_alpha_bottom = beam opacity under the piece / at the landing end. ghost_edge_alpha = opacity of the thin line at the landing spot. rotation_kicks = offsets (in cells) tried when rotating.",
     "lock_delay": 0.15,
     "max_lock_resets": 8,
     "soft_drop_multiplier": 4,
@@ -27,21 +27,30 @@
     "graze_overlap_max": 8,
     "side_hit_speed": 100,
     "ghost_refresh": 0.1,
-    "rotation_kicks": [0, 0.5, -0.5, 1, -1]
+    "rotation_kicks": [
+      0,
+      0.5,
+      -0.5,
+      1,
+      -1
+    ],
+    "ghost_alpha_top": 0.03,
+    "ghost_alpha_bottom": 0.3,
+    "ghost_edge_alpha": 0.5
   },
   "input": {
-    "_help": "das_delay = s do prveho opakovania drzaneho klavesu, das_interval = s medzi opakovaniami.",
+    "_help": "das_delay = seconds before a held key starts repeating, das_interval = seconds between repeats.",
     "das_delay": 0.17,
     "das_interval": 0.05
   },
   "tower": {
-    "_help": "drop_line_cells = ako hlboko pod platformou kus 'spadne'. stable_speed (px/s) = pomalsie kusy sa zapocitaju do vysky veze. height_interval = s medzi prepoctami vysky.",
+    "_help": "drop_line_cells = how far below the platform a piece counts as dropped. stable_speed (px/s) = slower pieces count towards tower height. height_interval = seconds between height updates.",
     "drop_line_cells": 3,
     "stable_speed": 20,
     "height_interval": 0.2
   },
   "modifiers": {
-    "_help": "Vietor a naklon gravitacie (Hard). warning_lead = s varovania pred narazom/naklonom. wind_gap_* = s medzi narazmi vetra, wind_duration_* = dlzka narazu, wind_max_accel (px/s^2) = sila vetra na usadene kusy pri sile 1, wind_drift_cells = bunky/s, o ktore vietor unasa padajuci kus. tilt_gap_* / tilt_duration_* = to iste pre naklon, tilt_max_deg = max uhol v stupnoch pri sile 1, tilt_ease = s na naklonenie a vratenie. fall_speed_max = strop rychlosti padania (bunky/s) pri fall_speed_ramp. Sila vetra/naklonu je v presets (modifiers) alebo v mape.",
+    "_help": "Wind and gravity tilt (Hard). warning_lead = seconds of warning before a gust/tilt. wind_gap_* = seconds between gusts, wind_duration_* = gust length, wind_max_accel (px/s^2) = wind force on settled pieces at strength 1, wind_drift_cells = cells/s the wind pushes the falling piece. wind_visual_* = background air streaks: streaks = max count, warning = intensity (0..1) during the warning, speed (px/s) at full intensity, alpha = max opacity, len_min/len_max (px) = streak length, fade = intensity change per second. tilt_gap_* / tilt_duration_* = same for tilt, tilt_max_deg = max angle in degrees at strength 1, tilt_ease = seconds to tilt in and out. fall_speed_max = cap on fall speed (cells/s) with fall_speed_ramp. Wind/tilt strength is set in presets (modifiers) or in the map.",
     "warning_lead": 1.5,
     "wind_gap_min": 8,
     "wind_gap_max": 18,
@@ -55,10 +64,17 @@
     "tilt_duration_max": 6,
     "tilt_max_deg": 12,
     "tilt_ease": 1,
-    "fall_speed_max": 8
+    "fall_speed_max": 8,
+    "wind_visual_streaks": 40,
+    "wind_visual_warning": 0.2,
+    "wind_visual_speed": 700,
+    "wind_visual_alpha": 0.35,
+    "wind_visual_len_min": 40,
+    "wind_visual_len_max": 140,
+    "wind_visual_fade": 2
   },
   "physics": {
-    "_help": "gravity (px/s^2) = gravitacia usadenych kusov. Rychlost padajuceho kusa urcuje obtiaznost (fall_speed v presets), nie toto.",
+    "_help": "gravity (px/s^2) = gravity of settled pieces. The falling piece speed comes from the difficulty (fall_speed in presets), not from this.",
     "gravity": 600
   }
 }
