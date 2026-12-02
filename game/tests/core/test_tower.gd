@@ -78,3 +78,39 @@ func test_shift_up_keeps_stack_together() -> void:
 		assert_lt(d.length(), 2.0, "piece %d drifted %s" % [i, d])
 	assert_eq(_tower.shift_cells, 1)
 	assert_signal_not_emitted(_tower, "piece_dropped")
+
+
+## Puzzle flow: a piece falls off the platform, piece_dropped makes the mode shift the tower
+## up. The stack must move up exactly 1 cell in world space and stay calm.
+func test_shift_up_on_dropped_piece_keeps_stack() -> void:
+	for kind: int in [PieceDefs.Kind.I, PieceDefs.Kind.O, PieceDefs.Kind.O, PieceDefs.Kind.I,
+			PieceDefs.Kind.O, PieceDefs.Kind.O, PieceDefs.Kind.I]:
+		_tower.inject_next(kind)
+		_tower.current_piece().queue_free()
+		_tower._spawn_next()
+		_tower.handle_command(PlayerInput.Cmd.HARD_DROP)
+		await wait_seconds(0.5)
+	await wait_seconds(1.5)
+	var pieces: Array[SettledPiece] = _tower.get_settled_pieces()
+	assert_gte(pieces.size(), 6)
+	var before: Array[Vector2] = []
+	for p in pieces:
+		before.append(p.global_position)
+	_tower.piece_dropped.connect(func(_id: int) -> void: _tower.shift_up(1))
+	_tower.inject_next(PieceDefs.Kind.O)
+	_tower.current_piece().queue_free()
+	_tower._spawn_next()
+	for i in 8:  # push it off the left edge, then let it fall past the drop line
+		_tower.handle_command(PlayerInput.Cmd.MOVE_L_FULL)
+	_tower.handle_command(PlayerInput.Cmd.HARD_DROP)
+	var shifted_at: int = -1
+	for f in 360:
+		await get_tree().physics_frame
+		if shifted_at < 0 and _tower.shift_cells == 1:
+			shifted_at = f
+	assert_eq(_tower.shift_cells, 1, "piece_dropped fired")
+	assert_eq(_tower.get_settled_pieces().size(), pieces.size(), "no settled piece lost")
+	for i in pieces.size():
+		var d: Vector2 = pieces[i].global_position - (before[i] + Vector2(0, -Grid.CELL))
+		assert_lt(d.length(), 2.0, "piece %d world drift %s" % [i, d])
+		assert_lt(pieces[i].linear_velocity.length(), 20.0)
