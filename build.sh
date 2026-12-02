@@ -14,7 +14,7 @@ rm -rf export && mkdir -p export/win/Tricky export/mac
 echo "== Windows"
 "$GODOT" --headless --path game --export-release "Windows Desktop" ../export/win/Tricky/Tricky.exe
 mkdir -p export/win/Tricky/data
-for d in maps presets campaign; do mkdir -p "export/win/Tricky/data/$d"; cp game/$d/*.json "export/win/Tricky/data/$d/" 2>/dev/null || true; done
+for d in maps presets campaign config; do mkdir -p "export/win/Tricky/data/$d"; cp game/$d/*.json "export/win/Tricky/data/$d/" 2>/dev/null || true; done
 cp HOW_TO_PLAY.txt "Tricky Editor.bat" export/win/Tricky/
 WIN_ZIP="export/Tricky_v${VERSION}_Windows.zip"
 (cd export/win && zip -qr "../$(basename "$WIN_ZIP")" Tricky)

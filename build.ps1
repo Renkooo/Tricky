@@ -12,7 +12,7 @@ Remove-Item -Recurse -Force export -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force export\win\Tricky | Out-Null
 & $Godot --headless --path game --export-release "Windows Desktop" ..\export\win\Tricky\Tricky.exe
 if ($LASTEXITCODE -ne 0) { throw "Export failed" }
-foreach ($d in "maps", "presets", "campaign") {
+foreach ($d in "maps", "presets", "campaign", "config") {
     New-Item -ItemType Directory -Force "export\win\Tricky\data\$d" | Out-Null
     Copy-Item "game\$d\*.json" "export\win\Tricky\data\$d\" -ErrorAction SilentlyContinue
 }

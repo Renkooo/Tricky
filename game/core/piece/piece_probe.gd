@@ -1,24 +1,51 @@
 class_name PieceProbe
 extends RefCounted
 ## Overlap test of a piece's cells against physics bodies (platform + settled pieces).
-## Cells are tested slightly shrunk (SKIN) so resting contact does not count as overlap.
+## Cells are tested slightly shrunk (Tuning.piece_probe_skin) so resting contact does not count.
 
-const SKIN := 1.0
 const _MASK := 1  # platform and settled pieces live on the default layer
+const _MAX_CONTACTS := 8
 
-static var _shape: RectangleShape2D
 
-
-## True if any cell of a piece with top-left `origin` (global px) overlaps a body.
-static func blocked(space: PhysicsDirectSpaceState2D, cells: Array[Vector2i], origin: Vector2) -> bool:
-	if _shape == null:
-		_shape = RectangleShape2D.new()
-		_shape.size = Vector2.ONE * (Grid.CELL - 2.0 * SKIN)
-	var q := PhysicsShapeQueryParameters2D.new()
-	q.shape = _shape
-	q.collision_mask = _MASK
+## True if any cell of a piece with top-left `origin` (global px) overlaps a body. `graze` px are
+## cut off both sides of every cell, so an overlap narrower than that is ignored.
+static func blocked(space: PhysicsDirectSpaceState2D, cells: Array[Vector2i], origin: Vector2,
+		graze: float = 0.0) -> bool:
+	var q: PhysicsShapeQueryParameters2D = _query(graze)
 	for c in cells:
-		q.transform = Transform2D(0.0, origin + (Vector2(c) + Vector2(0.5, 0.5)) * Grid.CELL)
+		q.transform = _cell_xf(c, origin)
 		if not space.intersect_shape(q, 1).is_empty():
 			return true
 	return false
+
+
+## Deepest penetration (px) of any cell into a body; 0 if not blocked. Used to tell whether a
+## move makes an existing overlap worse (a tilted tower can already overlap the falling piece).
+static func depth(space: PhysicsDirectSpaceState2D, cells: Array[Vector2i], origin: Vector2) -> float:
+	var q: PhysicsShapeQueryParameters2D = _query()
+	var deepest: float = 0.0
+	var any: bool = false
+	for c in cells:
+		q.transform = _cell_xf(c, origin)
+		if space.intersect_shape(q, 1).is_empty():
+			continue
+		any = true
+		var pts: PackedVector2Array = space.collide_shape(q, _MAX_CONTACTS)
+		for i in range(0, pts.size() - 1, 2):
+			deepest = maxf(deepest, pts[i].distance_to(pts[i + 1]))
+	return maxf(deepest, 0.001) if any else 0.0
+
+
+static func _query(graze: float = 0.0) -> PhysicsShapeQueryParameters2D:
+	var side: float = Grid.CELL - 2.0 * Tuning.piece_probe_skin
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(side - 2.0 * graze, side)
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = shape
+	q.collision_mask = _MASK
+	return q
+
+
+static func _cell_xf(c: Vector2i, origin: Vector2) -> Transform2D:
+	return Transform2D(0.0, origin + (Vector2(c) + Vector2(0.5, 0.5)) * Grid.CELL)
+

@@ -1,0 +1,77 @@
+class_name Tuning
+extends RefCounted
+## Every gameplay tuning value in one place. The static vars below are the defaults (tests rely
+## on them); `config/tuning.json` overrides them at startup through `apply()`.
+## JSON layout: {"section": {"key": value}}  ->  static var `<section>_<key>`.
+
+# --- spawn ---
+static var spawn_clearance_cells: float = 11.0  ## spawn this far above the tower top (capped by the map spawn row)
+# --- camera ---
+static var camera_min_visible_cells: float = 16.0
+static var camera_max_visible_cells: float = 32.0
+static var camera_margin_cells: float = 1.0
+static var camera_headroom_cells: float = 2.0
+static var camera_side_cells: float = 4.0
+static var camera_smooth: float = 3.0
+# --- piece ---
+static var piece_lock_delay: float = 0.15
+static var piece_max_lock_resets: int = 8
+static var piece_soft_drop_multiplier: float = 4.0
+static var piece_tuck_step: float = 2.0  ## px, vertical nudge step when a sideways move is blocked
+static var piece_tuck_max: float = 16.0  ## px, largest vertical nudge (half a cell)
+static var piece_probe_skin: float = 1.0  ## px, cells are tested this much smaller
+static var piece_sweep_step: float = 2.0  ## px, step when a blocked move slides as far as possible
+static var piece_graze_overlap_max: float = 8.0  ## px, a falling piece ignores a horizontal overlap this narrow
+static var piece_side_hit_speed: float = 100.0  ## px/s a piece gets when a half-step move bumps the tower (full step x2)
+static var piece_ghost_refresh: float = 0.1
+static var piece_rotation_kicks: Array = [0.0, 0.5, -0.5, 1.0, -1.0]  ## cells, tried in order
+# --- input ---
+static var input_das_delay: float = 0.17
+static var input_das_interval: float = 0.05
+# --- tower ---
+static var tower_drop_line_cells: float = 3.0  ## below the lowest platform cell
+static var tower_stable_speed: float = 20.0  ## px/s, slower pieces count for the height
+static var tower_height_interval: float = 0.2
+# --- physics ---
+static var physics_gravity: float = 600.0  ## px/s^2, applied to the default 2D physics space
+
+
+## Overrides known keys from a parsed tuning.json. Unknown keys warn, wrong types error and
+## keep the current value. Keys starting with "_" (e.g. "_help") are ignored.
+static func apply(d: Dictionary) -> void:
+	var script: GDScript = Tuning
+	for section: String in d:
+		if section.begins_with("_") or section in ["format_version", "id"]:
+			continue
+		if not d[section] is Dictionary:
+			push_error("Tuning: section '%s' must be an object" % section)
+			continue
+		var keys: Dictionary = d[section]
+		for key: String in keys:
+			if key.begins_with("_"):
+				continue
+			var cur: Variant = script.get("%s_%s" % [section, key])
+			if cur == null:
+				push_warning("Tuning: unknown key '%s.%s'" % [section, key])
+				continue
+			var v: Variant = _coerce(cur, keys[key])
+			if v == null:
+				push_error("Tuning: '%s.%s' has the wrong type (keeping %s)" % [section, key, cur])
+				continue
+			script.set("%s_%s" % [section, key], v)
+
+
+## Pushes the gravity value into a 2D physics space (the game's default world).
+static func apply_gravity(space: RID) -> void:
+	PhysicsServer2D.area_set_param(space, PhysicsServer2D.AREA_PARAM_GRAVITY, physics_gravity)
+
+
+# Returns `value` converted to the type of `current`, or null if it does not fit (JSON numbers are floats).
+static func _coerce(current: Variant, value: Variant) -> Variant:
+	if (current is float and (value is float or value is int)) or (current is int and value is int):
+		return value if current is int else float(value)
+	if current is int and value is float and is_equal_approx(value, roundf(value)):
+		return int(value)
+	if current is Array and value is Array:
+		return value
+	return null

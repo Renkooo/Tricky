@@ -57,4 +57,4 @@ func test_stack_of_pieces_stays_on_platform() -> void:
 
 func test_spawn_is_high_above_empty_platform() -> void:
 	var cells: float = -_tower.get_spawn_top_y() / Grid.CELL - _tower.get_base_y() / Grid.CELL
-	assert_gte(cells, float(Tower.SPAWN_CLEARANCE_CELLS))
+	assert_gte(cells, float(Tuning.spawn_clearance_cells))

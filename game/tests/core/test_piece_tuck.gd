@@ -49,8 +49,8 @@ func test_lock_delay_resets_on_slide_but_is_limited() -> void:
 	await get_tree().physics_frame
 	var landed: Array[bool] = [false]
 	p.landed.connect(func() -> void: landed[0] = true)
-	for i in ControlledPiece.MAX_LOCK_RESETS + 2:
-		await wait_seconds(ControlledPiece.LOCK_DELAY * 0.6)
+	for i in Tuning.piece_max_lock_resets + 2:
+		await wait_seconds(Tuning.piece_lock_delay * 0.6)
 		p.apply_command(PlayerInput.Cmd.MOVE_R_HALF if i % 2 == 0 else PlayerInput.Cmd.MOVE_L_HALF)
-	await wait_seconds(ControlledPiece.LOCK_DELAY * 2.0)
+	await wait_seconds(Tuning.piece_lock_delay * 2.0)
 	assert_true(landed[0], "must lock after the reset budget is spent")
