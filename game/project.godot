@@ -44,7 +44,8 @@ enabled=PackedStringArray("res://addons/gut/plugin.cfg")
 
 common/physics_ticks_per_second=120
 2d/default_gravity=600.0
-2d/solver/solver_iterations=24
+2d/solver/solver_iterations=48
+2d/solver/default_contact_bias=0.2
 
 [rendering]
 
