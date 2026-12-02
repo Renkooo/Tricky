@@ -42,3 +42,35 @@ Effects that change *your* tower (wind, ice, lightning on you…) are **sent to 
 ## 5. Testing
 - Godot editor "Debug → Customize Run Instances" to run 2–4 instances locally.
 - Add artificial latency/packet loss option in a dev menu (simulate in `Net.gd` by delaying/dropping outgoing snapshot packets) and test at 100 ms / 5 % loss.
+
+## 6. Implemented in M3-N1 (foundation)
+**Handshake.** Client connects -> `Net._hello(version, name)` -> host replies `_welcome` (client emits `connected`, host emits `peer_joined(id)`) or `_rejected(reason)` and kicks the peer 0.3 s later. Reject reasons: version mismatch (`application/config/version`), lobby full (host counts as a player, max 6), `Net.join_lock` set (match in progress). Client timeout 8 s -> `connection_failed("Connection timed out...")`. Host lost after connecting -> `server_lost(reason)`.
+
+**Lobby.** `NetLobby` (child node `/root/Net/Lobby`, no autoload) + pure `LobbyState`. Host owns the state and broadcasts the FULL state (`_cl_sync_lobby`) after every change. Clients send requests (`_srv_set_ready`, `_srv_set_name`) to the host. `start()` sets `Net.join_lock`, broadcasts `_cl_start_match(cfg)` (call_local), each peer fills `cfg.local_player_id` from its peer id and emits `match_starting(cfg)`.
+
+**Snapshot layout** (`net/snapshot.gd`, little endian, positions fixed-point 1/8 px in i16 = +-4096 px = +-128 cells, clamped; towers are ~40 cells so i16 is enough):
+| Part | Bytes | Fields |
+|---|---|---|
+| Header | 10 | tower_id u8, seq u16 (wraps), base_y i16, spawn_top_y i16, shift_cells i16, flags u8 (bit0 = falling piece present) |
+| Falling piece (optional) | 8 | id u16, kind u8, rot_index u8, x i16, y i16 |
+| Piece count | 2 | u16 |
+| Piece | 9 (+2) | id u16, flags u8 (bit0 asleep, bit1 has_meta), x i16, y i16, rot i16 (radians wrapped to +-PI, scale 32767/PI); if has_meta: kind u8, material u8 (index in `MaterialDB.ids()`) |
+80 awake pieces = ~750 bytes (test limit 1200). `has_meta` is set by the sender the first time it sends a piece (and may repeat it for resync). Stale packets: `TowerSnapshot.is_newer(seq_a, seq_b)`.
+
+**Dev simulation.** `Net.send_unreliable(node, method, to_peer, args)` applies `Net.latency_ms` / `Net.loss_pct` (also read from `settings.cfg` section `[dev]` keys `latency_ms`, `loss_pct`; setter `Net.set_sim`). The target RPC must be `@rpc("any_peer", "unreliable_ordered")`.
+
+**Smoke test.** `game/net/dev/net_smoke.tscn`: `-- role=host [port=]` and `-- role=client ip=127.0.0.1 [port=] [version=]`.
+
+## 7. Implemented in M3-N3 (networked match)
+- **Authority.** Every peer simulates ONLY its own `Tower` (`MatchScene.towers`); other players are `RemoteTowerView`s (sprites + platform, no physics). The host runs the mode for everybody; remote players appear in `ctx.towers` as `RemoteTowerProxy` (height from `height_report`, piece tops from snapshots / `piece_settled`, effects forwarded). Clients run a `HudMirrorMode` (HUD state sent by the host at 5 Hz, unreliable).
+- **Snapshot routing.** Clients send to the host only (`TowerSync._rx_snapshot`), the host relays to the other clients (one upload per client). Header flag bit1 = `full`; meta byte now also carries `rot_index` (3 meta bytes: kind, rot_index, material). Sender: falling piece + awake pieces + pieces that just fell asleep (once); a `full` snapshot every 2 s lists every piece (receivers drop unlisted ones; log line `[tower_sync] full snapshot`); meta is sent for the first 3 sends of a piece and in full snapshots. Receivers merge deltas into a per-entry full state (`SnapshotBuffer`), interpolate 100 ms in the past, never extrapolate. Removed / dropped ids are tombstoned so late deltas cannot resurrect them; pieces below the drop line are culled.
+- **Latency / loss.** All snapshot and HUD sends go through `Net.send_unreliable` (sim applies to the relay hop too). Reliable events are unaffected by the sim.
+- **Reliable events.** client -> host: `piece_settled(pid, id, top_cells)`, `piece_dropped`, `height_report` (Tower already emits it at 5 Hz, no extra throttle). The host accepts them only when the sender's peer maps to `pid`. host -> clients: round start (index), PLAYING, round result (ranking, points, stats), `eliminated`, effects `shift_up`, `remove_piece` (to everybody so views drop it at once; the host also announces removals on its own tower), `stop_spawning`. Puzzle's "lower laser" needs no message: the laser row is part of the HUD state and the laser is only a rule + line.
+- **Phases.** Host drives `COUNTDOWN -> PLAYING -> ROUND_END/MATCH_END` and tells the clients; clients tick the countdown for display only and wait for the host's PLAYING (they start ~latency/2 later than the host). Same cfg `seed` on every peer -> same piece sequence. Messages that arrive before `Match.configure` ran are held until `start_match()`.
+- **Disconnects.** Client leaves: `MatchSync` records the player in `Match.left_players` (any phase) and emits `player_left(pid)`; the mode is told (`on_player_left`) while PLAYING, or by MatchScene right after PLAYING starts, for every round of the match (Survival: all lives lost, Puzzle: round over for them, Race: frozen, can no longer win; ranked by height). They stay in `player_ids` / standings. Leaving via the pause overlay's "Main menu" = `Net.leave()` + `Match.reset()`; `Match.reset()` / `Net.leave()` also drop `MatchSync`'s pending queue. Bot replacement: M5. Host lost: `Net.server_lost` -> `Match.reset()` (phase LOBBY, UI returns to the menu).
+- **Stats.** `Net.stats()` = payload bytes/s of unreliable traffic (tx / rx), no ENet headers.
+- **Measured** (2 headless processes, localhost): idle tower with 30 sleeping pieces = 590 B/s up (20 B delta x 20 Hz + 380 B full / 2 s); worst case with all 30 pieces awake = 5.8 KB/s up; real chaotic stacking 3-5 KB/s up. Client download = sum of the other towers (6 players, all awake worst case ~29 KB/s, normal 3-5 KB/s). RPC node-path overhead not included.
+- **Dev smoke.** `net/dev/match_smoke.tscn` (`-- role=host|client [port=7790] [mode=survival|race] [pieces=40] [latency=100 loss=5]`).
+- **Pause.** Online the pause overlay is overlay-only (tree keeps running); it blocks local piece commands (`MatchScene.input_blocked`) and closes when the round ends.
+- **Back to lobby.** Host's results button -> `Lobby.return_to_lobby()`: clears `join_lock`, resets all ready flags, broadcasts `returned_to_lobby`; every peer resets Match and shows the lobby.
+- **Known gaps.** Bots (M5), control-swap routing, spectators.

@@ -1,0 +1,95 @@
+class_name MatchNet
+extends RefCounted
+## Online glue of MatchScene: turns MatchSync signals into tower / mode calls and relays the HUD
+## state from the host to the clients. Offline the sync signals simply come straight back.
+
+const HUD_INTERVAL_S := 0.2  ## host -> clients HUD state rate (5 Hz)
+
+## Host only: RemoteTowerProxy of every remote player (what the mode sees).
+var proxies: Dictionary[int, RemoteTowerProxy] = {}
+
+var _scene: MatchScene
+var _hud_timer: float = 0.0
+
+
+func _init(scene: MatchScene) -> void:
+	_scene = scene
+
+
+func connect_sync() -> void:
+	var sync: MatchSync = Net.match_sync
+	sync.settled_reported.connect(_on_settled)
+	sync.dropped_reported.connect(_on_dropped)
+	sync.height_reported.connect(_on_height)
+	sync.eliminated.connect(_on_eliminated)
+	sync.shift_up_received.connect(_on_shift_up)
+	sync.remove_piece_received.connect(_on_remove_piece)
+	sync.stop_spawning_received.connect(_on_stop_spawning)
+	sync.hud_received.connect(_on_hud)
+	sync.player_left.connect(_on_player_left)
+
+
+## Everybody: laser line on the remote towers. Host: HUD states to the clients.
+func tick(delta: float) -> void:
+	if not Match.online:
+		return
+	for id in _scene.views:
+		var row: Variant = _scene.mode.get_hud_state(id).get("laser_row")
+		_scene.views[id].laser_row = float(row) if row is float else INF
+	_hud_timer -= delta
+	if Net.is_host() and _hud_timer <= 0.0:
+		_hud_timer = HUD_INTERVAL_S
+		var states: Dictionary = {}
+		for id in Match.player_ids:
+			states[id] = _scene.mode.get_hud_state(id)
+		Net.match_sync.send_hud(states)
+
+
+func _on_settled(pid: int, piece: int, top: float) -> void:
+	if proxies.has(pid):
+		proxies[pid].note_settled(piece, top)
+	_scene.forward(pid, piece, true)
+
+
+func _on_dropped(pid: int, piece: int) -> void:
+	if proxies.has(pid):
+		proxies[pid].note_dropped(piece)
+	_scene.forward(pid, piece, false)
+
+
+func _on_height(pid: int, h: float) -> void:
+	if proxies.has(pid):
+		proxies[pid].note_height(h)
+
+
+func _on_eliminated(pid: int) -> void:
+	if _scene.towers.has(pid):
+		_scene.towers[pid].process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _on_shift_up(pid: int, cells: int) -> void:
+	if _scene.towers.has(pid):
+		_scene.towers[pid].shift_up(cells)
+
+
+func _on_remove_piece(pid: int, piece: int) -> void:
+	if _scene.towers.has(pid):
+		_scene.towers[pid].remove_piece(piece)
+	elif _scene.views.has(pid):
+		_scene.views[pid].remove_piece(piece)
+
+
+func _on_stop_spawning(pid: int) -> void:
+	if _scene.towers.has(pid):
+		_scene.towers[pid].spawning_enabled = false
+
+
+func _on_hud(states: Dictionary) -> void:
+	if _scene.mode is HudMirrorMode:
+		(_scene.mode as HudMirrorMode).cache = states
+
+
+func _on_player_left(pid: int) -> void:
+	# Outside PLAYING Match.left_players holds it; MatchScene applies the list when PLAYING starts.
+	if _scene.mode != null and Match.is_authority() and Match.phase == Match.Phase.PLAYING:
+		_scene.mode.on_player_left(pid)

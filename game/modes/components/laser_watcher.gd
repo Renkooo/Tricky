@@ -34,15 +34,15 @@ func touches(top: float, shift: int = 0) -> bool:
 	return top > row(shift) + _tolerance
 
 
-## Ids of the pieces sticking above the laser.
-func touching_ids(pieces: Array[SettledPiece], shift: int = 0) -> Array[int]:
+## Ids of the pieces (anything with `id` and `top_cells()`) sticking above the laser.
+func touching_ids(pieces: Array, shift: int = 0) -> Array[int]:
 	var out: Array[int] = []
-	for p in pieces:
+	for p: Object in pieces:
 		if touches(p.top_cells(), shift):
 			out.append(p.id)
 	return out
 
 
 ## Number of pieces not sticking above the laser.
-func count_below(pieces: Array[SettledPiece], shift: int = 0) -> int:
+func count_below(pieces: Array, shift: int = 0) -> int:
 	return pieces.size() - touching_ids(pieces, shift).size()

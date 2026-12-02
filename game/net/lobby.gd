@@ -1,0 +1,140 @@
+class_name NetLobby
+extends Node
+## Lobby over the network (child of Net, path /root/Net/Lobby). The host owns `state` and
+## broadcasts the full state after every change; clients only send requests to the host.
+## Pure data logic is in LobbyState.
+
+signal lobby_changed
+## Every peer (host included) gets this once the host starts; cfg is Match.configure-style
+## with `local_player_id` already set for this peer.
+signal match_starting(cfg: Dictionary)
+## Every peer: the host sent everybody back to the lobby (the UI resets Match and shows it).
+signal returned_to_lobby
+
+var state := LobbyState.new()
+
+
+func _ready() -> void:
+	Net.peer_joined.connect(_on_peer_joined)
+	Net.peer_left.connect(_on_peer_left)
+
+
+## Host: fresh lobby with the host as the only player. Called by Net.host().
+func reset_as_host() -> void:
+	state = LobbyState.new()
+	state.add_player(Net.HOST_ID, Net.player_name)
+	lobby_changed.emit()
+
+
+## Empty lobby (offline). Called by Net.leave().
+func reset() -> void:
+	state = LobbyState.new()
+	lobby_changed.emit()
+
+
+## Slot index of this peer, -1 if not in the lobby.
+func my_slot() -> int:
+	return state.slot_of(Net.my_id())
+
+
+func set_ready(value: bool) -> void:
+	if Net.is_host():
+		_apply_ready(Net.HOST_ID, value)
+	elif Net.is_online():
+		_srv_set_ready.rpc_id(Net.HOST_ID, value)
+
+
+func set_my_name(p_name: String) -> void:
+	Net.set_player_name(p_name)
+	if Net.is_host():
+		_apply_name(Net.HOST_ID, p_name)
+	elif Net.is_online():
+		_srv_set_name.rpc_id(Net.HOST_ID, p_name)
+
+
+## Host only. Keys: mode_id, map_id, difficulty_id, rounds. Returns false for non-hosts.
+func set_settings(d: Dictionary) -> bool:
+	if not Net.is_host():
+		return false
+	state.apply_settings(d)
+	_broadcast()
+	return true
+
+
+func can_start() -> bool:
+	return Net.is_host() and state.can_start()
+
+
+## Host only: locks joining, broadcasts `start_match` and emits `match_starting` on all peers.
+func start() -> bool:
+	if not can_start():
+		return false
+	Net.join_lock = "A match is already in progress."
+	_cl_start_match.rpc(state.build_cfg(randi()))
+	return true
+
+
+## Host only: ends the match for everybody: joining re-opens, ready flags reset, clients follow.
+func return_to_lobby() -> void:
+	if not Net.is_host():
+		return
+	Net.join_lock = ""
+	state.reset_ready()
+	_broadcast()
+	_cl_return_to_lobby.rpc()
+
+
+func _broadcast() -> void:
+	_cl_sync_lobby.rpc(state.to_dict())
+
+
+func _apply_ready(id: int, value: bool) -> void:
+	state.set_ready(id, value)
+	_broadcast()
+
+
+func _apply_name(id: int, p_name: String) -> void:
+	state.set_name(id, p_name)
+	_broadcast()
+
+
+func _on_peer_joined(id: int) -> void:
+	if state.add_player(id, Net.peer_name(id)):
+		_broadcast()
+
+
+func _on_peer_left(id: int) -> void:
+	if state.remove_peer(id):
+		_broadcast()
+
+
+@rpc("any_peer", "reliable")
+func _srv_set_ready(value: bool) -> void:
+	if Net.is_host():
+		_apply_ready(multiplayer.get_remote_sender_id(), value)
+
+
+@rpc("any_peer", "reliable")
+func _srv_set_name(p_name: String) -> void:
+	if Net.is_host():
+		_apply_name(multiplayer.get_remote_sender_id(), p_name)
+
+
+@rpc("authority", "reliable", "call_local")
+func _cl_sync_lobby(d: Dictionary) -> void:
+	if not Net.is_host():
+		state.from_dict(d)
+	lobby_changed.emit()
+
+
+@rpc("authority", "reliable", "call_local")
+func _cl_start_match(cfg: Dictionary) -> void:
+	for p: Dictionary in cfg.players:
+		if p.peer_id == Net.my_id():
+			cfg["local_player_id"] = p.player_id
+	match_starting.emit(cfg)
+
+
+@rpc("authority", "reliable", "call_local")
+func _cl_return_to_lobby() -> void:
+	returned_to_lobby.emit()

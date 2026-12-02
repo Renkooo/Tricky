@@ -5,6 +5,7 @@ extends RigidBody2D
 
 var id: int = 0
 var kind: int = 0
+var rot_index: int = 0  ## rotation index of the cells at landing (networking draws remote copies)
 var material_id: String = "wood"
 
 var _tint: Color = Color.WHITE
@@ -13,19 +14,20 @@ var _cell_centers: PackedVector2Array = PackedVector2Array()  # local px
 
 ## Configure before adding to the tree. `xform` is the controlled piece's transform
 ## (same parent space); `velocity` the speed it had when it landed.
-func setup(p_id: int, p_kind: int, rot_index: int, rules: RuleSet, xform: Transform2D,
+func setup(p_id: int, p_kind: int, p_rot_index: int, rules: RuleSet, xform: Transform2D,
 		velocity: Vector2, p_material_id: String = "wood") -> void:
 	id = p_id
 	kind = p_kind
+	rot_index = p_rot_index
 	transform = xform
 	linear_velocity = velocity
 	angular_damp = rules.angular_damp
 	can_sleep = true
 	material_id = p_material_id
 	physics_material_override = build_material(rules, material_id)
-	mass = MaterialDB.mass(material_id, PieceDefs.cells(kind, rot_index).size())
+	mass = MaterialDB.mass(material_id, PieceDefs.cells(kind, p_rot_index).size())
 	_tint = MaterialDB.tint(material_id)
-	for c in PieceDefs.cells(kind, rot_index):
+	for c in PieceDefs.cells(kind, p_rot_index):
 		var center: Vector2 = (Vector2(c) + Vector2(0.5, 0.5)) * Grid.CELL
 		_cell_centers.append(center)
 		var shape := RectangleShape2D.new()

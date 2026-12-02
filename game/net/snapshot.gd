@@ -1,0 +1,113 @@
+class_name TowerSnapshot
+extends RefCounted
+## Pure encode/decode of one tower snapshot (docs/04 §2). Little endian, layout in docs/04 §6.
+##
+## Snapshot dictionary:
+##   tower_id: int (u8), seq: int (u16, wraps), base_y: float px, spawn_top_y: float px, shift_cells: int,
+##   full: bool (lists EVERY piece of the tower: receivers drop the ones not listed),
+##   falling: {id, kind, rot_index, x, y} (optional),
+##   pieces: Array[{id, x, y, rot (radians), asleep: bool, has_meta: bool, kind: int, rot_index: int, material: int}]
+## `kind` / `rot_index` (cells at landing) / `material` (index in MaterialDB.ids()) are only on the wire
+## when `has_meta` is true.
+## Positions are fixed-point 1/8 px in i16, i.e. range +-4096 px (= +-128 cells), clamped.
+
+const FIXED_SCALE := 8.0
+const ROT_SCALE := 32767.0 / PI
+const FLAG_FALLING := 1
+const FLAG_FULL := 2
+const PIECE_ASLEEP := 1
+const PIECE_META := 2
+const MIN_BYTES := 12  ## header (10) + piece count (2)
+const PIECE_MIN_BYTES := 9
+const META_BYTES := 3
+const FALLING_BYTES := 8
+const U16_MOD := 65536
+
+
+static func _fx(v: float) -> int:
+	return clampi(roundi(v * FIXED_SCALE), -32768, 32767)
+
+
+static func _rot_q(rad: float) -> int:
+	return clampi(roundi(wrapf(rad, -PI, PI) * ROT_SCALE), -32767, 32767)
+
+
+## Next sequence number (u16 wrap).
+static func next_seq(seq: int) -> int:
+	return (seq + 1) % U16_MOD
+
+
+## True if `a` is newer than `b` with u16 wrap-around (for dropping stale packets).
+static func is_newer(a: int, b: int) -> bool:
+	var d: int = (a - b + U16_MOD) % U16_MOD
+	return d != 0 and d < U16_MOD / 2
+
+
+static func encode(s: Dictionary) -> PackedByteArray:
+	var buf := StreamPeerBuffer.new()
+	var falling: Dictionary = s.get("falling", {})
+	buf.put_u8(int(s.get("tower_id", 0)))
+	buf.put_u16(int(s.get("seq", 0)) % U16_MOD)
+	buf.put_16(_fx(float(s.get("base_y", 0.0))))
+	buf.put_16(_fx(float(s.get("spawn_top_y", 0.0))))
+	buf.put_16(clampi(int(s.get("shift_cells", 0)), -32768, 32767))
+	buf.put_u8((FLAG_FALLING if not falling.is_empty() else 0) | (FLAG_FULL if s.get("full", false) else 0))
+	if not falling.is_empty():
+		buf.put_u16(int(falling.id))
+		buf.put_u8(int(falling.kind))
+		buf.put_u8(int(falling.rot_index))
+		buf.put_16(_fx(float(falling.x)))
+		buf.put_16(_fx(float(falling.y)))
+	var pieces: Array = s.get("pieces", [])
+	buf.put_u16(pieces.size())
+	for p: Dictionary in pieces:
+		var meta: bool = p.get("has_meta", false)
+		buf.put_u16(int(p.id))
+		buf.put_u8((PIECE_ASLEEP if p.get("asleep", false) else 0) | (PIECE_META if meta else 0))
+		buf.put_16(_fx(float(p.x)))
+		buf.put_16(_fx(float(p.y)))
+		buf.put_16(_rot_q(float(p.rot)))
+		if meta:
+			buf.put_u8(int(p.kind))
+			buf.put_u8(int(p.get("rot_index", 0)))
+			buf.put_u8(int(p.material))
+	return buf.data_array
+
+
+## Returns {} when the data is malformed or truncated.
+static func decode(bytes: PackedByteArray) -> Dictionary:
+	if bytes.size() < MIN_BYTES:
+		return {}
+	var buf := StreamPeerBuffer.new()
+	buf.data_array = bytes
+	var out: Dictionary = {"tower_id": buf.get_u8(), "seq": buf.get_u16(),
+			"base_y": buf.get_16() / FIXED_SCALE, "spawn_top_y": buf.get_16() / FIXED_SCALE,
+			"shift_cells": buf.get_16()}
+	var flags: int = buf.get_u8()
+	out["full"] = (flags & FLAG_FULL) != 0
+	if (flags & FLAG_FALLING) != 0:
+		if buf.get_available_bytes() < FALLING_BYTES + 2:
+			return {}
+		out["falling"] = {"id": buf.get_u16(), "kind": buf.get_u8(), "rot_index": buf.get_u8(),
+				"x": buf.get_16() / FIXED_SCALE, "y": buf.get_16() / FIXED_SCALE}
+	var count: int = buf.get_u16()
+	var pieces: Array[Dictionary] = []
+	for i in count:
+		if buf.get_available_bytes() < PIECE_MIN_BYTES:
+			return {}
+		var p: Dictionary = {"id": buf.get_u16()}
+		var pf: int = buf.get_u8()
+		p["asleep"] = (pf & PIECE_ASLEEP) != 0
+		p["has_meta"] = (pf & PIECE_META) != 0
+		p["x"] = buf.get_16() / FIXED_SCALE
+		p["y"] = buf.get_16() / FIXED_SCALE
+		p["rot"] = buf.get_16() / ROT_SCALE
+		if p.has_meta:
+			if buf.get_available_bytes() < META_BYTES:
+				return {}
+			p["kind"] = buf.get_u8()
+			p["rot_index"] = buf.get_u8()
+			p["material"] = buf.get_u8()
+		pieces.append(p)
+	out["pieces"] = pieces
+	return out

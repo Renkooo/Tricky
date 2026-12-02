@@ -16,6 +16,9 @@ func _ready() -> void:
 	_overlay.layer = 10
 	add_child(_overlay)
 	Match.phase_changed.connect(_on_phase)
+	Net.lobby.match_starting.connect(start_match)
+	Net.server_lost.connect(_on_server_lost)
+	Net.lobby.returned_to_lobby.connect(_go_lobby)
 	show_screen(MAIN_MENU)
 
 
@@ -40,6 +43,38 @@ func show_solo_setup() -> void:
 	_set_screen(s)
 
 
+## Online screen: name, host / join. On success continues to the lobby.
+func show_online() -> void:
+	var s := OnlineMenu.new()
+	s.lobby_entered.connect(show_lobby)
+	s.back_requested.connect(show_screen.bind(MAIN_MENU))
+	_set_screen(s)
+
+
+func show_lobby() -> void:
+	var s := LobbyScreen.new()
+	s.leave_requested.connect(_leave_online)
+	_set_screen(s)
+
+
+func _leave_online() -> void:
+	Net.leave()
+	Match.reset()
+	if not screen is MainMenu:
+		show_screen(MAIN_MENU)
+
+
+func _on_server_lost(reason: String) -> void:
+	_leave_online()
+	var d := AcceptDialog.new()
+	d.title = "Disconnected"
+	d.dialog_text = "Connection to the host was lost: %s" % reason
+	d.confirmed.connect(d.queue_free)
+	d.canceled.connect(d.queue_free)
+	add_child(d)
+	d.popup_centered()
+
+
 func _set_screen(node: Node) -> void:
 	_clear_overlay()
 	if screen:
@@ -48,6 +83,7 @@ func _set_screen(node: Node) -> void:
 	add_child(node)
 	if node.has_signal("solo_requested"):
 		node.solo_requested.connect(show_solo_setup)
+		node.online_requested.connect(show_online)
 
 
 func _on_phase(phase: int) -> void:
@@ -64,7 +100,10 @@ func _on_phase(phase: int) -> void:
 			_set_screen(r)
 		Match.Phase.LOBBY:
 			if screen is MatchScene or screen is Results:
-				show_screen(MAIN_MENU)
+				if Net.is_online():
+					show_lobby()
+				else:
+					show_screen(MAIN_MENU)
 
 
 func _show_results(final: bool) -> void:
@@ -84,10 +123,22 @@ func _on_results_chosen(action: String) -> void:
 			Match.start_next_round()
 		"again":
 			start_match(_last_cfg)
+		"lobby":
+			if Net.is_host():
+				Net.lobby.return_to_lobby()  # everybody follows (also calls _go_lobby here)
+			else:
+				_go_lobby()
 		"menu":
+			Net.leave()
 			Match.reset()
 			if screen is Results:  # reset() was a no-op (already LOBBY)
 				show_screen(MAIN_MENU)
+
+
+func _go_lobby() -> void:
+	Match.reset()
+	if screen is Results:  # reset() was a no-op (already LOBBY)
+		show_lobby()
 
 
 func _clear_overlay() -> void:
