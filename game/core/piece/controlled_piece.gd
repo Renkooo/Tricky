@@ -7,6 +7,10 @@ extends Node2D
 signal landed  ## lock delay elapsed on contact, or hard drop
 
 const LOCK_DELAY := 0.15
+const MAX_LOCK_RESETS := 8  ## successful slides/rotations that restart the lock delay
+## Vertical "tuck" offsets tried when a horizontal move is blocked (px, up to half a cell).
+const TUCK_STEP := 2.0
+const TUCK_MAX := Grid.HALF_CELL
 const SOFT_DROP_MULT := 4.0
 const MAX_DROP_CELLS := 100
 const BISECT_STEPS := 12
@@ -23,6 +27,7 @@ var rot_index: int = 0
 var _rules: RuleSet
 var _soft: bool = false
 var _lock: float = 0.0
+var _lock_resets: int = 0
 var _done: bool = false
 var _ghost_y: float = INF  # absolute y (parent space) of the hard-drop spot, INF = none
 var _ghost_timer: float = 0.0
@@ -110,10 +115,18 @@ func _free_drop(max_px: float) -> float:
 
 
 func _try_move(dx: float) -> void:
-	var target: Vector2 = position + Vector2(dx, 0.0)
-	if not _blocked(target, PieceDefs.cells(kind, rot_index)):
-		position = target
-		_refresh_ghost()
+	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index)
+	# Tuck: the piece falls continuously, so its y is rarely cell-aligned and a 1-cell gap
+	# would reject it. Try the smallest vertical nudge (down before up) that makes it fit.
+	var nudge: float = 0.0
+	while nudge <= TUCK_MAX:
+		for dy: float in [nudge, -nudge]:
+			var target: Vector2 = position + Vector2(dx, dy)
+			if not _blocked(target, cells):
+				position = target
+				_after_adjust()
+				return
+		nudge += TUCK_STEP
 
 
 func _try_rotate(dir: int) -> void:
@@ -124,8 +137,16 @@ func _try_rotate(dir: int) -> void:
 		if not _blocked(target, cells):
 			position = target
 			rot_index = new_rot
-			_refresh_ghost()
+			_after_adjust()
 			return
+
+
+## After a successful slide/rotation: restart the lock delay (limited) and refresh the ghost.
+func _after_adjust() -> void:
+	if _lock > 0.0 and _lock_resets < MAX_LOCK_RESETS:
+		_lock = 0.0
+		_lock_resets += 1
+	_refresh_ghost()
 
 
 func _refresh_ghost() -> void:

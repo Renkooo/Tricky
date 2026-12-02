@@ -3,7 +3,7 @@ extends RefCounted
 ## Overlap test of a piece's cells against physics bodies (platform + settled pieces).
 ## Cells are tested slightly shrunk (SKIN) so resting contact does not count as overlap.
 
-const SKIN := 0.5
+const SKIN := 1.0
 const _MASK := 1  # platform and settled pieces live on the default layer
 
 static var _shape: RectangleShape2D

@@ -13,7 +13,7 @@ const _SETTLED := preload("res://core/piece/settled_piece.tscn")
 
 const STABLE_SPEED := 20.0  # px/s: slower pieces count for the height
 const DROP_MARGIN_CELLS := 3
-const SPAWN_CLEARANCE_CELLS := 6  # spawn this far above the tower top...
+const SPAWN_CLEARANCE_CELLS := 11  # spawn this far above the tower top (never above the map spawn row)
 const HEIGHT_INTERVAL := 0.2
 const HEIGHT_EPSILON := 0.01
 const DEFAULT_GRID := Vector2i(10, 40)
@@ -33,6 +33,8 @@ var _soft_drop: bool = false
 var _height: float = 0.0
 var _height_timer: float = 0.0
 var _drop_line_y: float = 0.0
+var _base_y: float = 0.0
+var _spawn_top_y: float = 0.0
 
 
 ## Build the platform and spawn the first piece. Call after add_child. `piece_seed` < 0 = random.
@@ -48,7 +50,8 @@ func setup(p_player_id: int, map: Dictionary, p_rules: RuleSet, piece_seed: int 
 	var lowest: int = 0
 	for cell: Dictionary in map.get("platform", []):
 		lowest = mini(lowest, int(cell["y"]))
-	_drop_line_y = (-lowest + DROP_MARGIN_CELLS) * Grid.CELL
+	_base_y = -lowest * Grid.CELL
+	_drop_line_y = _base_y + DROP_MARGIN_CELLS * Grid.CELL
 	_spawn_next()
 
 
@@ -70,6 +73,16 @@ func handle_command(cmd: int, _arg: int = 0) -> void:
 ## Highest settled-piece edge in cells above the platform's row 0 (0 = empty tower).
 func get_top_height_cells() -> float:
 	return _height
+
+
+## Local y (px, up = negative) of the top of the most recently spawned piece.
+func get_spawn_top_y() -> float:
+	return _spawn_top_y
+
+
+## Local y (px) of the bottom of the platform's lowest cell (camera range base).
+func get_base_y() -> float:
+	return _base_y
 
 
 ## Number of settled pieces (debug panel, tests).
@@ -111,8 +124,9 @@ func _spawn_next() -> void:
 	# Whichever is lower on screen: the map spawn row or a few cells above the tower top.
 	var spawn_y: float = -(spawn.y + 1) * Grid.CELL
 	var above_tower: float = -(_height + SPAWN_CLEARANCE_CELLS + size) * Grid.CELL
+	_spawn_top_y = maxf(spawn_y, above_tower)
 	_current = _CONTROLLED.instantiate()
-	_current.setup(_next_id, kind, rules, Vector2(x, maxf(spawn_y, above_tower)))
+	_current.setup(_next_id, kind, rules, Vector2(x, _spawn_top_y))
 	_next_id += 1
 	_current.landed.connect(_on_landed)
 	add_child(_current)
