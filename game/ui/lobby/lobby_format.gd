@@ -1,0 +1,47 @@
+class_name LobbyFormat
+extends RefCounted
+## Pure helpers of the online screens: IP hints, lobby slot rows, host-panel settings dict.
+
+
+## IPv4 addresses worth showing to friends: no loopback / link-local; 100.x (Tailscale) first.
+static func sorted_ips(addresses: PackedStringArray) -> Array[String]:
+	var tail: Array[String] = []
+	var rest: Array[String] = []
+	for a in addresses:
+		if not _is_ipv4(a) or a.begins_with("127.") or a.begins_with("169.254."):
+			continue
+		if a.begins_with("100."):
+			tail.append(a)
+		else:
+			rest.append(a)
+	return tail + rest
+
+
+static func _is_ipv4(a: String) -> bool:
+	var parts: PackedStringArray = a.split(".")
+	if parts.size() != 4:
+		return false
+	for p in parts:
+		if not p.is_valid_int() or int(p) < 0 or int(p) > 255:
+			return false
+	return true
+
+
+## One lobby row. `slot` = LobbyState slot dict, or {} for an empty slot.
+static func slot_row(index: int, slot: Dictionary, my_peer: int) -> String:
+	if slot.is_empty():
+		return "%d. (empty)" % (index + 1)
+	var s: String = "%d. %s" % [index + 1, slot.name]
+	if slot.peer_id == LobbyState.HOST_PEER_ID:
+		s += " (host)"
+	if slot.peer_id == my_peer:
+		s += " (you)"
+	if slot.get("is_bot", false):
+		s += " (bot)"
+	return s + ("   [READY]" if slot.ready else "   [not ready]")
+
+
+## The dictionary for Net.lobby.set_settings().
+static func settings(mode_id: String, map_id: String, difficulty_id: String, rounds: int) -> Dictionary:
+	return {"mode_id": mode_id, "map_id": map_id, "difficulty_id": difficulty_id,
+			"rounds": clampi(rounds, LobbyState.MIN_ROUNDS, LobbyState.MAX_ROUNDS)}
