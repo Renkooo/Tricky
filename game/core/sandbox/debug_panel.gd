@@ -6,6 +6,8 @@ signal material_selected(id: String)
 signal difficulty_selected(id: String)
 signal piece_requested(kind: int)
 signal restart_requested
+signal wind_toggled(on: bool)  ## force wind at strength 1
+signal tilt_toggled(on: bool)  ## force gravity tilt at strength 1
 
 var _info: Label
 var _box: VBoxContainer
@@ -26,6 +28,8 @@ func _ready() -> void:
 		diffs.append(k)
 	_add_options("Difficulty", diffs, difficulty_selected, diffs.find("medium"))
 	_add_pieces()
+	_add_toggle("Wind", wind_toggled)
+	_add_toggle("Gravity tilt", tilt_toggled)
 	var restart := Button.new()
 	restart.text = "Restart"
 	restart.pressed.connect(restart_requested.emit)
@@ -67,3 +71,10 @@ func _add_pieces() -> void:
 		b.pressed.connect(piece_requested.emit.bind(k))
 		row.add_child(b)
 	_box.add_child(row)
+
+
+func _add_toggle(title: String, sig: Signal) -> void:
+	var cb := CheckBox.new()
+	cb.text = title
+	cb.toggled.connect(sig.emit)
+	_box.add_child(cb)

@@ -80,10 +80,20 @@ func next_pieces(n: int) -> Array[int]
 func inject_next(kind: int) -> void     # dev panel / sabotage
 func settled_count() -> int
 var material_id: String                 # applies to pieces landing afterwards
-func apply_force_all(force: Vector2, duration: float) -> void   # wind, quake helpers
+func apply_force_all(force: Vector2, duration: float, per_mass := false) -> void   # continuous central force on all settled pieces (per_mass: force = acceleration)
+func wake_all() -> void                 # wake sleeping settled pieces
+func get_play_rect() -> Rect2           # local px rect covering the grid + margin (modifier areas)
+var wind: WindModifier                  # null unless RuleSet.wind + map modifiers.wind > 0 (clamped 0..1)
+var tilt: GravityTiltModifier           # null unless gravity_tilt > 0; per-tower Area2D gravity override
 func get_top_height_cells() -> float
 func get_spawn_top_y() -> float         # local px y of the latest spawned piece's top (camera range top)
 func get_base_y() -> float              # local px y of the platform's bottom (camera range bottom)
+
+# core/modifiers/ (children of a Tower, created in Tower.setup; seeded -> deterministic per piece_seed)
+# WindModifier:        gust_warning(direction, in_seconds) / gust_started(direction, duration) / gust_ended
+# GravityTiltModifier: tilt_warning(deg, in_seconds) / tilt_started(deg, duration) / tilt_ended  (+ = pulls right)
+# Both: start_now(dir, duration) to force an event (chaos/debug). Fall speed ramp: RuleSet.fall_speed_at(settled)
+#       = min(fall_speed + fall_speed_ramp * landed pieces, Tuning.modifiers_fall_speed_max) cells/s.
 
 # core/tower/tower_camera.gd  (Camera2D)
 static func fit(bottom_y: float, top_y: float, viewport: Vector2, min_width := 0.0) -> Dictionary  # {zoom, center_y}

@@ -12,6 +12,7 @@ const _CONTROLLED := preload("res://core/piece/controlled_piece.tscn")
 const _SETTLED := preload("res://core/piece/settled_piece.tscn")
 
 const HEIGHT_EPSILON := 0.01
+const PLAY_MARGIN_CELLS := 2  ## play rect margin left/right/above (tilt area)
 const DEFAULT_GRID := Vector2i(10, 40)
 
 var player_id: int = 0
@@ -19,12 +20,18 @@ var rules: RuleSet
 ## Material of pieces that land from now on (already settled pieces keep theirs).
 var material_id: String = "wood"
 
+## Modifiers (null when strength is 0 for these rules + map). Connect to their signals for warnings.
+var wind: WindModifier
+var tilt: GravityTiltModifier
+
 var _map: Dictionary
 var _grid: Vector2i = DEFAULT_GRID
 var _queue: PieceQueue
 var _current: ControlledPiece
 var _settled: Array[SettledPiece] = []
 var _next_id: int = 0
+var _landed_total: int = 0  ## pieces landed so far (drives fall_speed_ramp)
+var _forces: Array[Dictionary] = []  ## active continuous forces {force, left, per_mass}
 var _soft_drop: bool = false
 var _height: float = 0.0
 var _height_timer: float = 0.0
@@ -48,6 +55,7 @@ func setup(p_player_id: int, map: Dictionary, p_rules: RuleSet, piece_seed: int 
 		lowest = mini(lowest, int(cell["y"]))
 	_base_y = -lowest * Grid.CELL
 	_drop_line_y = _base_y + Tuning.tower_drop_line_cells * Grid.CELL
+	_setup_modifiers(piece_seed if piece_seed >= 0 else randi())
 	_spawn_next()
 
 
@@ -91,16 +99,30 @@ func next_pieces(n: int) -> Array[int]:
 	return _queue.peek(n)
 
 
-## One-shot push of all settled pieces (impulse = force * duration).
-## TODO(M2): real continuous force for `duration` seconds when wind/quake modifiers land.
-func apply_force_all(force: Vector2, duration: float) -> void:
+## Continuous central force on all settled pieces for `duration` s (woken). Pieces landing during
+## that time are pushed too. `per_mass` = `force` is an acceleration (px/s^2), scaled by each mass.
+func apply_force_all(force: Vector2, duration: float, per_mass: bool = false) -> void:
+	_forces.append({"force": force, "left": duration, "per_mass": per_mass})
+	wake_all()
+
+
+## Wake every settled piece (sleeping bodies ignore changed forces / gravity).
+func wake_all() -> void:
 	for p in _settled:
-		p.apply_central_impulse(force * duration)
+		p.sleeping = false
+
+
+## Local rect (px) a modifier area should cover: the grid plus a margin, down to the drop line.
+func get_play_rect() -> Rect2:
+	var margin: float = PLAY_MARGIN_CELLS * Grid.CELL
+	var top: float = -_grid.y * Grid.CELL - margin
+	return Rect2(-margin, top, _grid.x * Grid.CELL + 2.0 * margin, _drop_line_y - top)
 
 
 func _physics_process(delta: float) -> void:
 	if _queue == null:
 		return
+	_apply_forces(delta)
 	_check_drops()
 	_height_timer -= delta
 	if _height_timer <= 0.0:
@@ -122,7 +144,7 @@ func _spawn_next() -> void:
 	var above_tower: float = -(_height + Tuning.spawn_clearance_cells + size) * Grid.CELL
 	_spawn_top_y = maxf(spawn_y, above_tower)
 	_current = _CONTROLLED.instantiate()
-	_current.setup(_next_id, kind, rules, Vector2(x, _spawn_top_y))
+	_current.setup(_next_id, kind, rules, Vector2(x, _spawn_top_y), rules.fall_speed_at(_landed_total))
 	_next_id += 1
 	_current.landed.connect(_on_landed)
 	add_child(_current)
@@ -136,6 +158,7 @@ func _on_landed() -> void:
 	s.setup(p.id, p.kind, p.rot_index, rules, p.transform, Vector2(p.side_velocity, p.fall_speed_px()), material_id)
 	add_child(s)
 	_settled.append(s)
+	_landed_total += 1
 	p.queue_free()
 	_current = null
 	piece_settled.emit(s.id)
@@ -168,3 +191,27 @@ func _update_height() -> void:
 	if absf(top - _height) > HEIGHT_EPSILON:
 		_height = top
 		height_changed.emit(_height)
+
+
+func _apply_forces(delta: float) -> void:
+	for i in range(_forces.size() - 1, -1, -1):
+		var f: Dictionary = _forces[i]
+		for p in _settled:
+			p.apply_central_force(f["force"] * (p.mass if f["per_mass"] else 1.0))
+		f["left"] = float(f["left"]) - delta
+		if float(f["left"]) <= 0.0:
+			_forces.remove_at(i)
+
+
+func _setup_modifiers(base_seed: int) -> void:
+	var mods: Dictionary = _map.get("modifiers", {})
+	var w: float = rules.wind + float(mods.get("wind", 0.0))
+	if w > 0.0:
+		wind = WindModifier.new()
+		add_child(wind)
+		wind.setup(self, w, hash("wind%d" % base_seed))
+	var t: float = rules.gravity_tilt + float(mods.get("gravity_tilt", 0.0))
+	if t > 0.0:
+		tilt = GravityTiltModifier.new()
+		add_child(tilt)
+		tilt.setup(self, t, hash("tilt%d" % base_seed))

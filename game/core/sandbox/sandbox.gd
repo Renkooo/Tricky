@@ -9,6 +9,9 @@ var _label: Label
 var _preset_id: String = PRESET_ID
 var _material_id: String = "wood"
 var _cam: TowerCamera
+var _wind_on: bool = false
+var _tilt_on: bool = false
+var _notice: String = ""  # placeholder wind / tilt warning text
 
 
 func _ready() -> void:
@@ -32,6 +35,12 @@ func _ready() -> void:
 		_tower.inject_next(k)
 		_refresh())
 	panel.restart_requested.connect(_restart)
+	panel.wind_toggled.connect(func(on: bool) -> void:
+		_wind_on = on
+		_restart())
+	panel.tilt_toggled.connect(func(on: bool) -> void:
+		_tilt_on = on
+		_restart())
 	add_child(panel)
 	_restart()
 
@@ -43,7 +52,12 @@ func _restart() -> void:
 	_tower = (load("res://core/tower/tower.tscn") as PackedScene).instantiate()
 	add_child(_tower)
 	_tower.material_id = _material_id
-	_tower.setup(0, map, RuleSet.from_dict(Registry.presets[_preset_id]))
+	var rules := RuleSet.from_dict(Registry.presets[_preset_id])
+	rules.wind = 1.0 if _wind_on else rules.wind
+	rules.gravity_tilt = 1.0 if _tilt_on else rules.gravity_tilt
+	_tower.setup(0, map, rules)
+	_notice = ""
+	_connect_modifiers()
 	_tower.height_changed.connect(func(_h: float) -> void: _refresh())
 	_tower.piece_settled.connect(func(_id: int) -> void: _refresh())
 	_tower.piece_dropped.connect(func(id: int) -> void: print("piece dropped: ", id))
@@ -51,12 +65,32 @@ func _restart() -> void:
 	_refresh()
 
 
+func _connect_modifiers() -> void:
+	if _tower.wind != null:
+		_tower.wind.gust_warning.connect(func(d: int, t: float) -> void:
+			_set_notice("WIND %s in %.1f s" % ["-->" if d > 0 else "<--", t]))
+		_tower.wind.gust_started.connect(func(d: int, _t: float) -> void:
+			_set_notice("WIND %s" % ["-->" if d > 0 else "<--"]))
+		_tower.wind.gust_ended.connect(_set_notice.bind(""))
+	if _tower.tilt != null:
+		_tower.tilt.tilt_warning.connect(func(deg: float, t: float) -> void:
+			_set_notice("TILT %.0f deg in %.1f s" % [deg, t]))
+		_tower.tilt.tilt_started.connect(func(deg: float, _t: float) -> void:
+			_set_notice("TILT %.0f deg" % deg))
+		_tower.tilt.tilt_ended.connect(_set_notice.bind(""))
+
+
+func _set_notice(text: String) -> void:
+	_notice = text
+	_refresh()
+
+
 func _refresh() -> void:
 	var names: PackedStringArray = []
 	for k in _tower.next_pieces(maxi(1, _tower.rules.preview_count)):
 		names.append(PieceDefs.Kind.keys()[k])
-	_label.text = "Height: %.1f   Next: %s   (F1 = debug)" % [
-			_tower.get_top_height_cells(), " ".join(names)]
+	_label.text = "Height: %.1f   Next: %s   (F1 = debug)   %s" % [
+			_tower.get_top_height_cells(), " ".join(names), _notice]
 
 
 func _platform_width_px(map: Dictionary) -> float:
