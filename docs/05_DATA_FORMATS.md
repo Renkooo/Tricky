@@ -52,6 +52,14 @@ Coordinates: grid cells, **x from left (0..w-1), y from bottom (0 = lowest row)*
 }
 ```
 
+## 2b. Materials (`game/core/materials/materials.json`)
+One file, loaded by `MaterialDB` (no `.tres`). Keys under `"materials"`: wood, stone, ice, rubber, moss.
+```json
+{ "format_version": 1, "id": "materials",
+  "materials": { "ice": { "friction": 0.08, "bounce": 0.05, "mass_per_cell": 0.9, "color": "b3e5fc" } } }
+```
+`mass_per_cell` multiplies `MaterialDB.BASE_CELL_MASS` (1.0) per cell; `color` multiplies the placeholder piece colour. Rule: values are absolute, except a material with `"uses_rules": true` (wood) takes friction/bounce from the RuleSet so difficulty presets still matter. Unknown id -> `push_error` + wood.
+
 ## 3. Mode definition (`game/modes/<id>/mode.json`)
 ```json
 { "format_version": 1, "id": "race", "name_key": "MODE_RACE",

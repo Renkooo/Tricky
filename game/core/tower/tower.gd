@@ -20,6 +20,8 @@ const DEFAULT_GRID := Vector2i(10, 40)
 
 var player_id: int = 0
 var rules: RuleSet
+## Material of pieces that land from now on (already settled pieces keep theirs).
+var material_id: String = "wood"
 
 var _map: Dictionary
 var _grid: Vector2i = DEFAULT_GRID
@@ -50,6 +52,11 @@ func setup(p_player_id: int, map: Dictionary, p_rules: RuleSet, piece_seed: int 
 	_spawn_next()
 
 
+## Put a specific kind at the front of the queue (debug / spells).
+func inject_next(kind: int) -> void:
+	_queue.inject_front(kind)
+
+
 ## Forward a command (from PlayerInput, a bot or the network) to the falling piece.
 func handle_command(cmd: int, _arg: int = 0) -> void:
 	if cmd == PlayerInput.Cmd.SOFT_DROP_ON:
@@ -63,6 +70,11 @@ func handle_command(cmd: int, _arg: int = 0) -> void:
 ## Highest settled-piece edge in cells above the platform's row 0 (0 = empty tower).
 func get_top_height_cells() -> float:
 	return _height
+
+
+## Number of settled pieces (debug panel, tests).
+func settled_count() -> int:
+	return _settled.size()
 
 
 ## The next `n` piece kinds (PieceDefs.Kind) for a preview.
@@ -111,7 +123,7 @@ func _spawn_next() -> void:
 func _on_landed() -> void:
 	var p: ControlledPiece = _current
 	var s: SettledPiece = _SETTLED.instantiate()
-	s.setup(p.id, p.kind, p.rot_index, rules, p.transform, Vector2(0.0, p.fall_speed_px()))
+	s.setup(p.id, p.kind, p.rot_index, rules, p.transform, Vector2(0.0, p.fall_speed_px()), material_id)
 	add_child(s)
 	_settled.append(s)
 	p.queue_free()

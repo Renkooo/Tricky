@@ -5,21 +5,26 @@ extends RigidBody2D
 
 var id: int = 0
 var kind: int = 0
+var material_id: String = "wood"
 
+var _tint: Color = Color.WHITE
 var _cell_centers: PackedVector2Array = PackedVector2Array()  # local px
 
 
 ## Configure before adding to the tree. `xform` is the controlled piece's transform
 ## (same parent space); `velocity` the speed it had when it landed.
 func setup(p_id: int, p_kind: int, rot_index: int, rules: RuleSet, xform: Transform2D,
-		velocity: Vector2) -> void:
+		velocity: Vector2, p_material_id: String = "wood") -> void:
 	id = p_id
 	kind = p_kind
 	transform = xform
 	linear_velocity = velocity
 	angular_damp = rules.angular_damp
 	can_sleep = true
-	physics_material_override = build_material(rules)
+	material_id = p_material_id
+	physics_material_override = build_material(rules, material_id)
+	mass = MaterialDB.mass(material_id, PieceDefs.cells(kind, rot_index).size())
+	_tint = MaterialDB.tint(material_id)
 	for c in PieceDefs.cells(kind, rot_index):
 		var center: Vector2 = (Vector2(c) + Vector2(0.5, 0.5)) * Grid.CELL
 		_cell_centers.append(center)
@@ -31,12 +36,9 @@ func setup(p_id: int, p_kind: int, rot_index: int, rules: RuleSet, xform: Transf
 		add_child(cs)
 
 
-## The single place where piece physics materials are built (materials come in task 3).
-static func build_material(rules: RuleSet) -> PhysicsMaterial:
-	var m := PhysicsMaterial.new()
-	m.friction = rules.friction
-	m.bounce = rules.bounce
-	return m
+## The single place where piece physics materials are built.
+static func build_material(rules: RuleSet, p_material_id: String = "wood") -> PhysicsMaterial:
+	return MaterialDB.physics_material(p_material_id, rules)
 
 
 ## Center of mass in parent space (all cells weigh the same).
@@ -58,7 +60,7 @@ func top_y() -> float:
 
 
 func _draw() -> void:
-	var col: Color = PieceDefs.color(kind)
+	var col: Color = PieceDefs.color(kind) * _tint
 	for c in _cell_centers:
 		var r := Rect2(c - Vector2.ONE * Grid.CELL * 0.5, Vector2.ONE * Grid.CELL)
 		draw_rect(r, col)
