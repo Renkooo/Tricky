@@ -1,11 +1,11 @@
 extends Node2D
 ## Dev sandbox: one tower on race_meadow_narrow. F1 = debug panel (material, difficulty...).
 
-const MAP_ID := "race_meadow_narrow"
 const PRESET_ID := "medium"
 
 var _tower: Tower
 var _label: Label
+var _map_id: String = "race_meadow_narrow"
 var _preset_id: String = PRESET_ID
 var _material_id: String = "wood"
 var _cam: TowerCamera
@@ -35,6 +35,10 @@ func _ready() -> void:
 		_tower.inject_next(k)
 		_refresh())
 	panel.restart_requested.connect(_restart)
+	panel.map_selected.connect(func(id: String) -> void:
+		_map_id = id
+		_restart())
+	panel.action_requested.connect(_on_action)
 	panel.wind_toggled.connect(func(on: bool) -> void:
 		_wind_on = on
 		_restart())
@@ -48,7 +52,7 @@ func _ready() -> void:
 func _restart() -> void:
 	if _tower != null:
 		_tower.queue_free()
-	var map: Dictionary = Registry.maps[MAP_ID]
+	var map: Dictionary = Registry.maps[_map_id]
 	_tower = (load("res://core/tower/tower.tscn") as PackedScene).instantiate()
 	add_child(_tower)
 	_tower.material_id = _material_id
@@ -63,6 +67,19 @@ func _restart() -> void:
 	_tower.piece_dropped.connect(func(id: int) -> void: print("piece dropped: ", id))
 	_cam.track(_tower, float(map["grid"]["w"]) * Grid.CELL * 0.5, _platform_width_px(map))
 	_refresh()
+
+
+func _on_action(action: String) -> void:
+	match action:
+		"crumble": _tower.crumble_next()
+		"low_gravity": _tower.set_gravity_scale(0.3)
+		"ice": _tower.set_material_all("ice")
+		"grow": _tower.set_piece_scale(1.1)
+		"meteor": _tower.spawn_meteor(randf_range(1.0, 8.0))
+		"revert":
+			_tower.set_gravity_scale(1.0)
+			_tower.restore_materials()
+			_tower.set_piece_scale(1.0)
 
 
 func _connect_modifiers() -> void:

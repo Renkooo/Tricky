@@ -174,6 +174,11 @@ func _draw() -> void:
 	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index, variant)
 	if _ghost_y != INF:
 		GhostBeam.draw(self, cells, _ghost_y - position.y, col)
+	if kind == PieceDefs.Kind.WHEEL:
+		var rad: float = PieceDefs.box_size(kind) * Grid.CELL * 0.5
+		draw_circle(Vector2.ONE * rad, rad, col)
+		draw_arc(Vector2.ONE * rad, rad, 0.0, TAU, 32, col.darkened(0.4), OUTLINE_WIDTH)
+		return
 	var cell_size := Vector2.ONE * Grid.CELL
 	for c in cells:
 		var r := Rect2(Vector2(c) * Grid.CELL, cell_size)
