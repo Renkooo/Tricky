@@ -40,9 +40,11 @@ func test_laser_shared_lower_clamp_and_shift() -> void:
 	w.lower()
 	assert_eq(w.row(), 5.0)  # clamped at the floor
 	assert_eq(w.row(2), 3.0)  # tower shifted up 2 sees it lower
-	assert_true(w.touches(5.0))
+	assert_false(w.touches(5.0))  # resting exactly on the line is allowed
+	assert_false(w.touches(5.1))  # within tilt tolerance
+	assert_true(w.touches(5.5))
 	assert_false(w.touches(4.0))
-	assert_true(w.touches(4.0, 1))
+	assert_true(w.touches(4.5, 1))
 
 
 func test_piece_counter() -> void:

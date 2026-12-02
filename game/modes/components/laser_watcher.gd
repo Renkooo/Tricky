@@ -4,15 +4,18 @@ extends RefCounted
 ## A tower moved up by `shift` cells (Tower.shift_up) sees the laser `shift` cells lower in its
 ## own coordinates, so every check takes the tower's shift.
 
-const TOUCH_EPSILON := 0.05  ## cells; resting exactly on the line counts as touching
+const DEFAULT_TOLERANCE := 0.15  ## cells a piece may poke above the line (tilt) without counting
 
 var floor_row: float = 0.0
 var _laser: float = INF
+var _tolerance: float = DEFAULT_TOLERANCE
 
 
-## Laser starts at `start` (cells); lower() never goes below `lowest`.
-func setup(start: float, lowest: float) -> void:
+## Laser starts at `start` (cells); lower() never goes below `lowest`. Touching is allowed:
+## only a piece sticking more than `tolerance` cells above the line counts.
+func setup(start: float, lowest: float, tolerance: float = DEFAULT_TOLERANCE) -> void:
 	floor_row = lowest
+	_tolerance = tolerance
 	_laser = maxf(start, lowest)
 
 
@@ -26,12 +29,12 @@ func lower() -> void:
 	_laser = maxf(_laser - 1.0, floor_row)
 
 
-## True when a piece top touches or crosses the laser.
+## True when a piece top sticks above the laser (merely touching it is fine).
 func touches(top: float, shift: int = 0) -> bool:
-	return top >= row(shift) - TOUCH_EPSILON
+	return top > row(shift) + _tolerance
 
 
-## Ids of the pieces touching the laser.
+## Ids of the pieces sticking above the laser.
 func touching_ids(pieces: Array[SettledPiece], shift: int = 0) -> Array[int]:
 	var out: Array[int] = []
 	for p in pieces:
@@ -40,6 +43,6 @@ func touching_ids(pieces: Array[SettledPiece], shift: int = 0) -> Array[int]:
 	return out
 
 
-## Number of pieces fully below the laser.
+## Number of pieces not sticking above the laser.
 func count_below(pieces: Array[SettledPiece], shift: int = 0) -> int:
 	return pieces.size() - touching_ids(pieces, shift).size()

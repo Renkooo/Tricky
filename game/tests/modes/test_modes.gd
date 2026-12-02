@@ -148,7 +148,7 @@ func test_puzzle_drop_shifts_own_tower_and_removes_touching_pieces() -> void:
 	var t: FakeTower = r[1][0]
 	var other: FakeTower = r[1][1]
 	t.put(2.0)
-	t.put(4.0)  # touches once the tower is 1 cell closer
+	t.put(4.5)  # sticks above once the tower is 1 cell closer
 	other.put(4.0)
 	m.on_piece_dropped(0, 99)
 	assert_eq(t.shift_cells, 1)
@@ -165,7 +165,7 @@ func test_puzzle_hard_drop_lowers_laser_for_everyone() -> void:
 	var r: Array = _puzzle([0, 1] as Array[int], "hard")
 	var m: GameMode = r[0]
 	r[1][0].put(2.0)
-	r[1][1].put(4.0)
+	r[1][1].put(4.5)
 	m.on_piece_dropped(0, 99)
 	assert_eq(r[1][0].shift_cells, 0)
 	assert_eq(m.get_hud_state(1)["laser_row"], 4.0)
@@ -187,7 +187,7 @@ func test_puzzle_placed_piece_touching_laser_is_removed_and_ends_round() -> void
 	var t: FakeTower = r[1][0]
 	t.put(1.0)
 	t.put(3.0)
-	var id: int = t.put(5.0)
+	var id: int = t.put(5.5)
 	watch_signals(m)
 	m.on_piece_settled(0, id)
 	assert_eq(t.pieces.size(), 2)

@@ -26,7 +26,8 @@ func setup(match_ctx: MatchContext) -> void:
 		push_error("PuzzleMode: map '%s' has no laser line" % ctx.map.get("id", "?"))
 	for c: Dictionary in ctx.map.get("platform", []):
 		_platform_top = maxf(_platform_top, float(c["y"]))
-	_laser.setup(ctx.line("laser"), _platform_top + 1.0)
+	_laser.setup(ctx.line("laser"), _platform_top + 1.0,
+			ctx.get_float("laser_tolerance_cells"))
 	for id in ctx.player_ids:
 		_done[id] = false
 		_score[id] = 0
