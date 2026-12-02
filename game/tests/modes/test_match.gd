@@ -26,7 +26,7 @@ func test_configure_validates() -> void:
 	assert_false(Match.configure({"mode_id": "puzzle", "map_id": "race_meadow_narrow", "difficulty_id": "medium"}))
 	assert_push_error("does not exist or does not support")
 	assert_true(Match.configure({"mode_id": "puzzle", "difficulty_id": "easy"}))
-	assert_eq(Match.map_id, "puzzle_lake_bowl")  # "random" picks from maps_for_mode
+	assert_true(Match.map_id in Registry.maps_for_mode("puzzle"))  # "random" picks from maps_for_mode
 
 
 func test_phase_flow_and_scores() -> void:

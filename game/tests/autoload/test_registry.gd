@@ -4,7 +4,7 @@ extends GutTest
 func test_loads_bundled_maps_and_presets() -> void:
 	var maps: Dictionary[String, Dictionary] = Registry.load_json_dir_set(["res://maps"])
 	var presets: Dictionary[String, Dictionary] = Registry.load_json_dir_set(["res://presets"])
-	assert_eq(maps.size(), 8)
+	assert_eq(maps.size(), 12)
 	assert_true(maps.has("race_meadow_narrow"))
 	assert_eq(presets.keys().size(), 3)
 	assert_eq(presets["medium"]["fall_speed"], 2.5)
