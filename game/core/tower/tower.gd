@@ -20,6 +20,7 @@ var player_id: int = 0
 var rules: RuleSet
 ## Material of pieces that land from now on (already settled pieces keep theirs).
 var material_id: String = "wood"
+var spell_state := TowerSpellState.new()
 ## False = no new piece spawns after the current one resolves (a mode ended this player's round).
 var spawning_enabled: bool = true
 var shift_cells: int = 0  ## cells the whole tower was moved up by shift_up()
@@ -32,6 +33,7 @@ var wind_visual: WindVisual
 var _map: Dictionary
 var _grid: Vector2i = DEFAULT_GRID
 var _queue: PieceQueue
+var _current_material: String = "wood"
 var _current: ControlledPiece
 var _settled: Array[SettledPiece] = []
 var _next_id: int = 0
@@ -71,6 +73,15 @@ func inject_next(kind: int) -> void:
 
 ## Forward a command (from PlayerInput, a bot or the network) to the falling piece.
 func handle_command(cmd: int, _arg: int = 0) -> void:
+	_handle_command(spell_state.map_command(cmd))
+
+
+## Physics modifiers use commands without passing through Mirror's player-control mapping.
+func handle_external_command(cmd: int) -> void:
+	_handle_command(cmd)
+
+
+func _handle_command(cmd: int) -> void:
 	if cmd == PlayerInput.Cmd.SOFT_DROP_ON:
 		_soft_drop = true
 	elif cmd == PlayerInput.Cmd.SOFT_DROP_OFF:
@@ -94,6 +105,16 @@ func get_base_y() -> float:
 	return _base_y
 
 
+## Width of the map grid in local pixels.
+func grid_width_px() -> float:
+	return _grid.x * Grid.CELL
+
+
+## The tower's platform body, for temporary shaking effects.
+func platform_body() -> StaticBody2D:
+	return get_node("Platform") as StaticBody2D
+
+
 ## Number of settled pieces (debug panel, tests).
 func settled_count() -> int:
 	return _settled.size()
@@ -102,6 +123,23 @@ func settled_count() -> int:
 ## Live settled pieces (not the falling one, none queued for deletion).
 func get_settled_pieces() -> Array[SettledPiece]:
 	return _settled.duplicate()
+
+
+## The falling piece, or null between pieces.
+func current_piece() -> ControlledPiece:
+	return _current
+
+
+## Most recently landed piece still in the tower.
+func last_settled_piece() -> SettledPiece:
+	return _settled[-1] if not _settled.is_empty() else null
+
+
+## Set fall speed of the current piece and future pieces while an effect lasts.
+func set_fall_multiplier(value: float) -> void:
+	spell_state.fall_multiplier = value
+	if _current != null:
+		_current.fall_multiplier = value
 
 
 ## Moves the whole tower (platform, pieces, spawn) up `cells`; bodies keep velocity, all woken.
@@ -152,6 +190,9 @@ func _physics_process(delta: float) -> void:
 	if _queue == null:
 		return
 	_apply_forces(delta)
+	if spell_state.wind_accel != 0.0:
+		for p in _settled:
+			p.apply_central_force(Vector2(spell_state.wind_accel * p.mass, 0.0))
 	_check_drops()
 	_height_timer -= delta
 	if _height_timer <= 0.0:
@@ -163,7 +204,8 @@ func _spawn_next() -> void:
 	if not spawning_enabled:
 		return
 	var kind: int = _queue.pop()
-	var size: int = PieceDefs.box_size(kind)
+	var variant: int = spell_state.next_variant()
+	var size: int = PieceDefs.box_size(kind, variant)
 	var spawn: Vector2i = Vector2i(_grid.x / 2, _grid.y - 2)
 	var spawns: Array = _map.get("spawns", [])
 	if not spawns.is_empty():
@@ -175,7 +217,9 @@ func _spawn_next() -> void:
 	var above_tower: float = -(_height + Tuning.spawn_clearance_cells + size) * Grid.CELL
 	_spawn_top_y = maxf(spawn_y, above_tower)
 	_current = _CONTROLLED.instantiate()
-	_current.setup(_next_id, kind, rules, Vector2(x, _spawn_top_y), rules.fall_speed_at(_landed_total))
+	_current_material = spell_state.next_material(material_id)
+	_current.setup(_next_id, kind, rules, Vector2(x, _spawn_top_y), rules.fall_speed_at(_landed_total), variant)
+	_current.fall_multiplier = spell_state.fall_multiplier
 	_next_id += 1
 	_current.landed.connect(_on_landed)
 	add_child(_current)
@@ -186,7 +230,7 @@ func _spawn_next() -> void:
 func _on_landed() -> void:
 	var p: ControlledPiece = _current
 	var s: SettledPiece = _SETTLED.instantiate()
-	s.setup(p.id, p.kind, p.rot_index, rules, p.transform, Vector2(p.side_velocity, p.fall_speed_px()), material_id)
+	s.setup(p.id, p.kind, p.rot_index, rules, p.transform, Vector2(p.side_velocity, p.fall_speed_px()), _current_material, p.variant)
 	add_child(s)
 	_settled.append(s)
 	_landed_total += 1

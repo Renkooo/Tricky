@@ -8,17 +8,21 @@ const DEFAULT_NAME := "Player"
 const MIN_ROUNDS := 1
 const MAX_ROUNDS := 15
 const HOST_PEER_ID := 1
-const SETTING_KEYS: Array[String] = ["mode_id", "map_id", "difficulty_id", "rounds"]
+const SETTING_KEYS: Array[String] = ["mode_id", "map_id", "difficulty_id", "rounds",
+		"spells_enabled", "disabled_spells"]
 
 var slots: Array[Dictionary] = []
 ## Same fields as Match.configure's cfg (mode_id, map_id, difficulty_id, rounds).
-var settings: Dictionary = {"mode_id": "", "map_id": "random", "difficulty_id": "medium", "rounds": 3}
+var settings: Dictionary = {"mode_id": "", "map_id": "random", "difficulty_id": "medium",
+		"rounds": 3, "spells_enabled": true, "disabled_spells": []}
 
 
 func _init() -> void:
 	var ids: Array = Registry.modes.keys()
 	ids.sort()  # directory order is not stable across platforms
 	settings["mode_id"] = ids[0] if not ids.is_empty() else ""
+	if not ids.is_empty():
+		settings["spells_enabled"] = bool(Registry.modes[ids[0]].get("spells_default", false))
 
 
 static func clean_name(raw: String) -> String:
@@ -77,6 +81,12 @@ func apply_settings(d: Dictionary) -> void:
 		if d.has(k):
 			settings[k] = d[k]
 	settings["rounds"] = clampi(int(settings.rounds), MIN_ROUNDS, MAX_ROUNDS)
+	settings["spells_enabled"] = bool(settings.spells_enabled)
+	var banned: Array[String] = []
+	for id: Variant in settings.disabled_spells:
+		if id is String and Registry.spells.has(id):
+			banned.append(id)
+	settings["disabled_spells"] = banned
 
 
 ## At least one player and every human ready (the host counts as a human).

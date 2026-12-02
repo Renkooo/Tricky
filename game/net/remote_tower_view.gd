@@ -100,7 +100,7 @@ func _sync_pieces(pieces: Dictionary) -> void:
 		var sp: RemotePiece = _sprites.get(id)
 		if sp == null:
 			sp = RemotePiece.new()
-			sp.setup(p.kind, p.rot_index, _tint(p.material))
+			sp.setup(p.kind, p.rot_index, _tint(p.material), p.get("variant", 0))
 			add_child(sp)
 			_sprites[id] = sp
 		sp.position = Vector2(p.x, p.y)
@@ -117,9 +117,9 @@ func _sync_falling(f: Dictionary) -> void:
 	if _falling == null:
 		_falling = RemotePiece.new()
 		add_child(_falling)
-	if _falling_id != f.id or _falling.rot_index != f.rot_index:
+	if _falling_id != f.id or _falling.rot_index != f.rot_index or _falling.variant != f.get("variant", 0):
 		_falling_id = f.id
-		_falling.setup(f.kind, f.rot_index)
+		_falling.setup(f.kind, f.rot_index, Color.WHITE, f.get("variant", 0))
 	_falling.position = Vector2(f.x, f.y)
 
 

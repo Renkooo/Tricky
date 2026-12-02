@@ -34,7 +34,7 @@ func _on_tick(delta: float, _elapsed_s: float, _duration: float) -> void:
 	_drift += dir * strength * Tuning.modifiers_wind_drift_cells * Grid.CELL * delta
 	while absf(_drift) >= Grid.HALF_CELL:
 		var cmd: int = PlayerInput.Cmd.MOVE_R_HALF if _drift > 0.0 else PlayerInput.Cmd.MOVE_L_HALF
-		_tower.handle_command(cmd)
+		_tower.handle_external_command(cmd)
 		_drift -= signf(_drift) * Grid.HALF_CELL
 
 

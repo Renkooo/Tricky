@@ -50,6 +50,12 @@ func test_settings_merge_and_clamp() -> void:
 	assert_eq(s.settings.difficulty_id, "medium")
 
 
+func test_spell_settings_reject_unknown_ids() -> void:
+	s.apply_settings({"spells_enabled": false, "disabled_spells": ["wind", "nonexistent"]})
+	assert_false(s.settings.spells_enabled)
+	assert_eq(s.settings.disabled_spells, ["wind"])
+
+
 func test_serialize_round_trip() -> void:
 	s.add_player(1, "a")
 	s.add_player(7, "b")

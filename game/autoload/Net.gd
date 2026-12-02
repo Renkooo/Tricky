@@ -162,6 +162,8 @@ func _process(_delta: float) -> void:
 
 
 func _send_now(node: Node, method: StringName, to_peer: int, args: Array) -> void:
+	if to_peer != 0 and to_peer not in peers():
+		return  # a delayed snapshot may outlive its recipient
 	var n: int = var_to_bytes(args).size() * (peers().size() if to_peer == 0 else 1)
 	traffic.note_tx(n)
 	node.callv("rpc_id", [to_peer, method] + args)

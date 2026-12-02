@@ -42,6 +42,8 @@ static func slot_row(index: int, slot: Dictionary, my_peer: int) -> String:
 
 
 ## The dictionary for Net.lobby.set_settings().
-static func settings(mode_id: String, map_id: String, difficulty_id: String, rounds: int) -> Dictionary:
+static func settings(mode_id: String, map_id: String, difficulty_id: String, rounds: int,
+		spells_enabled: bool = true, disabled_spells: Array[String] = []) -> Dictionary:
 	return {"mode_id": mode_id, "map_id": map_id, "difficulty_id": difficulty_id,
-			"rounds": clampi(rounds, LobbyState.MIN_ROUNDS, LobbyState.MAX_ROUNDS)}
+			"rounds": clampi(rounds, LobbyState.MIN_ROUNDS, LobbyState.MAX_ROUNDS),
+			"spells_enabled": spells_enabled, "disabled_spells": disabled_spells}

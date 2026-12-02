@@ -16,6 +16,12 @@ signal shift_up_received(player_id: int, cells: int)  ## client: apply to your t
 signal remove_piece_received(player_id: int, piece_id: int)  ## client: your tower removes it / views drop it
 signal stop_spawning_received(player_id: int)  ## client
 signal player_left(player_id: int)  ## host: a client disconnected mid-match
+signal orb_spawned(player_id: int, orb_id: int, kind: String, x: float, y: float)
+signal orb_removed(player_id: int, orb_id: int)
+signal orb_claimed(player_id: int, orb_id: int)  ## host only
+signal inventory_received(player_id: int, light: String, dark: String)
+signal cast_requested(player_id: int, kind: String, target: int)  ## host only
+signal spell_applied(spell_id: String, target: int, params: Dictionary, strength: float)
 
 var _pending: Array[Callable] = []  ## host messages that arrived before Match.configure ran
 
@@ -48,6 +54,22 @@ func report_height(pid: int, height: float) -> void:
 		height_reported.emit(pid, height)
 
 
+## Owner reports touching an orb; the host checks its id before granting a spell.
+func report_orb_claim(pid: int, orb_id: int) -> void:
+	if Match.is_client():
+		_srv_orb_claim.rpc_id(Net.HOST_ID, pid, orb_id)
+	else:
+		orb_claimed.emit(pid, orb_id)
+
+
+## Cast request; the host validates inventory and target.
+func request_spell_cast(pid: int, kind: String, target: int) -> void:
+	if Match.is_client():
+		_srv_spell_cast.rpc_id(Net.HOST_ID, pid, kind, target)
+	else:
+		cast_requested.emit(pid, kind, target)
+
+
 # ---- host -> clients (no-ops offline / on clients) ----------------------------------------------
 
 func send_round_start(round_index: int) -> void:
@@ -78,6 +100,26 @@ func send_remove_piece(pid: int, piece_id: int) -> void:
 
 func send_stop_spawning(pid: int) -> void:
 	_broadcast(&"_cl_stop_spawning", [pid])
+
+
+## Host announces a new orb to clients.
+func send_orb_spawn(pid: int, id: int, kind: String, x: float, y: float) -> void:
+	_broadcast(&"_cl_orb_spawn", [pid, id, kind, x, y])
+
+
+## Host removes a claimed or expired orb on clients.
+func send_orb_remove(pid: int, id: int) -> void:
+	_broadcast(&"_cl_orb_remove", [pid, id])
+
+
+## Host synchronizes one inventory after pickup or casting.
+func send_inventory(pid: int, light: String, dark: String) -> void:
+	_broadcast(&"_cl_inventory", [pid, light, dark])
+
+
+## Host sends an effect; the tower owner applies physics locally.
+func send_spell_effect(id: String, target: int, params: Dictionary, strength: float) -> void:
+	_broadcast(&"_cl_spell_effect", [id, target, params, strength])
 
 
 func send_hud(states: Dictionary) -> void:
@@ -141,6 +183,18 @@ func _srv_height(pid: int, height: float) -> void:
 		height_reported.emit(pid, height)
 
 
+@rpc("any_peer", "reliable")
+func _srv_orb_claim(pid: int, orb_id: int) -> void:
+	if _sender_is(pid):
+		orb_claimed.emit(pid, orb_id)
+
+
+@rpc("any_peer", "reliable")
+func _srv_spell_cast(pid: int, kind: String, target: int) -> void:
+	if _sender_is(pid):
+		cast_requested.emit(pid, kind, target)
+
+
 @rpc("authority", "reliable")
 func _cl_round_start(round_index: int) -> void:
 	_when_ready(Match.net_round_start.bind(round_index))
@@ -178,6 +232,26 @@ func _cl_remove_piece(pid: int, piece_id: int) -> void:
 @rpc("authority", "reliable")
 func _cl_stop_spawning(pid: int) -> void:
 	stop_spawning_received.emit(pid)
+
+
+@rpc("authority", "reliable")
+func _cl_orb_spawn(pid: int, id: int, kind: String, x: float, y: float) -> void:
+	orb_spawned.emit(pid, id, kind, x, y)
+
+
+@rpc("authority", "reliable")
+func _cl_orb_remove(pid: int, id: int) -> void:
+	orb_removed.emit(pid, id)
+
+
+@rpc("authority", "reliable")
+func _cl_inventory(pid: int, light: String, dark: String) -> void:
+	inventory_received.emit(pid, light, dark)
+
+
+@rpc("authority", "reliable")
+func _cl_spell_effect(id: String, target: int, params: Dictionary, strength: float) -> void:
+	spell_applied.emit(id, target, params, strength)
 
 
 @rpc("authority", "unreliable_ordered")

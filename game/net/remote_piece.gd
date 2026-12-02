@@ -8,22 +8,26 @@ const OUTLINE_DARKEN := 0.4
 
 var kind: int = 0
 var rot_index: int = 0
+var variant: int = PieceDefs.Variant.NORMAL
 var _tint: Color = Color.WHITE
 
 
-func setup(p_kind: int, p_rot_index: int, tint: Color = Color.WHITE) -> void:
+func setup(p_kind: int, p_rot_index: int, tint: Color = Color.WHITE,
+		p_variant: int = PieceDefs.Variant.NORMAL) -> void:
 	kind = p_kind
 	rot_index = p_rot_index
+	variant = p_variant
 	_tint = tint
 	queue_redraw()
 
 
 ## Top of a settled piece in cells above the platform row 0 (same maths as SettledPiece.top_cells()).
-static func top_cells(p_kind: int, p_rot_index: int, x: float, y: float, rot: float) -> float:
+static func top_cells(p_kind: int, p_rot_index: int, x: float, y: float, rot: float,
+		p_variant: int = PieceDefs.Variant.NORMAL) -> float:
 	var xf := Transform2D(rot, Vector2(x, y))
 	var half: float = Grid.CELL * 0.5
 	var top: float = INF
-	for c in PieceDefs.cells(p_kind, p_rot_index):
+	for c in PieceDefs.cells(p_kind, p_rot_index, p_variant):
 		var center: Vector2 = (Vector2(c) + Vector2(0.5, 0.5)) * Grid.CELL
 		for corner: Vector2 in [Vector2(-half, -half), Vector2(half, -half), Vector2(-half, half), Vector2(half, half)]:
 			top = minf(top, (xf * (center + corner)).y)
@@ -32,7 +36,7 @@ static func top_cells(p_kind: int, p_rot_index: int, x: float, y: float, rot: fl
 
 func _draw() -> void:
 	var col: Color = PieceDefs.color(kind) * _tint
-	for c in PieceDefs.cells(kind, rot_index):
+	for c in PieceDefs.cells(kind, rot_index, variant):
 		var r := Rect2(Vector2(c) * Grid.CELL, Vector2.ONE * Grid.CELL)
 		draw_rect(r, col)
 		draw_rect(r, col.darkened(OUTLINE_DARKEN), false, OUTLINE_WIDTH)

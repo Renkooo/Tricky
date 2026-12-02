@@ -9,6 +9,9 @@ var _mode: OptionButton
 var _map: OptionButton
 var _diff: OptionButton
 var _rounds: SpinBox
+var _spells_on: CheckButton
+var _spell_menu: MenuButton
+var _spell_ids: Array[String] = []
 var _modes: Array[String] = []
 var _maps: Array[String] = []  ## parallel to map options after "Random"
 var _diffs: Array[String] = []
@@ -22,6 +25,7 @@ func _init() -> void:
 		_mode.add_item(SoloSetupCfg.mode_name(id))
 	_mode.item_selected.connect(func(_i: int) -> void:
 		_fill_maps()
+		_spells_on.set_pressed_no_signal(bool(Registry.modes[_modes[_i]].get("spells_default", false)))
 		changed.emit())
 	_map = _option("Map")
 	_diffs.assign(Registry.presets.keys())
@@ -38,6 +42,18 @@ func _init() -> void:
 	_rounds.value = SoloSetupCfg.DEFAULT_ROUNDS
 	_rounds.value_changed.connect(func(_v: float) -> void: changed.emit())
 	add_child(_rounds)
+	_spells_on = CheckButton.new()
+	_spells_on.text = "Spells enabled"
+	_spells_on.toggled.connect(func(_v: bool) -> void: changed.emit())
+	add_child(_spells_on)
+	_spell_menu = MenuButton.new()
+	_spell_menu.text = "Allowed spells..."
+	add_child(_spell_menu)
+	_spell_ids.assign(Registry.spells.keys())
+	_spell_ids.sort()
+	for id in _spell_ids:
+		_spell_menu.get_popup().add_check_item(id.replace("_", " ").capitalize())
+	_spell_menu.get_popup().index_pressed.connect(_toggle_spell)
 	_fill_maps()
 	for o: OptionButton in [_map, _diff]:
 		o.item_selected.connect(func(_i: int) -> void: changed.emit())
@@ -47,7 +63,7 @@ func settings() -> Dictionary:
 	var m: int = _map.selected
 	return LobbyFormat.settings(_modes[maxi(_mode.selected, 0)],
 			Match.RANDOM_MAP if m <= 0 else _maps[m - 1], _diffs[maxi(_diff.selected, 0)],
-			int(_rounds.value))
+			int(_rounds.value), _spells_on.button_pressed, _disabled_spells())
 
 
 ## Shows `d` (LobbyState.settings) without emitting `changed`.
@@ -57,6 +73,10 @@ func show_settings(d: Dictionary) -> void:
 	_map.select(_maps.find(d.get("map_id", "")) + 1)  # not found -> 0 = Random
 	_diff.select(maxi(_diffs.find(d.get("difficulty_id", "")), 0))
 	_rounds.set_value_no_signal(d.get("rounds", SoloSetupCfg.DEFAULT_ROUNDS))
+	_spells_on.set_pressed_no_signal(bool(d.get("spells_enabled", true)))
+	var banned: Array = d.get("disabled_spells", [])
+	for i in _spell_ids.size():
+		_spell_menu.get_popup().set_item_checked(i, _spell_ids[i] not in banned)
 
 
 func set_readonly(v: bool) -> void:
@@ -64,6 +84,8 @@ func set_readonly(v: bool) -> void:
 	_map.disabled = v
 	_diff.disabled = v
 	_rounds.editable = not v
+	_spells_on.disabled = v
+	_spell_menu.disabled = v
 
 
 func first_focus() -> Control:
@@ -90,3 +112,17 @@ func _option(caption: String) -> OptionButton:
 func _order(id: String) -> int:
 	var i: int = ["easy", "medium", "hard"].find(id)
 	return i if i >= 0 else 99
+
+
+func _toggle_spell(i: int) -> void:
+	var popup: PopupMenu = _spell_menu.get_popup()
+	popup.set_item_checked(i, not popup.is_item_checked(i))
+	changed.emit()
+
+
+func _disabled_spells() -> Array[String]:
+	var out: Array[String] = []
+	for i in _spell_ids.size():
+		if not _spell_menu.get_popup().is_item_checked(i):
+			out.append(_spell_ids[i])
+	return out

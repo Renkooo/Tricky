@@ -1,5 +1,10 @@
 # Decisions log
 
+- 2026-12-02 — M4 smoke exposed a delayed M3 snapshot send to a peer that had just disconnected. `Net._send_now` now skips a specific recipient absent from `peers()`; broadcast sends still use the current peer set.
+
+- 2026-12-02 — M4: host owns timed/height-triggered orb schedule, random grant, inventory and cast validation; the tower owner alone applies spell physics. Orb interval and height step come from RuleSet/presets (currently 14 s / 6 cells on all difficulties); lifetime/placement come from spell_list.json. Orb contact is checked against falling piece cells. Same timed spell reverts then refreshes; queued material/shape effects apply to future spawns. Host lobby controls spells_enabled and disabled_spells.
+- 2026-12-02 — M4 variants: shrink has 3 cells, giant expands each cell to 2×2; the variant is packed into unused high bits of snapshot kind, preserving bandwidth and supporting remote rendering. Glue is a data material (friction 2.0); individual force/material/duration-independent visual values live in each spell's `effect` object. Light/dark spell icons are text placeholders until art exists.
+
 - 2026-12-02 — Engine pinned to Godot 4.7.2 stable (Homebrew cask); GUT 9.7.1 vendored in `game/addons/gut`.
 - 2026-12-02 — Input actions are registered in code by `Settings.apply_key_bindings()` (defaults in `Settings.DEFAULT_KEYS`, overrides from `[input]` in settings.cfg), not in project.godot — one source of truth for rebinding in M8. Action names: move_left_half, move_right_half, move_left_full, move_right_full, soft_drop, hard_drop, rotate_cw (Space, M), rotate_ccw (N), cast_light, cast_dark, target_1..6, pause.
 - 2026-12-02 — `user://` is a custom dir "Tricky" (`config/use_custom_user_dir`), so on macOS the data folder is `user://data` = `~/Library/Application Support/Tricky/data`. Windows export uses `<exe_dir>/data`. In the editor, overrides come from `user://data`.

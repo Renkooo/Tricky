@@ -46,6 +46,7 @@ Coordinates: grid cells, **x from left (0..w-1), y from bottom (0 = lowest row)*
   "friction": 0.6, "bounce": 0.05, "angular_damp": 1.0,
   "preview_count": 2,
   "dark_spell_strength": 1.0,
+  "orb_interval_s": 14.0, "orb_height_step_cells": 6.0,
   "lives": 3,
   "platform_variant": "normal",
   "modifiers": { "wind": 0.0, "gravity_tilt": 0.0 }
@@ -53,7 +54,7 @@ Coordinates: grid cells, **x from left (0..w-1), y from bottom (0 = lowest row)*
 ```
 
 ## 2b. Materials (`game/core/materials/materials.json`)
-One file, loaded by `MaterialDB` (no `.tres`). Keys under `"materials"`: wood, stone, ice, rubber, moss.
+One file, loaded by `MaterialDB` (no `.tres`). Keys under `"materials"`: wood, stone, ice, rubber, moss, glue.
 ```json
 { "format_version": 1, "id": "materials",
   "materials": { "ice": { "friction": 0.08, "bounce": 0.05, "mass_per_cell": 0.9, "color": "b3e5fc" } } }
@@ -86,14 +87,28 @@ Not runtime-tunable: physics ticks and solver iterations (project.godot only).
 All fields are required (Registry validates, bad files are skipped with `push_error`). `defaults` are overridden by the optional `by_difficulty[difficulty_id]` object (same keys; applied by `MatchContext.merge_mode_values` for every mode), and finally by `map.mode_values[mode_id]` (map wins); optional key `countdown_s` (default 3). Lines are heights in cells above platform row 0 (`finish`: tower height >= finish; `laser`: a piece top >= laser touches it).
 Defaults of the M2 modes: race `{"hold_time_s": 3.0}` (needs finish); survival `{"pieces": 30, "lives": 3}` (lives are fixed per mode: the RuleSet/difficulty `lives` is ignored by Survival; a map may still override via mode_values); puzzle `{"drop_penalty": "shift_tower"}` + `"by_difficulty": {"hard": {"drop_penalty": "lower_laser_all"}}` (needs laser; no pieces budget, no lives).
 
-## 4. Spells / chaos (`spell_list.json`, `chaos_list.json`)
+## 4. Spells (`game/spells/spell_list.json`)
 ```json
-{ "format_version": 1, "spells": [
-  { "id": "ice", "kind": "dark", "script": "res://spells/dark/ice.gd",
-    "duration_s": 0, "pieces": 3, "icon": "res://assets/art/icons/ice.png",
-    "strength": { "easy": 0.6, "medium": 1.0, "hard": 1.4 } }
-]}
+{ "format_version": 1, "id": "spell_list",
+  "orb": {"lifetime_s": 20.0, "clearance_cells": 5, "radius_px": 18.0},
+  "spells": [
+    {"id": "ice", "type": "dark", "target": "all", "duration": 0,
+     "script": "res://spells/ice.gd", "icon": "", "vfx_id": "ice", "sfx_id": "ice",
+     "strength_by_difficulty": {"easy": 0.9, "medium": 1.0, "hard": 1.1},
+     "effect": {"material": "ice", "count": 3}}
+  ]}
 ```
+`type` is `light` or `dark`; `target` is `self`, `all` opponents or one `opponent`.
+`duration` is seconds, zero for permanent or next-piece effects. Dark strength is the entry's
+difficulty multiplier times `RuleSet.dark_spell_strength`. Empty `icon` means the HUD uses a name
+until M9 art exists. The host can turn all spells off or list individual ids in `disabled_spells`.
+The host chooses orb positions, random grants and effect parameters. The owner detects contact
+and simulates the effect; the host checks the orb id and cast inventory. Recasting a timed effect
+refreshes its duration without stacking. `chaos_list.json` is introduced in M6.
+`orb_interval_s` and `orb_height_step_cells` live in each difficulty preset's RuleSet; the
+`orb` object here controls lifetime and visual/contact placement.
+Each spell's `effect` object holds its tuning (such as duration-independent force, drift,
+opacity, material and piece count). Its script interprets those values.
 
 ## 5. Campaign level (`game/campaign/level_<nn>.json`)
 ```json

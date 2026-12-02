@@ -6,7 +6,7 @@ func _f(id: String) -> float:
 
 
 func test_loads_five_materials() -> void:
-	assert_eq(MaterialDB.ids().size(), 5)
+	assert_eq(MaterialDB.ids().size(), 6)
 
 
 func test_friction_and_bounce_order() -> void:
