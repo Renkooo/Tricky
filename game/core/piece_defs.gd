@@ -1,0 +1,70 @@
+class_name PieceDefs
+extends RefCounted
+## Tetromino definitions: cell layouts for 4 rotations and placeholder colors.
+##
+## Convention: a piece's origin (node position) is the TOP-LEFT corner of its square
+## bounding box (box_size cells: I=4, O=2, others=3; y grows down). Cells are integer
+## offsets inside that box. Rotation turns the cells inside the box, so they always stay
+## on whole cells relative to the origin; only the origin x snaps to half cells.
+
+enum Kind { I, O, T, S, Z, J, L }
+
+const KIND_COUNT := 7
+const ROTATIONS := 4
+const CELLS_PER_PIECE := 4
+const BOX_SMALL := 2
+const BOX_NORMAL := 3
+const BOX_LONG := 4
+
+## Rotation 0 layouts (spawn orientation).
+const _BASE: Dictionary = {
+	Kind.I: [Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1)],
+	Kind.O: [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)],
+	Kind.T: [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)],
+	Kind.S: [Vector2i(1, 0), Vector2i(2, 0), Vector2i(0, 1), Vector2i(1, 1)],
+	Kind.Z: [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(2, 1)],
+	Kind.J: [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)],
+	Kind.L: [Vector2i(2, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)],
+}
+
+const _COLORS: Dictionary = {
+	Kind.I: Color("4dd0e1"), Kind.O: Color("fdd835"), Kind.T: Color("ab47bc"),
+	Kind.S: Color("66bb6a"), Kind.Z: Color("ef5350"), Kind.J: Color("5c6bc0"),
+	Kind.L: Color("ffa726"),
+}
+
+static var _cache: Dictionary = {}
+
+
+## Side length (in cells) of the square bounding box of a kind.
+static func box_size(kind: int) -> int:
+	if kind == Kind.I:
+		return BOX_LONG
+	if kind == Kind.O:
+		return BOX_SMALL
+	return BOX_NORMAL
+
+
+## The 4 cell offsets of a kind at a rotation (0..3, clockwise; wraps).
+static func cells(kind: int, rotation: int) -> Array[Vector2i]:
+	var key: int = kind * ROTATIONS + posmod(rotation, ROTATIONS)
+	if not _cache.has(key):
+		_build(kind)
+	return _cache[key]
+
+
+## Placeholder color of a kind.
+static func color(kind: int) -> Color:
+	return _COLORS[kind]
+
+
+static func _build(kind: int) -> void:
+	var size: int = box_size(kind)
+	var current: Array[Vector2i] = []
+	current.assign(_BASE[kind])
+	for r in ROTATIONS:
+		_cache[kind * ROTATIONS + r] = current
+		var next: Array[Vector2i] = []
+		for c in current:
+			next.append(Vector2i(size - 1 - c.y, c.x))  # clockwise inside the box
+		current = next

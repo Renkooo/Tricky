@@ -22,7 +22,7 @@ game/
     tower/             # Tower scene: platform, pieces, height tracking, drop detection
     platform/          # Platform builder from map cells (solid/crumble/pivot)
     input/             # PlayerInput: maps actions -> commands; local/remote/AI sources
-    materials/         # PhysicsMaterial .tres + MaterialDB
+    materials/         # materials.json + MaterialDB (builds PhysicsMaterial in code)
     modifiers/         # wind, gravity tilt (used by Hard + Chaos)
   modes/
     game_mode.gd       # base class (see §3)
@@ -74,7 +74,12 @@ signal command(cmd: int, arg: int)   # arg used by SELECT_TARGET (1..6)
 signal piece_settled(piece_id: int)
 signal piece_dropped(piece_id: int)
 signal height_changed(height_cells: float)
-func setup(player_id: int, map: MapData, rules: RuleSet) -> void
+func setup(player_id: int, map: Dictionary, rules: RuleSet, piece_seed: int = -1) -> void  # map = Registry dict until MapData exists
+func handle_command(cmd: int, arg: int = 0) -> void   # PlayerInput/RemoteInput/BotInput commands
+func next_pieces(n: int) -> Array[int]
+func inject_next(kind: int) -> void     # dev panel / sabotage
+func settled_count() -> int
+var material_id: String                 # applies to pieces landing afterwards
 func apply_force_all(force: Vector2, duration: float) -> void   # wind, quake helpers
 func get_top_height_cells() -> float
 
