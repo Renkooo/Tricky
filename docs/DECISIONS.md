@@ -12,3 +12,8 @@
 - 2026-12-02 — RuleSet fields are flat (`wind`, `gravity_tilt` read from the preset's `modifiers`); int/float JSON coercion allowed, other type mismatches → push_error + default.
 - 2026-12-02 — Shrunk/giant piece variants deferred to M4 (spells).
 - 2026-12-02 — Wind and gravity-tilt modifiers moved from M1 to M2 (roadmap puts Hard modifiers in M2).
+- 2026-12-02 — ControlledPiece is a plain Node2D (not a body); collision checks are `PhysicsDirectSpaceState2D.intersect_shape` per cell (PieceProbe, cells shrunk 0.5 px so resting contact is not overlap). Falling checks per physics tick; hard drop/ghost step one cell then bisect.
+- 2026-12-02 — Lock delay 0.15 s is NOT reset by sliding/rotating (no infinite stalling); hard drop lands instantly. Controlled piece falling below the drop line is freed and reported as `piece_dropped`.
+- 2026-12-02 — Tower spawns a piece at the lower of (map spawn row, 6 cells above the tower top) so tall maps do not make the player wait. Tower height = cells above platform row 0 (piece top at the top of row h gives h), counting only settled pieces slower than 20 px/s, refreshed every 0.2 s.
+- 2026-12-02 — Drop line = 3 cells below the lowest platform cell; for settled pieces the piece's centre of mass is compared. All towers share layer 1 of the physics world; separate towers must be placed apart in world space (revisit for networking/TowerView).
+- 2026-12-02 — Physics: 120 ticks/s, 2D solver iterations 24. `Tower.setup(player_id, map: Dictionary, rules, piece_seed=-1)` takes the raw Registry dictionary until MapData exists; commands reach the tower via `Tower.handle_command(cmd, arg)`.

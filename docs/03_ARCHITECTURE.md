@@ -74,7 +74,9 @@ signal command(cmd: int, arg: int)   # arg used by SELECT_TARGET (1..6)
 signal piece_settled(piece_id: int)
 signal piece_dropped(piece_id: int)
 signal height_changed(height_cells: float)
-func setup(player_id: int, map: MapData, rules: RuleSet) -> void
+func setup(player_id: int, map: Dictionary, rules: RuleSet, piece_seed: int = -1) -> void  # map = Registry dict until MapData exists
+func handle_command(cmd: int, arg: int = 0) -> void   # PlayerInput/RemoteInput/BotInput commands
+func next_pieces(n: int) -> Array[int]
 func apply_force_all(force: Vector2, duration: float) -> void   # wind, quake helpers
 func get_top_height_cells() -> float
 
