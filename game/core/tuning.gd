@@ -43,6 +43,8 @@ static var modifiers_wind_duration_min: float = 2.0  ## s, gust length
 static var modifiers_wind_duration_max: float = 4.0
 static var modifiers_wind_max_accel: float = 500.0  ## px/s^2 on settled pieces at strength 1
 static var modifiers_wind_drift_cells: float = 1.5  ## cells/s the falling piece drifts at strength 1
+static var modifiers_wind_shield_falloff: int = 4  ## cells upwind within which another piece / the platform shields a piece (0 = no shielding)
+static var modifiers_wind_shield_hz: float = 20.0  ## how often wind exposure is recomputed (cached in between)
 static var modifiers_wind_visual_streaks: int = 40  ## max air streaks drawn behind the tower
 static var modifiers_wind_visual_warning: float = 0.2  ## streak intensity (0..1) during the warning
 static var modifiers_wind_visual_speed: float = 700.0  ## px/s of a streak at full intensity
