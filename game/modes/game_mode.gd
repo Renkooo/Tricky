@@ -43,6 +43,13 @@ func on_tick(delta: float) -> void:
 		elapsed += delta
 
 
+## Hints for the bot of `player_id`: {objective: "race"|"survive"|"puzzle" (selects the weight set
+## in ai/bot_profiles.json), ceiling: tower height the bot must stay under (optional),
+## clear: true = keep new pieces away from the tower (optional)}.
+func get_ai_hints(_player_id: int) -> Dictionary:
+	return {"objective": "survive"}
+
+
 ## What the HUD shows for this player (mode specific keys).
 func get_hud_state(_player_id: int) -> Dictionary:
 	return {}

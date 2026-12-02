@@ -1,91 +1,194 @@
 class_name PlacementSearch
 extends RefCounted
-## Static half-cell heightmap search. Physics still decides the actual landing position.
+## Static search over rotation x half-cell origin for the falling piece (no physics sim; the
+## bot flies it there through normal commands). Heights come from BotHeightmap.
+## hints: {weights: {...}, span: Vector2 platform extent in half-cell columns, ceiling: height the
+## tower must stay under (optional)}. Weights are data (ai/bot_profiles.json "weights").
+
+const LOST_PIECE_PENALTY := 50.0  ## lookahead score when the next piece has nowhere to go
+const SUPPORT_EPS := 0.12  ## cells: a column this close to the surface counts as resting on it
+const DEFAULT_WEIGHTS := {"rise": 1.0, "top": 0.0, "holes": 1.5, "overhang": 1.0, "bump": 0.3,
+		"center": 0.2, "balance": 0.5, "land": 0.0, "wedge": 0.0, "step2": 0.0, "range": 0.0, "ahead": 0.6, "odd": 0.0, "outside": 1.0, "tip": 8.0, "ceiling": 6.0, "com_margin": 0.5}
 
 
-static func heights(map: Dictionary, pieces: Array[SettledPiece]) -> Array[float]:
-	var width: int = int(map.get("grid", {}).get("w", Tower.DEFAULT_GRID.x)) * 2
-	var out: Array[float] = []
-	out.resize(width)
-	out.fill(-INF)
-	for cell: Dictionary in map.get("platform", []):
-		var x: int = int(cell.x) * 2
-		for col: int in [x, x + 1]:
-			if col >= 0 and col < width:
-				out[col] = maxf(out[col], -float(cell.y + 1))
-	for piece in pieces:
-		for cell in PieceDefs.cells(piece.kind, piece.rot_index, piece.variant):
-			var center: Vector2 = piece.transform * ((Vector2(cell) + Vector2(0.5, 0.5)) * Grid.CELL)
-			var col: int = int(roundf(center.x / Grid.HALF_CELL - 0.5))
-			for j: int in [col, col + 1]:
-				if j >= 0 and j < width:
-					out[j] = maxf(out[j], -center.y / Grid.CELL + 0.5)
-	return out
-
-
-## Candidate {rot, x (px), score, support, holes, height}; best first.
-static func search(kind: int, variant: int, map: Dictionary, surface: Array[float],
-		hints: Dictionary = {}) -> Array[Dictionary]:
-	var width: int = int(map.get("grid", {}).get("w", Tower.DEFAULT_GRID.x)) * 2
+## All legal placements, best first. Candidate: {rot, half_x, x (px), score, stable, holes, top}.
+## `next_kind` >= 0 adds a one-piece lookahead: the best few placements are re-scored with the
+## best reply of the next piece (hints.ahead_top / weights.ahead).
+static func search(kind: int, variant: int, surface: Array[float], hints: Dictionary = {},
+		next_kind: int = -1) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
 	var seen: Dictionary = {}
 	for rot in PieceDefs.ROTATIONS:
 		var cells: Array[Vector2i] = PieceDefs.cells(kind, rot, variant)
-		var min_x: int = 100
-		var max_x: int = -100
+		var min_x: int = 1000
+		var max_x: int = -1000
 		for c in cells:
 			min_x = mini(min_x, c.x)
 			max_x = maxi(max_x, c.x)
-		for half_x in range(-min_x * 2, width - (max_x + 1) * 2 + 1):
-			var key: String = "%s:%d" % [str(cells), half_x]
+		for half_x in range(-min_x * 2, surface.size() - (max_x + 1) * 2 + 1):
+			var key: String = "%s:%d" % [str(cells), half_x]  # rotations that look alike
 			if seen.has(key):
 				continue
 			seen[key] = true
-			var bottom: Dictionary[int, int] = {}
-			for c in cells:
-				for col: int in [half_x + c.x * 2, half_x + c.x * 2 + 1]:
-					bottom[col] = maxi(bottom.get(col, -100), c.y)
-			var landing: float = -INF
-			for col in bottom:
-				if col < 0 or col >= width or surface[col] == -INF:
-					continue
-				landing = maxf(landing, surface[col] + float(bottom[col]) + 1.0)
-			if landing == -INF:
-				continue
-			var support: int = 0
-			var holes: float = 0.0
-			var unsupported: int = 0
-			var projected: Array[float] = surface.duplicate()
-			for col in bottom:
-				if col < 0 or col >= width:
-					continue
-				var base: float = surface[col]
-				if base == -INF:
-					unsupported += 1
-					continue
-				var gap: float = landing - float(bottom[col]) - 1.0 - base
-				if absf(gap) < 0.12:
-					support += 1
-				elif base != -INF:
-					holes += maxf(gap, 0.0)
-			for c in cells:
-				for col: int in [half_x + c.x * 2, half_x + c.x * 2 + 1]:
-					projected[col] = maxf(projected[col], landing - float(c.y))
-			var top: float = -INF
-			var bump: float = 0.0
-			for col in width:
-				top = maxf(top, projected[col])
-				if col > 0 and projected[col] != -INF and projected[col - 1] != -INF:
-					bump += absf(projected[col] - projected[col - 1])
-			var center: float = (float(half_x) + float(PieceDefs.box_size(kind, variant))) * 0.5
-			var imbalance: float = absf(center - float(width) * 0.25)
-			var objective: String = str(hints.get("objective", "height"))
-			var height_weight: float = 2.5 if objective == "height" else -1.5
-			var score: float = height_weight * top - 1.4 * holes - 2.0 * unsupported \
-					- 0.32 * bump + 0.55 * support - 0.12 * imbalance
-			if objective == "survive":
-				score -= 1.5 * maxf(top - float(hints.get("danger_height", 20.0)), 0.0)
-			results.append({"rot": rot, "x": float(half_x) * Grid.HALF_CELL, "score": score,
-				"support": support, "holes": holes, "height": top})
-	results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.score > b.score)
+			var cand: Dictionary = evaluate(cells, rot, half_x, surface, hints)
+			if not cand.is_empty():
+				results.append(cand)
+	_sort(results)
+	if next_kind >= 0:
+		var ahead: float = float(DEFAULT_WEIGHTS.merged(hints.get("weights", {}), true).ahead)
+		for cand: Dictionary in results.slice(0, int(hints.get("ahead_top", 8))):
+			var reply: Array[Dictionary] = search(next_kind, PieceDefs.Variant.NORMAL, cand.projected, hints)
+			cand.score += ahead * (float(reply[0].score) if not reply.is_empty() else -LOST_PIECE_PENALTY)
+		_sort(results)
 	return results
+
+
+static func _sort(results: Array[Dictionary]) -> void:
+	results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.score > b.score)
+
+
+## Score of one placement, or {} if the piece would miss every platform/tower column.
+static func evaluate(cells: Array[Vector2i], rot: int, half_x: int, surface: Array[float],
+		hints: Dictionary) -> Dictionary:
+	var rows: Dictionary = _columns(cells, half_x)  # col -> Vector2i(top row, bottom row)
+	var landing: float = -INF  # height of the box top edge when resting
+	for col: int in rows:
+		if surface[col] > -INF:
+			landing = maxf(landing, surface[col] + float(rows[col].y) + 1.0)
+	if landing == -INF:
+		return {}
+	var fit: Dictionary = _fit(rows, landing, surface, hints.get("span", Vector2(0.0, surface.size())))
+	fit.wedge = _wedged(rows, landing, surface)
+	var top: float = BotHeightmap.top(fit.projected)
+	var com: float = float(half_x) + _mean_x(cells)
+	var margin: float = float(DEFAULT_WEIGHTS.merged(hints.get("weights", {}), true).com_margin)
+	var stable: bool = com >= float(fit.sup_lo) + margin and com <= float(fit.sup_hi) + 1.0 - margin
+	var out: Dictionary = {"rot": rot, "half_x": half_x, "x": float(half_x) * Grid.HALF_CELL,
+			"stable": stable, "land": landing, "holes": fit.holes, "overhang": fit.overhang, "top": top,
+			"projected": fit.projected}
+	out.score = _score(out, fit, surface, com, cells, hints)
+	return out
+
+
+static func _score(cand: Dictionary, fit: Dictionary, surface: Array[float], com: float,
+		cells: Array[Vector2i], hints: Dictionary) -> float:
+	var w: Dictionary = DEFAULT_WEIGHTS.merged(hints.get("weights", {}), true)
+	var span: Vector2 = hints.get("span", Vector2(0.0, surface.size()))
+	var middle: float = (span.x + span.y) * 0.5
+	var rise: float = maxf(float(cand.top) - BotHeightmap.top(surface), 0.0)
+	var score: float = -float(w.rise) * rise - float(w.top) * float(cand.top) \
+			- float(w.holes) * float(cand.holes) - float(w.overhang) * float(cand.overhang) \
+			- float(w.bump) * _bumpiness(fit.projected) - float(w.outside) * float(fit.outside) \
+			- float(w.center) * absf(com - middle) * 0.5 - float(w.land) * _mean_height(cells, float(cand.land)) \
+			- float(w.wedge) * float(fit.wedge) - float(w.range) * _range(fit.projected, span) - float(w.step2) * _bumpiness(fit.projected, true) \
+			- float(w.balance) * _lean(cells, int(cand.half_x), float(cand.land), float(cand.top), hints, middle)
+	if int(cand.half_x) % 2 != 0:
+		score -= float(w.odd)  # half-cell offsets rest on less and wobble more
+	if not cand.stable:
+		score -= float(w.tip)
+	return score - float(w.ceiling) * maxf(float(cand.top) - float(hints.get("ceiling", INF)), 0.0)
+
+
+# Per half-cell column the piece covers: holes under it, void below it, columns outside the platform,
+# resting columns (support range) and the surface after landing.
+static func _fit(rows: Dictionary, landing: float, surface: Array[float], span: Vector2) -> Dictionary:
+	var fit: Dictionary = {"holes": 0.0, "overhang": 0, "outside": 0, "sup_lo": 1 << 20, "sup_hi": -1,
+			"projected": surface.duplicate()}
+	for col: int in rows:
+		var gap: float = landing - float(rows[col].y) - 1.0 - surface[col]
+		if surface[col] == -INF:
+			fit.overhang += 1
+		elif gap < SUPPORT_EPS:
+			fit.sup_lo = mini(fit.sup_lo, col)
+			fit.sup_hi = maxi(fit.sup_hi, col)
+		else:
+			fit.holes += gap
+		if float(col) < span.x or float(col) >= span.y:
+			fit.outside += 1
+		fit.projected[col] = maxf(fit.projected[col], landing - float(rows[col].x))
+	return fit
+
+
+# How far (cells) the centre of mass of the whole tower, and of its top rows, sits from the
+# platform middle once the piece is added. hints.mass = BotHeightmap.mass().
+static func _lean(cells: Array[Vector2i], half_x: int, landing: float, top: float, hints: Dictionary,
+		middle: float) -> float:
+	var all_sum: float = 0.0
+	var all_n: float = 0.0
+	var top_sum: float = 0.0
+	var top_n: float = 0.0
+	var window: float = float(hints.get("top_rows", 4.0))
+	var points: Array = hints.get("mass", []).duplicate()
+	for c in cells:
+		points.append(Vector2(float(half_x + c.x * 2 + 1), landing - float(c.y) - 0.5))
+	for p: Vector2 in points:
+		all_sum += p.x
+		all_n += 1.0
+		if p.y >= top - window:
+			top_sum += p.x
+			top_n += 1.0
+	return (absf(all_sum / all_n - middle) + absf(top_sum / maxf(top_n, 1.0) - middle)) * 0.5
+
+
+# col -> Vector2i(top row, bottom row) of the piece cells in that half-cell column.
+static func _columns(cells: Array[Vector2i], half_x: int) -> Dictionary:
+	var rows: Dictionary = {}
+	for c in cells:
+		for col: int in [half_x + c.x * 2, half_x + c.x * 2 + 1]:
+			var r: Vector2i = rows.get(col, Vector2i(1 << 20, -(1 << 20)))
+			rows[col] = Vector2i(mini(r.x, c.y), maxi(r.y, c.y))
+	return rows
+
+
+# 1 per side where the piece squeezes between neighbours that stand higher than its bottom
+# (graze overlap + drifted pieces push the neighbours apart).
+static func _wedged(rows: Dictionary, landing: float, surface: Array[float]) -> int:
+	var lo: int = 1 << 20
+	var hi: int = -1
+	var bottom: float = INF
+	for col: int in rows:
+		lo = mini(lo, col)
+		hi = maxi(hi, col)
+		bottom = minf(bottom, landing - float(rows[col].y) - 1.0)
+	var n: int = 0
+	if lo > 0 and surface[lo - 1] > bottom + 0.5:
+		n += 1
+	if hi < surface.size() - 1 and surface[hi + 1] > bottom + 0.5:
+		n += 1
+	return n
+
+
+# Height of the piece's cell centres above the floor of the surface (low placements = flat, wide towers).
+static func _mean_height(cells: Array[Vector2i], landing: float) -> float:
+	var sum: float = 0.0
+	for c in cells:
+		sum += landing - float(c.y) - 0.5
+	return sum / cells.size()
+
+
+# Highest minus lowest surface column over the platform: a spire on a wide base is what topples.
+static func _range(projected: Array[float], span: Vector2) -> float:
+	var lo: float = INF
+	var hi: float = -INF
+	for col in range(maxi(int(span.x), 0), mini(int(span.y), projected.size())):
+		if projected[col] > -INF:
+			lo = minf(lo, projected[col])
+			hi = maxf(hi, projected[col])
+	return hi - lo if hi > -INF else 0.0
+
+
+static func _mean_x(cells: Array[Vector2i]) -> float:
+	var sum: float = 0.0
+	for c in cells:
+		sum += float(c.x * 2 + 1)
+	return sum / cells.size()
+
+
+# Sum of height steps between neighbouring columns that both have a surface.
+static func _bumpiness(heights: Array[float], squared: bool = false) -> float:
+	var sum: float = 0.0
+	for i in range(1, heights.size()):
+		if heights[i] > -INF and heights[i - 1] > -INF:
+			var step: float = absf(heights[i] - heights[i - 1])
+			sum += step * step if squared else step
+	return sum
