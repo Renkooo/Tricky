@@ -103,6 +103,28 @@ func on_tick(delta: float) -> void
 func get_hud_state(player_id: int) -> Dictionary # what HUD shows for this mode
 signal player_eliminated(player_id: int)
 signal round_finished(ranking: Array[int])        # player ids, best first
+func get_round_result() -> Dictionary            # {player_id: {stat: value}} for the results screen (Race: time/reached/height/placed; Survival: placed/lives/won/eliminated/time; Puzzle: score/placed/lives/laser_hit/height)
+
+# modes/match_context.gd  MatchContext (RefCounted), one per round, built by Match
+var mode_id; rules: RuleSet; map: Dictionary; player_ids: Array[int]; towers: Dictionary[int, Tower]
+var mode_values: Dictionary   # mode.json defaults merged with map.mode_values[mode_id] (map wins)
+var seed_value: int           # piece-queue seed of this round
+func line(key) -> float       # map lines.finish / lines.laser as height in cells, INF if missing
+func get_float(key) / get_int(key)
+
+# modes/components/ (pure RefCounted, unit tested): LivesComponent, FinishLineWatcher, LaserWatcher,
+# PieceCounter, RoundScorer (ranking -> points, default 3/2/1/0), TowerReader (settled piece tops)
+
+# autoload Match (autoload/Match.gd)  phases LOBBY -> COUNTDOWN -> PLAYING -> ROUND_END -> COUNTDOWN ... -> MATCH_END
+signal phase_changed(phase: int)
+func configure(cfg: Dictionary) -> bool   # {mode_id, map_id ("random" ok), difficulty_id, rounds, player_ids, seed, rule_overrides, points, local_player_id}
+func start_match(); func start_next_round()
+func tick(delta)                          # countdown (called by _process; tests call it)
+func report_round_finished(ranking, stats)  # MatchScene -> Match; adds points, goes to ROUND_END (or MATCH_END after the last round)
+func get_standings() -> Array[Dictionary]   # [{player_id, score, rank}]
+static func resolve_rules(preset, overrides) -> RuleSet   # preset + custom overrides (map modifiers are added by Tower)
+var ctx: MatchContext; scores; round_results [{ranking, points, stats}]; rules; countdown_left
+# Registry: modes (validated mode.json), maps_for_mode(mode_id) -> Array[String]
 
 # spells/spell.gd  (extends RefCounted)
 var id: String; var kind: int   # LIGHT, DARK, TARGETED
@@ -130,6 +152,8 @@ Adding content = adding a file + an entry. No `match` statements over mode/spell
 
 ## 6. Scenes (top level)
 `Main.tscn` (scene switcher) → `MainMenu`, `Lobby`, `MatchScene` (holds N `TowerView`s + HUD + mode node), `Results`, `Settings`, `CampaignSelect`, `MapEditor`.
+
+`modes/match_scene/match_scene.tscn` (MatchScene) is driven by `Match`: on COUNTDOWN it builds one Tower per player (side by side, towers frozen), the mode node (from mode.json `script`) and a TowerCamera framing the union range; on PLAYING it unfreezes towers, enables the local `PlayerInput` and calls `mode.on_round_start()`; it forwards tower signals and `on_tick` to the mode and reports `round_finished` to `Match.report_round_finished`. `%HudLayer` (CanvasLayer) is where the HUD goes (`DebugLabel` is a placeholder); screens switch on `Match.phase_changed`. Dev entry: `modes/match_scene/dev_match.tscn` (`-- mode=race|survival|puzzle difficulty=medium`).
 
 ## 7. Localization
 All UI strings via Godot translation keys (`ui/strings.csv`), languages **sk** (default) and **en**.
