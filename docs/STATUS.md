@@ -11,8 +11,9 @@ _Last update: 2026-12-02_
 | M0 skeleton | ✅ done, confirmed by René |
 | M1 single tower | ✅ done, confirmed by René (after 2 feedback rounds) |
 | M2 modes Race/Survival/Puzzle solo | ✅ done, confirmed by René (after feedback rounds) |
-| M3 networking | 🟡 code done + QA fixes merged to `main`; **waiting for René's playtest** (local multi-instance + Tailscale) |
-| M4–M10 | not started |
+| M3 networking | 🟡 code done + QA fixes merged to `main`; local headless 3-player test passed, **waiting for René's visual/Tailscale playtest** |
+| M4 spells & orbs | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
+| M5–M10 | not started |
 
 ## Environment
 - Godot 4.7.2 (`/opt/homebrew/bin/godot`, Homebrew cask), export templates 4.7.2 installed on René's Mac.
@@ -25,6 +26,8 @@ _Last update: 2026-12-02_
 - Dev sandbox (one tower, F1 debug panel): `godot --path game res://core/sandbox/sandbox.tscn`
 - Dev match without menus: `godot --path game res://modes/match_scene/dev_match.tscn -- mode=puzzle difficulty=hard`
 - Network smoke (headless): host `res://net/dev/match_smoke.tscn -- role=host port=7790 clients=2`, clients `-- role=client port=7790` (+ `latency=100 loss=5`).
+- M4 smoke: add `mode=race spells=1 latency=100 loss=5` on host and 2 clients; clients add `pieces=50`. It injects an orb pickup/cast and exercises all 13 effects. F1 in a debug match opens spell triggers.
+- M4 manual: lobby host toggles spells/individual allowed spells; touch a gold or purple orb with the falling piece, press J/K to cast, 1–6 to select a targeted opponent. HUD shows inventory and target.
 
 ## René's standing wishes (don't lose these)
 - Talk to René in Slovak; **all in-game text in English**.
@@ -36,6 +39,8 @@ _Last update: 2026-12-02_
 
 ## Open items / known issues
 - M3 not yet tested by humans over a real network (Tailscale) or Mac↔Windows.
+- M4 needs visual/feel testing of all effects and orb placement; headless 3-player race with 100 ms / 5 % loss passed. Bot/training spell tests follow when M5 adds bots.
+- M4 current build: 156/156 tests; `build.sh` made Windows and macOS zips, both passed zip integrity. Godot logged only a non-fatal sandbox write error for its editor settings outside the repo.
 - `RuleSet.platform_variant` unused (deferred to M7).
 - Race has no fail state (René didn't ask for one yet).
 - Hard preset is slippery; wind on Hard is just above friction hold — needs playtest.
@@ -43,4 +48,4 @@ _Last update: 2026-12-02_
 - `tower.gd` ~251 lines — next core change should move logic into a helper.
 
 ## Next step
-After René confirms M3 → start **M4 Spells & orbs** (spells-chaos agent; see `agents/04_spells_chaos.md`, `docs/02 §6`).
+After René tests M3/M4 visually and over Tailscale, take feedback. Once M4 is confirmed, start **M5 AI bots + Training** (`agents/05_ai_bots.md`).
