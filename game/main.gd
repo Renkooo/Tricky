@@ -8,7 +8,7 @@ const MATCH_SCENE: PackedScene = preload("res://modes/match_scene/match_scene.ts
 
 var screen: Node  ## the current screen
 var _overlay: CanvasLayer  ## round-end results over the frozen match
-var _last_cfg: Dictionary = {}  ## for "Hrať znova"
+var _last_cfg: Dictionary = {}  ## for "Play again"
 
 
 func _ready() -> void:
@@ -24,7 +24,7 @@ func show_screen(scene: PackedScene) -> void:
 	_set_screen(scene.instantiate())
 
 
-## Configures and starts a match (the solo setup "Štart" path). False if the config is invalid.
+## Configures and starts a match (the solo setup "Start" path). False if the config is invalid.
 func start_match(cfg: Dictionary) -> bool:
 	if not Match.configure(cfg):
 		return false
