@@ -124,7 +124,7 @@ signal round_finished(ranking: Array[int])        # player ids, best first
 func get_round_result() -> Dictionary            # {player_id: {stat: value}} for the results screen (Race: time/reached/height/placed; Survival: used/lives/won/eliminated/time; Puzzle: score/laser_hit/height). HUD keys: Survival lives + pieces_left; Puzzle score + laser_row (shared laser in the player's tower coordinates, i.e. minus its shift) + done. `GameMode.stop_spawning(id)`; `TowerLines.mode` (set by MatchScene) moves the laser line from `laser_row`
 
 # modes/match_context.gd  MatchContext (RefCounted), one per round, built by Match
-var mode_id; rules: RuleSet; map: Dictionary; player_ids: Array[int]; towers: Dictionary[int, Tower]
+var mode_id; rules: RuleSet; map: Dictionary; player_ids: Array[int]; towers: Dictionary   # id -> Tower | RemoteTowerProxy (host)
 var mode_values: Dictionary   # mode.json defaults merged with map.mode_values[mode_id] (map wins)
 var seed_value: int           # piece-queue seed of this round
 func line(key) -> float       # map lines.finish / lines.laser as height in cells, INF if missing
@@ -169,6 +169,9 @@ func leave() -> void; func is_host() -> bool; func is_online() -> bool; func my_
 func peers() -> Array[int]; func peer_name(id: int) -> String; func set_player_name(n: String) -> void
 func set_sim(latency_ms: int, loss_pct: float) -> void
 func send_unreliable(node: Node, method: StringName, to_peer: int, args: Array = []) -> void
+var match_sync: MatchSync; var tower_sync: TowerSync   # /root/Net/Sync, /root/Net/TowerSync
+func stats() -> Dictionary    # {tx_bps, rx_bps, tx_total, rx_total}: unreliable payload bytes (snapshots, HUD) for an F1 panel
+func note_rx(bytes: int) -> void
 
 # net/lobby.gd (class NetLobby) — state in LobbyState (pure): slots [{peer_id, name, ready, is_bot}], settings
 signal lobby_changed; signal match_starting(cfg: Dictionary)   # cfg: Match.configure keys + players, seed, online
@@ -177,6 +180,35 @@ func set_ready(v: bool); func set_my_name(n: String); func my_slot() -> int
 func set_settings(d: Dictionary) -> bool   # host only: mode_id, map_id, difficulty_id, rounds
 func can_start() -> bool; func start() -> bool   # host only
 ```
+
+### Networked match API (M3-N3)
+```gdscript
+# autoload/Match.gd additions
+var online: bool; var players: Array[Dictionary]      # cfg keys `online`, `players` [{player_id, peer_id, name, is_bot}]
+func is_authority() -> bool   # offline or host: runs rules / phases      func is_client() -> bool
+func peer_of(player_id) -> int; func player_of_peer(peer_id) -> int
+func reset(clear_lock := true)   # also Net.join_lock = "" on the host; Net.server_lost calls it
+# start_next_round() is a no-op (logged) on a client; net_round_start / net_playing / net_round_result are the host's messages
+
+# net/match_sync.gd (MatchSync) - the ONLY gameplay RPC hub. Offline / host: runs locally; client: RPC to host.
+signal settled_reported(pid, piece_id, top_cells); dropped_reported(pid, piece_id); height_reported(pid, h)  # host + offline
+signal hud_received(states); eliminated(pid); shift_up_received(pid, cells); remove_piece_received(pid, piece_id)
+signal stop_spawning_received(pid); player_left(pid)
+func report_settled(pid, piece_id, top_cells); report_dropped(pid, piece_id); report_height(pid, h)   # client -> host, reliable
+func send_round_start(i); send_playing(); send_round_result(ranking, points, stats); send_eliminated(pid)
+func send_shift_up(pid, cells); send_remove_piece(pid, piece_id); send_stop_spawning(pid); send_hud(states)  # host -> clients
+
+# net/tower_sync.gd (TowerSync): start(tower, pid) / stop(); var views: Dictionary[int, RemoteTowerView]; build_snapshot(full)
+# net/remote_tower_view.gd (RemoteTowerView, Node2D): setup(pid, map); push_snapshot(snap); get_base_y(); get_spawn_top_y();
+#   latest_pieces(); remove_piece(id); finish_row / laser_row (cells, drawn as lines); origin_x
+# net/snapshot_buffer.gd (SnapshotBuffer, pure): push(snap, now) / sample(now) (100 ms interpolation) / latest() / remove_piece(id)
+# net/remote_tower_proxy.gd (RemoteTowerProxy, HOST ONLY) - what modes see instead of a Tower for a remote player:
+#   get_top_height_cells(); get_settled_pieces() -> Array[RemotePieceInfo{id, top_cells()}]; shift_up(n); remove_piece(id);
+#   spawning_enabled (setter forwards); shift_cells; signals piece_settled / piece_dropped / height_changed
+# net/hud_mirror_mode.gd (HudMirrorMode): client-side stand-in for the mode node; get_hud_state(pid) = host's last states
+```
+Modes may only use on `ctx.towers[id]`: `get_top_height_cells, get_settled_pieces (items with id + top_cells()), shift_up, remove_piece, spawning_enabled, shift_cells`. `GameMode.on_player_left(pid)` is called on the host when a client disconnects.
+MatchScene online: `towers` = only the local real Tower, `views` = RemoteTowerView per remote player, one shared TowerCamera over all (`_frames`); `MatchNet` (modes/match_scene) wires MatchSync signals to towers / mode and relays HUD states.
 
 ## 4. Communication rules
 - **Down the tree:** direct method calls (Match → GameMode → Tower).

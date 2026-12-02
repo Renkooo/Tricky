@@ -32,6 +32,11 @@ func on_piece_dropped(_player_id: int, _piece_id: int) -> void:
 	pass
 
 
+## A remote player disconnected mid-match (host only; their tower is frozen). Modes eliminate them.
+func on_player_left(_player_id: int) -> void:
+	pass
+
+
 ## Called every frame while PLAYING.
 func on_tick(delta: float) -> void:
 	if not finished:

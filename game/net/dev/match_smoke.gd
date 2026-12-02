@@ -1,0 +1,150 @@
+extends Node
+## Two-process match smoke test (host + client on localhost, headless). After
+## `godot --headless --path game --import --quit`:
+##   godot --headless --path game res://net/dev/match_smoke.tscn -- role=host [port=7790] [latency=100 loss=5]
+##   godot --headless --path game res://net/dev/match_smoke.tscn -- role=client [ip=127.0.0.1] [port=7790] [latency=100 loss=5]
+## Default `mode=survival`: the client drops every piece off the platform until its lives are gone;
+## the host must register that and end the round. Both print the round result, exit 0 = ok.
+## `mode=race pieces=40` (bandwidth run): the client hard-drops 40 pieces onto its platform (some fall off),
+## waits 5 s and prints Net.stats().
+
+const TIMEOUT_S := 60.0
+const FLUSH_S := 0.7
+const DROP_INTERVAL_S := 1.6  ## survival: one drop per interval
+const STACK_INTERVAL_S := 0.4  ## race: one hard drop per interval
+const SETTLE_WAIT_S := 5.0  ## race: measure steady-state bandwidth after the last drop
+const SIDE_STEPS := 12  ## full cells moved left to leave the platform
+
+var _args: Dictionary = {}
+var _role: String = "host"
+var _mode: String = "survival"
+var _started: bool = false
+var _driving: bool = false
+var _t: float = 0.0
+var _next: float = 1.0
+var _dropped: int = 0
+var _stack_target: int = 0
+var _t_stats: float = 0.0
+var _scene: Node
+var _result_seen: bool = false
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv: PackedStringArray = a.split("=", true, 1)
+		_args[kv[0]] = kv[1] if kv.size() > 1 else ""
+	_role = _args.get("role", "host")
+	_mode = _args.get("mode", "survival")
+	_stack_target = int(_args.get("pieces", 40))
+	Net.set_player_name(_role)
+	Net.set_sim(int(_args.get("latency", 0)), float(_args.get("loss", 0.0)))
+	Net.lobby.match_starting.connect(_on_match_starting)
+	Match.phase_changed.connect(_on_phase)
+	get_tree().create_timer(TIMEOUT_S).timeout.connect(_finish.bind(1, "TIMEOUT"))
+	var port: int = int(_args.get("port", 7790))
+	if _role == "host":
+		_check(Net.host(port), "host")
+		Net.lobby.lobby_changed.connect(_host_check)
+		Net.peer_left.connect(func(id: int) -> void:
+			print("[host] peer_left ", id)
+			if _mode != "survival":
+				_finish(0, "OK (client left)"))
+	else:
+		Net.connected.connect(func() -> void: Net.lobby.set_ready(true))
+		Net.connection_failed.connect(func(r: String) -> void: _finish(1, "connection_failed: " + r))
+		Net.server_lost.connect(func(r: String) -> void: _finish(1, "server_lost: " + r))
+		_check(Net.join(_args.get("ip", "127.0.0.1"), port), "join")
+
+
+func _check(err: Error, what: String) -> void:
+	if err != OK:
+		_finish(1, "%s failed: %s" % [what, error_string(err)])
+
+
+func _host_check() -> void:
+	var st: LobbyState = Net.lobby.state
+	if _started or st.slots.size() < 2:
+		return
+	if not st.slots[0].ready:
+		Net.lobby.set_ready(true)
+	elif Net.lobby.can_start():
+		_started = true
+		Net.lobby.set_settings({"mode_id": _mode, "map_id": "random", "difficulty_id": "medium", "rounds": 1})
+		Net.lobby.start()
+
+
+func _on_match_starting(cfg: Dictionary) -> void:
+	print("[%s] match_starting: players=%s seed=%s" % [_role, cfg.player_ids, cfg.seed])
+	if not Match.configure(cfg):
+		_finish(1, "configure failed")
+		return
+	_scene = (load("res://modes/match_scene/match_scene.tscn") as PackedScene).instantiate()
+	add_child(_scene)
+	Match.start_match()
+
+
+func _on_phase(phase: int) -> void:
+	print("[%s] phase -> %s" % [_role, Match.Phase.keys()[phase]])
+	if phase == Match.Phase.PLAYING and _role == "client":
+		_driving = true
+	elif phase == Match.Phase.MATCH_END:
+		_result_seen = true
+		print("[%s] ROUND RESULT ranking=%s scores=%s stats=%s" % [_role, Match.round_results[0].ranking,
+				Match.scores, JSON.stringify(Match.round_results[0].stats)])
+		var ranking: Array = Match.round_results[0].ranking
+		var ok: bool = _mode != "survival" or ranking == [0, 1]  # the host (0) beats the client (1)
+		await get_tree().create_timer(FLUSH_S).timeout
+		_finish(0 if ok else 1, "OK" if ok else "unexpected ranking")
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if _scene != null and _role == "host" and _t - _t_stats >= 1.0 and Match.phase == Match.Phase.PLAYING:
+		_t_stats = _t
+		var views: Dictionary = (_scene as MatchScene).views
+		for id: int in views:
+			print("[host] t=%.0f view of player %d: %d pieces, falling=%s, proxy settled=%d, net rx=%.0f B/s tx=%.0f B/s" % [
+					_t, id, (views[id] as RemoteTowerView).latest_pieces().size(),
+					str((views[id] as RemoteTowerView)._falling_id), (Match.ctx.towers[id] as RemoteTowerProxy).get_settled_pieces().size(),
+					Net.stats().rx_bps, Net.stats().tx_bps])
+	if not _driving or _t < _next:
+		return
+	var tower: Tower = (_scene as MatchScene).towers.get(Match.local_player_id)
+	if tower == null:
+		return
+	if _mode == "survival":
+		_next = _t + DROP_INTERVAL_S
+		for i in SIDE_STEPS:
+			tower.handle_command(PlayerInput.Cmd.MOVE_L_FULL)
+		tower.handle_command(PlayerInput.Cmd.HARD_DROP)
+		_dropped += 1
+		print("[client] drop %d (settled here: %d)" % [_dropped, tower.settled_count()])
+	else:
+		_stack(tower)
+
+
+func _stack(tower: Tower) -> void:
+	if _dropped >= _stack_target:
+		_driving = false
+		await get_tree().create_timer(SETTLE_WAIT_S).timeout
+		var s: Dictionary = Net.stats()
+		print("[client] BANDWIDTH with %d settled pieces: tx=%.0f B/s rx=%.0f B/s (steady state, unreliable payload only)" % [
+				tower.settled_count(), s.tx_bps, s.rx_bps])
+		_finish(0, "OK (bandwidth run)")
+		return
+	_next = _t + STACK_INTERVAL_S
+	_dropped += 1
+	var steps: int = randi_range(0, 4)
+	for i in steps:
+		tower.handle_command(PlayerInput.Cmd.MOVE_R_HALF if i % 2 == 0 else PlayerInput.Cmd.MOVE_L_HALF)
+	if randf() < 0.5:
+		tower.handle_command(PlayerInput.Cmd.ROTATE_CW)
+	tower.handle_command(PlayerInput.Cmd.HARD_DROP)
+	if int(_t) != int(_t - STACK_INTERVAL_S):
+		var s: Dictionary = Net.stats()
+		print("[client] t=%.0f settled=%d tx=%.0f B/s rx=%.0f B/s" % [_t, tower.settled_count(), s.tx_bps, s.rx_bps])
+
+
+func _finish(code: int, msg: String) -> void:
+	print("[%s] %s" % [_role, msg])
+	get_tree().quit(code)

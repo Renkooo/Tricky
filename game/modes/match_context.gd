@@ -7,7 +7,10 @@ var mode_id: String = ""
 var rules: RuleSet
 var map: Dictionary = {}
 var player_ids: Array[int] = []
-var towers: Dictionary[int, Tower] = {}
+## player_id -> Tower (local) or RemoteTowerProxy (a remote player on the host). Modes only use the
+## methods both have: get_top_height_cells, get_settled_pieces (items with `id`, `top_cells()`),
+## shift_up, remove_piece, spawning_enabled, shift_cells.
+var towers: Dictionary = {}
 ## mode.json `defaults` + `by_difficulty` merged with `map.mode_values[mode_id]` (map wins).
 var mode_values: Dictionary = {}
 ## Piece-queue seed of this round (same for every player).

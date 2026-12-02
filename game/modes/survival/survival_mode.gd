@@ -34,6 +34,11 @@ func on_piece_dropped(player_id: int, piece_id: int) -> void:
 		_use(player_id, piece_id)
 
 
+func on_player_left(player_id: int) -> void:
+	while not finished and _lives.is_alive(player_id):
+		_lives.lose_life(player_id)
+
+
 func get_hud_state(player_id: int) -> Dictionary:
 	return {"lives": _lives.lives_of(player_id), "pieces_left": maxi(_budget - used(player_id), 0)}
 

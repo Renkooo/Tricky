@@ -15,6 +15,7 @@ const HOST_ID := 1
 const CONNECT_TIMEOUT_S := 8.0
 const KICK_DELAY_S := 0.3  ## lets the reject message reach the peer before disconnecting it
 const DEFAULT_NAME := "Player"
+const STATS_WINDOW_S := 1.0
 
 enum State { OFFLINE, HOSTING, CONNECTING, CONNECTED }
 
@@ -23,6 +24,8 @@ var player_name: String = DEFAULT_NAME
 ## Non-empty = the host rejects new peers with this reason (lobby sets it while a match runs).
 var join_lock: String = ""
 var lobby: NetLobby
+var match_sync: MatchSync  ## gameplay RPC hub (net/match_sync.gd), /root/Net/Sync
+var tower_sync: TowerSync  ## snapshots (net/tower_sync.gd), /root/Net/TowerSync
 ## Dev simulation for send_unreliable (Settings [dev] latency_ms / loss_pct).
 var latency_ms: int = 0
 var loss_pct: float = 0.0
@@ -31,6 +34,13 @@ var _state: State = State.OFFLINE
 var _names: Dictionary[int, String] = {}  ## accepted remote peers (host side)
 var _delayed: Array[Dictionary] = []
 var _attempt: int = 0
+var _tx_total: int = 0
+var _rx_total: int = 0
+var _win_start: int = 0
+var _win_tx: int = 0
+var _win_rx: int = 0
+var _tx_bps: float = 0.0
+var _rx_bps: float = 0.0
 
 
 func _ready() -> void:
@@ -40,6 +50,12 @@ func _ready() -> void:
 	lobby = NetLobby.new()
 	lobby.name = "Lobby"  # same node path on every peer (RPC routing)
 	add_child(lobby)
+	match_sync = MatchSync.new()
+	match_sync.name = "Sync"
+	add_child(match_sync)
+	tower_sync = TowerSync.new()
+	tower_sync.name = "TowerSync"
+	add_child(tower_sync)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
@@ -138,8 +154,27 @@ func send_unreliable(node: Node, method: StringName, to_peer: int, args: Array =
 			"peer": to_peer, "args": args})
 
 
+## Bandwidth of the unreliable traffic (snapshots, HUD states): {tx_bps, rx_bps, tx_total, rx_total}
+## in bytes (payload, ENet / UDP headers not counted). For a future F1 panel.
+func stats() -> Dictionary:
+	return {"tx_bps": _tx_bps, "rx_bps": _rx_bps, "tx_total": _tx_total, "rx_total": _rx_total}
+
+
+## Receivers of unreliable RPCs report their payload size here.
+func note_rx(bytes: int) -> void:
+	_rx_total += bytes
+	_win_rx += bytes
+
+
 func _process(_delta: float) -> void:
 	var now: int = Time.get_ticks_msec()
+	if now - _win_start >= int(STATS_WINDOW_S * 1000.0):
+		var secs: float = (now - _win_start) / 1000.0
+		_tx_bps = _win_tx / secs
+		_rx_bps = _win_rx / secs
+		_win_start = now
+		_win_tx = 0
+		_win_rx = 0
 	while not _delayed.is_empty() and _delayed[0].due <= now:  # due times are monotonic
 		var d: Dictionary = _delayed.pop_front()
 		if is_online() and is_instance_valid(d.node):
@@ -147,6 +182,9 @@ func _process(_delta: float) -> void:
 
 
 func _send_now(node: Node, method: StringName, to_peer: int, args: Array) -> void:
+	var n: int = var_to_bytes(args).size() * (peers().size() if to_peer == 0 else 1)
+	_tx_total += n
+	_win_tx += n
 	node.callv("rpc_id", [to_peer, method] + args)
 
 

@@ -7,12 +7,12 @@ func _piece(i: int, meta: bool = false) -> Dictionary:
 	var p: Dictionary = {"id": i, "x": -300.5 + i * 7.25, "y": -1000.0 - i * 3.125, "rot": -3.0 + i * 0.07,
 			"asleep": i % 2 == 0, "has_meta": meta}
 	if meta:
-		p.merge({"kind": i % 7, "material": i % 5})
+		p.merge({"kind": i % 7, "rot_index": i % 4, "material": i % 5})
 	return p
 
 
 func test_round_trip_full() -> void:
-	var s: Dictionary = {"tower_id": 3, "seq": 65535, "base_y": 64.0, "spawn_top_y": -1280.5, "shift_cells": -2,
+	var s: Dictionary = {"tower_id": 3, "seq": 65535, "base_y": 64.0, "spawn_top_y": -1280.5, "shift_cells": -2, "full": true,
 			"falling": {"id": 12, "kind": 4, "rot_index": 3, "x": -96.0, "y": -1100.25},
 			"pieces": [_piece(1, true), _piece(2), _piece(40000, true)]}
 	var d: Dictionary = TowerSnapshot.decode(TowerSnapshot.encode(s))
@@ -29,6 +29,8 @@ func test_round_trip_full() -> void:
 	assert_eq(d.pieces[2].id, 40000)
 	assert_eq(d.pieces[0].kind, 1)
 	assert_eq(d.pieces[0].material, 1)
+	assert_eq(d.pieces[0].rot_index, 1)
+	assert_true(d.full)
 	assert_false(d.pieces[1].has_meta)
 	assert_true(d.pieces[1].asleep)
 	assert_almost_eq(d.pieces[0].x, -293.25, EPS)

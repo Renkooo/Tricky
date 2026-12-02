@@ -38,8 +38,9 @@ func setup(match_ctx: MatchContext) -> void:
 func on_piece_settled(player_id: int, piece_id: int) -> void:
 	if finished or _done[player_id]:
 		return
-	var tower: Tower = ctx.towers[player_id]
-	for p in tower.get_settled_pieces():
+	var tower: Object = ctx.towers[player_id]
+	var pieces: Array = tower.get_settled_pieces()
+	for p: Object in pieces:
 		if p.id == piece_id and _laser.touches(p.top_cells(), tower.shift_cells):
 			tower.remove_piece(piece_id)
 			_laser_hit[player_id] = true
@@ -51,7 +52,7 @@ func on_piece_dropped(player_id: int, _piece_id: int) -> void:
 	if finished or _done[player_id]:
 		return
 	if ctx.mode_values.get("drop_penalty", SHIFT_TOWER) == SHIFT_TOWER:
-		var tower: Tower = ctx.towers[player_id]
+		var tower: Object = ctx.towers[player_id]
 		if _platform_top + 3.0 + tower.shift_cells < _laser.row():
 			tower.shift_up(1)
 		_purge[player_id] = true
@@ -61,12 +62,17 @@ func on_piece_dropped(player_id: int, _piece_id: int) -> void:
 			_purge[id] = true
 
 
+func on_player_left(player_id: int) -> void:
+	if not finished and not _done[player_id]:
+		_end_player(player_id)
+
+
 func on_tick(delta: float) -> void:
 	super(delta)
 	for id: int in _purge.keys():
 		_purge.erase(id)
 		if not _done[id]:
-			var tower: Tower = ctx.towers[id]
+			var tower: Object = ctx.towers[id]
 			for pid in _laser.touching_ids(tower.get_settled_pieces(), tower.shift_cells):
 				tower.remove_piece(pid)
 
@@ -86,7 +92,7 @@ func get_round_result() -> Dictionary:
 
 
 func _live_score(player_id: int) -> int:
-	var tower: Tower = ctx.towers[player_id]
+	var tower: Object = ctx.towers[player_id]
 	return _laser.count_below(tower.get_settled_pieces(), tower.shift_cells)
 
 
