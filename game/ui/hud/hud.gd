@@ -11,6 +11,7 @@ var _count: Label
 var _alert: Label
 var _preview: PiecePreview
 var _pause: Control
+var _resume: Button
 var _wind: Dictionary = {}  ## {dir, left, active} while a gust is announced / blowing
 var _tilt: Dictionary = {}  ## {deg, left, active}
 
@@ -53,7 +54,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and Match.phase in [Match.Phase.COUNTDOWN, Match.Phase.PLAYING]:
+	if event.is_action_pressed("pause") and Match.phase in [Match.Phase.COUNTDOWN, Match.Phase.PLAYING]:
 		_set_paused(not _pause.visible)
 		get_viewport().set_input_as_handled()
 
@@ -88,7 +89,7 @@ func _set_paused(on: bool) -> void:
 	_pause.visible = on
 	get_tree().paused = on
 	if on:
-		(_pause.get_node("Box/Resume") as Button).grab_focus()
+		_resume.grab_focus()
 
 
 func _to_menu() -> void:
@@ -117,6 +118,7 @@ func _build_pause() -> void:
 	box.add_child(title)
 	var resume := Button.new()
 	resume.name = "Resume"
+	_resume = resume
 	resume.text = "Pokračovať"
 	resume.pressed.connect(_set_paused.bind(false))
 	box.add_child(resume)
