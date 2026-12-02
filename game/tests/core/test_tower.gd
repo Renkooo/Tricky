@@ -53,3 +53,8 @@ func test_stack_of_pieces_stays_on_platform() -> void:
 	print("stack height: ", _tower.get_top_height_cells())
 	assert_gt(_tower.get_top_height_cells(), 1.5)
 	assert_gte(get_signal_emit_count(_tower, "piece_settled"), 5)
+
+
+func test_spawn_is_high_above_empty_platform() -> void:
+	var cells: float = -_tower.get_spawn_top_y() / Grid.CELL - _tower.get_base_y() / Grid.CELL
+	assert_gte(cells, float(Tower.SPAWN_CLEARANCE_CELLS))

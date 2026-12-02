@@ -82,6 +82,13 @@ func settled_count() -> int
 var material_id: String                 # applies to pieces landing afterwards
 func apply_force_all(force: Vector2, duration: float) -> void   # wind, quake helpers
 func get_top_height_cells() -> float
+func get_spawn_top_y() -> float         # local px y of the latest spawned piece's top (camera range top)
+func get_base_y() -> float              # local px y of the platform's bottom (camera range bottom)
+
+# core/tower/tower_camera.gd  (Camera2D)
+static func fit(bottom_y: float, top_y: float, viewport: Vector2, min_width := 0.0) -> Dictionary  # {zoom, center_y}
+func frame_range(bottom_y: float, top_y: float, center_x: float, min_width := 0.0) -> void  # M3: call per frame with the UNION of towers
+func track(tower: Tower, center_x: float, platform_width_px := 0.0) -> void  # single tower: derives the range itself
 
 # modes/game_mode.gd  (extends Node)
 func setup(match_ctx: MatchContext) -> void      # rules, players, towers

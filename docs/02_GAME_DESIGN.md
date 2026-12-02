@@ -167,10 +167,11 @@ Material comes from the mode/difficulty default, and can be overridden per piece
 Each player chooses in the lobby (synced to everyone): name, character (wizard-like avatar standing next to the tower; original designs), block skin (texture set), accent color, celebration effect. Cosmetics never change physics.
 
 ## 12. Camera & screen layout
-- Each tower has its own view; camera follows the highest point of that tower smoothly.
-- Local player's tower is large (≈50 % of screen), opponents' towers are in a strip of smaller views (all visible, labelled with name, lives/score, spell icons).
-- Co-op: team tower large.
-
+- The camera frames a **vertical range** of world height: from the lowest interesting point (platform / tower base) up to the spawn area. Zoom adapts so the whole range fits; while the tower is short you see the whole tower plus the spawn area.
+- Zoom has a limit (max visible height). When the range is taller than that, the view keeps the **spawn area and the top part** of the tower; the lower part is cropped.
+- Pieces spawn high enough above the tower top that the player has time to aim (constant `SPAWN_CLEARANCE_CELLS`, tuned by playtest).
+- **Multiplayer (René, 2026-12-02): one shared view for everyone.** All towers are on one screen side by side, and the vertical range is the **union over all players** — from the lowest player's tower top/base to the highest player's spawn — so every player always sees where their piece lands. Everybody sees the same framing. If the range exceeds the zoom limit, the view keeps every player's spawn + top area visible as much as possible (exact rule decided in M3 playtests).
+- Co-op: the team tower is framed the same way.
 ## 13. AI bots
 - Run on the host (or locally in Training). Use the same input actions as humans (no cheating physics).
 - Skill levels: Easy (slow, random mistakes), Medium, Hard (fast, good placements, uses spells smartly).

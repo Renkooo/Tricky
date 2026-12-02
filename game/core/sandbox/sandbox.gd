@@ -13,7 +13,6 @@ var _cam: TowerCamera
 
 func _ready() -> void:
 	_cam = TowerCamera.new()
-	_cam.zoom = Vector2.ONE * 1.5
 	add_child(_cam)
 	var input := PlayerInput.new()
 	add_child(input)
@@ -48,7 +47,7 @@ func _restart() -> void:
 	_tower.height_changed.connect(func(_h: float) -> void: _refresh())
 	_tower.piece_settled.connect(func(_id: int) -> void: _refresh())
 	_tower.piece_dropped.connect(func(id: int) -> void: print("piece dropped: ", id))
-	_cam.track(_tower, float(map["grid"]["w"]) * Grid.CELL * 0.5)
+	_cam.track(_tower, float(map["grid"]["w"]) * Grid.CELL * 0.5, _platform_width_px(map))
 	_refresh()
 
 
@@ -58,3 +57,12 @@ func _refresh() -> void:
 		names.append(PieceDefs.Kind.keys()[k])
 	_label.text = "Height: %.1f   Next: %s   (F1 = debug)" % [
 			_tower.get_top_height_cells(), " ".join(names)]
+
+
+func _platform_width_px(map: Dictionary) -> float:
+	var lo: int = 1000000
+	var hi: int = -1000000
+	for c: Dictionary in map.get("platform", []):
+		lo = mini(lo, int(c["x"]))
+		hi = maxi(hi, int(c["x"]))
+	return float(maxi(hi - lo + 1, 0)) * Grid.CELL
