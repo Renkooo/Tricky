@@ -50,7 +50,7 @@ func _process(delta: float) -> void:
 	var snap: Dictionary = build_snapshot(_since_full >= FULL_INTERVAL_S)
 	if snap.full:
 		_since_full = 0.0
-		print("[tower_sync] full snapshot of player %d: %d pieces" % [_pid, snap.pieces.size()])
+		print_verbose("[tower_sync] full snapshot of player %d: %d pieces" % [_pid, snap.pieces.size()])
 	Net.send_unreliable(self, &"_rx_snapshot", 0 if Net.is_host() else Net.HOST_ID, [TowerSnapshot.encode(snap)])
 
 

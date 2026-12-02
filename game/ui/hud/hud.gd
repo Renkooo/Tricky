@@ -87,7 +87,7 @@ func _wire_modifiers() -> void:
 
 func _set_paused(on: bool) -> void:
 	_pause.visible = on
-	get_tree().paused = on
+	get_tree().paused = on and not Net.is_online()  # online: overlay only, the match keeps running
 	if on:
 		_resume.grab_focus()
 
