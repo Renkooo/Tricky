@@ -1,0 +1,103 @@
+class_name SoloSetup
+extends Control
+## Solo setup screen: mode, map, difficulty, rounds. Emits `start_requested(cfg)` (a
+## Match.configure dictionary) or `back_requested`. Built in code, keyboard navigable.
+
+signal start_requested(cfg: Dictionary)
+signal back_requested
+
+var _mode: OptionButton
+var _map: OptionButton
+var _difficulty: OptionButton
+var _rounds: HSlider
+var _rounds_label: Label
+var _modes: Array[String] = []
+var _maps: Array[String] = []  ## parallel to the map options after "Náhodná"
+var _difficulties: Array[String] = []
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size.x = 420.0
+	center.add_child(box)
+	var title := Label.new()
+	title.text = "Hrať sólo"
+	title.add_theme_font_size_override("font_size", 48)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	_modes.assign(Registry.modes.keys())
+	_modes.sort()
+	_mode = _option(box, "Režim")
+	for id in _modes:
+		_mode.add_item(SoloSetupCfg.mode_name(id))
+	_mode.item_selected.connect(_fill_maps)
+	_map = _option(box, "Mapa")
+	_difficulties.assign(Registry.presets.keys())
+	_difficulties.sort_custom(func(a: String, b: String) -> bool: return _diff_order(a) < _diff_order(b))
+	_difficulty = _option(box, "Obtiažnosť")
+	for id in _difficulties:
+		_difficulty.add_item(SoloSetupCfg.difficulty_name(id))
+	_difficulty.select(maxi(_difficulties.find("medium"), 0))
+	_rounds_label = Label.new()
+	box.add_child(_rounds_label)
+	_rounds = HSlider.new()
+	_rounds.min_value = SoloSetupCfg.MIN_ROUNDS
+	_rounds.max_value = SoloSetupCfg.MAX_ROUNDS
+	_rounds.step = 1
+	_rounds.value = SoloSetupCfg.DEFAULT_ROUNDS
+	_rounds.value_changed.connect(func(_v: float) -> void: _update_rounds_label())
+	box.add_child(_rounds)
+	_update_rounds_label()
+	var start := Button.new()
+	start.text = "Štart"
+	start.pressed.connect(func() -> void: start_requested.emit(current_cfg()))
+	box.add_child(start)
+	var back := Button.new()
+	back.text = "Späť"
+	back.pressed.connect(back_requested.emit)
+	box.add_child(back)
+	_fill_maps()
+	_mode.grab_focus()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		back_requested.emit()
+		get_viewport().set_input_as_handled()
+
+
+## The Match.configure dictionary for the current selection.
+func current_cfg() -> Dictionary:
+	var map_idx: int = _map.selected
+	var map_id: String = Match.RANDOM_MAP if map_idx <= 0 else _maps[map_idx - 1]
+	return SoloSetupCfg.build(_modes[_mode.selected], map_id, _difficulties[_difficulty.selected],
+			int(_rounds.value))
+
+
+func _fill_maps(_idx: int = 0) -> void:
+	_maps = Registry.maps_for_mode(_modes[_mode.selected])
+	_map.clear()
+	_map.add_item("Náhodná")
+	for id in _maps:
+		_map.add_item(String(Registry.maps[id].get("name", id)))
+
+
+func _option(box: VBoxContainer, caption: String) -> OptionButton:
+	var l := Label.new()
+	l.text = caption
+	box.add_child(l)
+	var o := OptionButton.new()
+	box.add_child(o)
+	return o
+
+
+func _update_rounds_label() -> void:
+	_rounds_label.text = "Počet kôl: %d" % int(_rounds.value)
+
+
+func _diff_order(id: String) -> int:
+	return ["easy", "medium", "hard"].find(id) if id in ["easy", "medium", "hard"] else 99

@@ -2,8 +2,9 @@ class_name MatchScene
 extends Node2D
 ## Plays the rounds of Match (docs/03 §6): one Tower per player side by side, one shared camera
 ## framing the union of their ranges, the mode node, and the local player's input.
-## The UI agent puts the real HUD into %HudLayer (it can read `mode`, `towers`, Match);
-## DebugLabel is a placeholder.
+## The HUD (ui/hud/hud.gd) is mounted into %HudLayer and reads `mode`, `towers` and Match.
+
+signal round_built  ## towers + mode of a new round exist (the HUD re-wires its modifier warnings)
 
 const _TOWER: PackedScene = preload("res://core/tower/tower.tscn")
 const TOWER_GAP_CELLS := 6  ## empty cells between neighbouring maps
@@ -17,8 +18,6 @@ var _stride_px: float = 0.0
 var _platform_px: float = 0.0
 var _over: bool = false
 
-@onready var _label: Label = %DebugLabel
-
 
 func _ready() -> void:
 	_cam = TowerCamera.new()
@@ -28,6 +27,9 @@ func _ready() -> void:
 	_input.command.connect(_on_command)
 	add_child(_input)
 	Match.phase_changed.connect(_on_phase)
+	var hud := Hud.new()
+	hud.scene = self
+	%HudLayer.add_child(hud)
 	if Match.phase == Match.Phase.COUNTDOWN:
 		_build_round()
 
@@ -38,7 +40,6 @@ func _process(delta: float) -> void:
 	if Match.phase == Match.Phase.PLAYING:
 		mode.on_tick(delta)
 	_frame_camera()
-	_label.text = _debug_text()
 
 
 func _on_phase(phase: int) -> void:
@@ -67,6 +68,9 @@ func _build_round() -> void:
 		tower.piece_settled.connect(func(pid: int) -> void: _forward(id, pid, true))
 		tower.piece_dropped.connect(func(pid: int) -> void: _forward(id, pid, false))
 		towers[id] = tower
+		var lines := TowerLines.new()
+		tower.add_child(lines)
+		lines.setup(ctx, tower)
 	ctx.towers = towers
 	var script: GDScript = load(Registry.modes[ctx.mode_id]["script"])
 	mode = script.new()
@@ -77,6 +81,7 @@ func _build_round() -> void:
 	_over = false
 	_cam.position = Vector2.ZERO
 	_frame_camera()
+	round_built.emit()
 
 
 func _forward(player_id: int, piece_id: int, settled: bool) -> void:
@@ -139,15 +144,3 @@ func _platform_width_px(map: Dictionary) -> float:
 		hi = maxi(hi, int(c["x"]))
 	return float(maxi(hi - lo + 1, 0)) * Grid.CELL
 
-
-func _debug_text() -> String:
-	var lines: PackedStringArray = ["%s / %s   round %d/%d   phase %s" % [Match.mode_id, Match.map_id,
-			Match.round_index, Match.rounds, Match.Phase.keys()[Match.phase]]]
-	if Match.phase == Match.Phase.COUNTDOWN:
-		lines.append("Start in %d" % ceili(Match.countdown_left))
-	var hud: Dictionary = mode.get_hud_state(Match.local_player_id)
-	for k: String in hud:
-		lines.append("%s: %s" % [k, hud[k]])
-	if _over:
-		lines.append("Round over")
-	return "\n".join(lines)

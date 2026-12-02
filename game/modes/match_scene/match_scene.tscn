@@ -7,8 +7,3 @@ script = ExtResource("1")
 
 [node name="HudLayer" type="CanvasLayer" parent="."]
 unique_name_in_owner = true
-
-[node name="DebugLabel" type="Label" parent="HudLayer"]
-unique_name_in_owner = true
-offset_left = 16.0
-offset_top = 16.0
