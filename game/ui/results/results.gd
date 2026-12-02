@@ -1,7 +1,7 @@
 class_name Results
 extends Control
 ## Round results (overlay over the frozen match) or final standings (`final = true`).
-## Reads Match; emits `chosen("next" | "again" | "menu")`. Built in code, keyboard navigable.
+## Reads Match; emits `chosen("next" | "again" | "lobby" | "menu")`. Built in code, keyboard navigable.
 
 signal chosen(action: String)
 
@@ -27,11 +27,20 @@ func _ready() -> void:
 	_label(box, "Overall standings", 24)
 	_label(box, "\n".join(standing_lines()), 20)
 	var first: Button
+	var online: bool = Net.is_online()
 	if not final:
-		first = _button(box, "Next round", "next")
+		if not online or Net.is_host():
+			first = _button(box, "Next round", "next")
+		else:
+			_label(box, "Waiting for host…", 24)
+	elif online:
+		first = _button(box, "Back to lobby", "lobby")
 	else:
 		first = _button(box, "Play again", "again")
-	_button(box, "Main menu", "menu")
+	if first == null:
+		_button(box, "Leave", "menu").grab_focus()
+		return
+	_button(box, "Leave" if online else "Main menu", "menu")
 	first.grab_focus()
 
 
