@@ -3,15 +3,15 @@ extends RefCounted
 ## Overlap test of a piece's cells against physics bodies (platform + settled pieces).
 ## Cells are tested slightly shrunk (Tuning.piece_probe_skin) so resting contact does not count.
 
-const _MASK := 1  # platform and settled pieces live on the default layer
+const _MASK := 1  # platform and settled pieces live on the default layer (co-op: teammates' FallingProxy on layers 2+)
 const _MAX_CONTACTS := 8
 
 
 ## True if any cell of a piece with top-left `origin` (global px) overlaps a body. `graze` px are
 ## cut off both sides of every cell, so an overlap narrower than that is ignored.
 static func blocked(space: PhysicsDirectSpaceState2D, cells: Array[Vector2i], origin: Vector2,
-		graze: float = 0.0) -> bool:
-	var q: PhysicsShapeQueryParameters2D = _query(graze)
+		graze: float = 0.0, mask: int = _MASK) -> bool:
+	var q: PhysicsShapeQueryParameters2D = _query(graze, mask)
 	for c in cells:
 		q.transform = _cell_xf(c, origin)
 		if not space.intersect_shape(q, 1).is_empty():
@@ -21,8 +21,9 @@ static func blocked(space: PhysicsDirectSpaceState2D, cells: Array[Vector2i], or
 
 ## Deepest penetration (px) of any cell into a body; 0 if not blocked. Used to tell whether a
 ## move makes an existing overlap worse (a tilted tower can already overlap the falling piece).
-static func depth(space: PhysicsDirectSpaceState2D, cells: Array[Vector2i], origin: Vector2) -> float:
-	var q: PhysicsShapeQueryParameters2D = _query()
+static func depth(space: PhysicsDirectSpaceState2D, cells: Array[Vector2i], origin: Vector2,
+		mask: int = _MASK) -> float:
+	var q: PhysicsShapeQueryParameters2D = _query(0.0, mask)
 	var deepest: float = 0.0
 	var any: bool = false
 	for c in cells:
@@ -36,13 +37,13 @@ static func depth(space: PhysicsDirectSpaceState2D, cells: Array[Vector2i], orig
 	return maxf(deepest, 0.001) if any else 0.0
 
 
-static func _query(graze: float = 0.0) -> PhysicsShapeQueryParameters2D:
+static func _query(graze: float, mask: int) -> PhysicsShapeQueryParameters2D:
 	var side: float = Grid.CELL - 2.0 * Tuning.piece_probe_skin
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(side - 2.0 * graze, side)
 	var q := PhysicsShapeQueryParameters2D.new()
 	q.shape = shape
-	q.collision_mask = _MASK
+	q.collision_mask = mask
 	return q
 
 
