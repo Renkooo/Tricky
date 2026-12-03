@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "id": "level_14",
+  "order": 14,
+  "name": "Seesaw Rock",
+  "intro": "CAMPAIGN_L14_INTRO",
+  "map": "campaign_seesaw",
+  "mode": "race",
+  "difficulty": "medium",
+  "goal": {
+    "finish_line": 12,
+    "hold_time_s": 1.5
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "dropped": 5
+    },
+    "3": {
+      "dropped": 2,
+      "pieces_used": 15
+    }
+  },
+  "spells": false
+}

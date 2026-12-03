@@ -1,0 +1,31 @@
+{
+  "format_version": 1,
+  "id": "level_18",
+  "order": 18,
+  "name": "Tornado Alley",
+  "intro": "CAMPAIGN_L18_INTRO",
+  "map": "campaign_seesaw",
+  "mode": "chaos",
+  "difficulty": "hard",
+  "goal": {
+    "finish_line": 14,
+    "hold_time_s": 1.5
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "dropped": 6
+    },
+    "3": {
+      "dropped": 3
+    }
+  },
+  "bots": [
+    {
+      "skill": "hard"
+    }
+  ],
+  "spells": true
+}

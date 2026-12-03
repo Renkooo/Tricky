@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "id": "level_03",
+  "order": 3,
+  "name": "Lives",
+  "intro": "CAMPAIGN_L03_INTRO",
+  "map": "campaign_stairs_01",
+  "mode": "survival",
+  "difficulty": "easy",
+  "goal": {
+    "pieces": 14,
+    "lives": 4
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "lives_left": 3
+    },
+    "3": {
+      "lives_left": 4
+    }
+  },
+  "spells": false
+}

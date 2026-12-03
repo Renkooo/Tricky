@@ -38,7 +38,11 @@ static func merge_mode_values(mode_def: Dictionary, map: Dictionary, difficulty_
 
 
 ## Map line (`finish` / `laser`) as a height in cells; INF when the map does not define it.
+## A mode value `<key>_line` (campaign goal / host override) wins over the map.
 func line(key: String) -> float:
+	var o: Variant = mode_values.get(key + "_line")
+	if o is float or o is int:
+		return float(o)
 	var v: Variant = (map.get("lines", {}) as Dictionary).get(key)
 	return float(v) if v is float or v is int else INF
 

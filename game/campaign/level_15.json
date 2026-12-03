@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "id": "level_15",
+  "order": 15,
+  "name": "Storm Warning",
+  "intro": "CAMPAIGN_L15_INTRO",
+  "map": "chaos_storm_seesaw",
+  "mode": "chaos",
+  "difficulty": "medium",
+  "goal": {
+    "finish_line": 12,
+    "hold_time_s": 1.5
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "dropped": 6
+    },
+    "3": {
+      "dropped": 3,
+      "pieces_used": 17
+    }
+  }
+}

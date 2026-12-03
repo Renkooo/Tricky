@@ -1,0 +1,29 @@
+{
+  "format_version": 1,
+  "id": "level_09",
+  "order": 9,
+  "name": "Tilting World",
+  "intro": "CAMPAIGN_L09_INTRO",
+  "map": "campaign_holes",
+  "mode": "survival",
+  "difficulty": "medium",
+  "goal": {
+    "pieces": 22,
+    "lives": 3
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "lives_left": 2
+    },
+    "3": {
+      "lives_left": 3
+    }
+  },
+  "rule_overrides": {
+    "gravity_tilt": 0.5
+  },
+  "spells": false
+}

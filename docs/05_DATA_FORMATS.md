@@ -116,11 +116,15 @@ opacity, material and piece count). Its script interprets those values.
 
 ## 5. Campaign level (`game/campaign/level_<nn>.json`)
 ```json
-{ "format_version": 1, "id": "level_01", "name": "Prvé kroky",
+{ "format_version": 1, "id": "level_03", "order": 3, "name": "Lives", "intro": "CAMPAIGN_L03_INTRO",
   "map": "campaign_stairs_01", "mode": "survival", "difficulty": "easy",
-  "rule_overrides": { "lives": 5 }, "goal": { "pieces": 15 },
-  "bots": [], "stars": { "1": "finish", "2": "lives>=3", "3": "lives==5" } }
+  "goal": { "pieces": 12, "lives": 5 }, "rule_overrides": { "friction": 0.2 },
+  "bots": [ { "skill": "easy" } ], "spells": false,
+  "stars": { "1": { "finish": true }, "2": { "lives_left": 3 }, "3": { "lives_left": 5, "dropped": 0 } } }
 ```
+`order` sorts the campaign (unique, > 0); level N+1 is unlocked once N has >= 1 star. `goal` is passed as host `mode_values` (survival `pieces`/`lives`, race `hold_time_s`, chaos `base_goal`, ...) plus `finish_line` / `laser_line` (heights in cells; override the map's `lines`; must stay below the spawn). Puzzle: `goal.score` = pieces below the laser needed to count as "finish". `rule_overrides` = flat RuleSet fields (wind, gravity_tilt, friction, ...). `bots` = opponents (player 0 is always the human); `spells` omitted = the mode default. `intro` = tr key in `ui/strings.csv`. One round per level.
+**Stars:** each star lists conditions; star k needs the conditions of stars 1..k (cumulative); star 1 failed = 0 stars (level failed). Vocabulary: `finish` (bool: reached the line / won the round / puzzle score reached), `lives_left` >=, `time_s` <=, `pieces_used` <= (placed + dropped), `height` >=, `score` >=, `dropped` <=. Progress: `user://campaign.cfg` `[stars] level_id = 0..3` (best only).
+Round stats used by the stars: `GameMode.full_round_result()` = mode `get_round_result()` + `placed`, `dropped`, `time_s`, `height` per player.
 
 ## 6. Settings (`user://settings.cfg`, Godot ConfigFile)
 Sections: `[player]` name, character ("c1".."c6"), skin ("s1".."s6"), color (hex "rrggbb", one of `Cosmetics.colors()`; set only once the player picks) · `[input]` per action an Array of up to 2 physical keycodes, plus `das`/`arr` (s, override Tuning) · `[audio]` master/music/sfx (0..1), mute · `[video]` fullscreen, vsync, ui_scale (0.75-1.5), screen_shake · `[net]` last_ip, port · `[dev]` latency_ms, loss_pct.

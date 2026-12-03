@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "id": "level_17",
+  "order": 17,
+  "name": "Last One Standing",
+  "intro": "CAMPAIGN_L17_INTRO",
+  "map": "campaign_crumble_wide",
+  "mode": "battle_royale",
+  "difficulty": "hard",
+  "goal": {
+    "lives": 5,
+    "crumble_interval_s": 70,
+    "lowest_interval_s": 15
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "lives_left": 2
+    },
+    "3": {
+      "lives_left": 4
+    }
+  },
+  "bots": [
+    {
+      "skill": "medium"
+    },
+    {
+      "skill": "medium"
+    },
+    {
+      "skill": "hard"
+    }
+  ],
+  "spells": true
+}

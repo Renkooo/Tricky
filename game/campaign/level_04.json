@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "id": "level_04",
+  "order": 4,
+  "name": "The L",
+  "intro": "CAMPAIGN_L04_INTRO",
+  "map": "campaign_lshape",
+  "mode": "survival",
+  "difficulty": "easy",
+  "goal": {
+    "pieces": 20,
+    "lives": 3
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "lives_left": 2
+    },
+    "3": {
+      "lives_left": 3
+    }
+  },
+  "spells": false
+}

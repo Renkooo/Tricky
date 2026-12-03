@@ -1,0 +1,31 @@
+{
+  "format_version": 1,
+  "id": "level_07",
+  "order": 7,
+  "name": "Icy Ledge",
+  "intro": "CAMPAIGN_L07_INTRO",
+  "map": "campaign_ledge",
+  "mode": "race",
+  "difficulty": "medium",
+  "goal": {
+    "finish_line": 16,
+    "hold_time_s": 1.5
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "dropped": 3
+    },
+    "3": {
+      "dropped": 1,
+      "pieces_used": 19
+    }
+  },
+  "rule_overrides": {
+    "friction": 0.2,
+    "bounce": 0.02
+  },
+  "spells": false
+}
