@@ -1,35 +1,76 @@
-# Tricky — inštrukcie pre agentov
+# Tricky
 
-Tento priečinok obsahuje kompletné zadanie hry **Tricky** (pracovný názov): fyzikálny Tetris inšpirovaný Tricky Towers, s multiplayerom cez sieť pre max. 6 hráčov, viacerými režimami, kúzlami, AI botmi a editorom máp. Výsledok sú dva zipy: Windows (`.exe`) a macOS (`.app`); Mac a Windows hráči hrajú spolu.
+Fyzikálna párty hra: skladaj padajúce kocky do čo najstabilnejšej veže. Hraj sám, proti botom alebo s kamarátmi po sieti (max. 6 hráčov, Windows a Mac spolu).
 
-## Ako to použiť (Claude Code)
+## Inštalácia
 
-1. Nainštaluj **Godot 4** (posledná stabilná 4.x, štandardná verzia – nie .NET), **git** a **Claude Code**.
-2. Otvor terminál v tomto priečinku a spusti `claude`.
-   - `.claude/settings.json` zapne **orchestrátora** ako hlavného agenta automaticky.
-   - Subagenti (core-gameplay, networking, game-modes, …) sú v `.claude/agents/` – orchestrátor ich volá sám. Zoznam uvidíš príkazom `/agents`.
-3. Napíš: **„Začni milestone M0.“**
-4. Po každom milestone sa orchestrátor zastaví a dá ti checklist „Ako otestovať“. Otestuj, potom napíš napr. „OK, pokračuj M1.“
+Stiahni si najnovšiu verziu z [Releases](https://github.com/Renkooo/Tricky/releases/latest) a rozbaľ ju. Nič iné netreba inštalovať.
 
-Ak chceš niektorého agenta zavolať ručne: `@agent-networking oprav ...` alebo „Použi subagenta map-editor na ...“.
+**Windows** (64-bit): spusti `Tricky.exe`. Ak sa ukáže „Windows protected your PC“, klikni na *More info → Run anyway*.
 
-## Štruktúra
+**macOS** (Intel aj Apple Silicon): pri prvom spustení klikni na `Tricky.app` pravým tlačidlom a zvoľ *Open*. Ak to systém odmietne, otvor *System Settings → Privacy & Security* a klikni na *Open Anyway*. Ak hlási poškodenú aplikáciu, spusti raz v Termináli:
 
-| Súbor | Obsah |
+```
+xattr -dr com.apple.quarantine /cesta/k/Tricky.app
+```
+
+Aplikácia nie je podpísaná vývojárskym certifikátom, preto sa systém pýta.
+
+## Ovládanie
+
+| Kláves | Akcia |
 |---|---|
-| `CLAUDE.md` | Vstupný bod pre agentov – pravidlá, mapa dokumentov |
-| `docs/01_VISION.md` | Čo hra je, pre koho, čo je „hotovo" |
-| `docs/02_GAME_DESIGN.md` | Režimy, obtiažnosti, kúzla, chaos, ovládanie, kocky, podstavy |
-| `docs/03_ARCHITECTURE.md` | Moduly, priečinky, scény, autoloady, rozhrania |
-| `docs/04_NETWORKING.md` | Sieťový model, lobby, synchronizácia veží |
-| `docs/05_DATA_FORMATS.md` | JSON formát máp, presetov, nastavení |
-| `docs/06_ART_AUDIO.md` | Vizuálny štýl (maľovaný, Ghibli nálada), zvuk |
-| `docs/07_CODING_STANDARDS.md` | Pravidlá kódu – jednoduchý, modulárny, testovateľný |
-| `docs/08_ROADMAP.md` | Milestony M0–M10 s akceptačnými kritériami |
-| `docs/09_TESTING_RELEASE.md` | Testovanie, export .exe, balenie do zipu |
-| `agents/*.md` | Zadania pre jednotlivé role agentov |
-| `data/` | Ukážkové mapy a presety obtiažností |
+| A / D | posun o pol políčka |
+| U / I | posun o celé políčko |
+| S | rýchlejšie padanie |
+| W | okamžité zhodenie |
+| Medzerník, M | otočenie doprava |
+| N | otočenie doľava |
+| J | kúzlo, ktoré pomôže tebe |
+| K | kúzlo proti súperovi |
+| 1–6 | výber súpera pre kúzlo |
+| Esc | pauza |
 
-## Hranie s kamošmi (keď bude hotové)
+Všetky klávesy sa dajú zmeniť v *Settings → Controls*.
 
-Všetci si nainštalujte **Tailscale** (alebo Radmin VPN / ZeroTier) a pridajte sa do jednej siete. Host dá *Hostovať hru*, ostatní *Pripojiť* a zadajú jeho Tailscale IP. Port: UDP 7777.
+## Režimy
+
+| Režim | Cieľ |
+|---|---|
+| Race | prvý postav vežu po cieľovú čiaru |
+| Survival | polož všetky kocky a nepríď o životy |
+| Puzzle | polož čo najviac kociek a neprekroč laser |
+| Co-op | tím stavia na spoločnej plošine |
+| Sabotage | za čisté ukladanie kupuj súperom zlé kocky |
+| Battle Royale | vydrž najdlhšie na rozpadajúcej sa plošine |
+| Chaos | Race alebo Survival s vetrom, náklonom a náhodnými udalosťami |
+
+Za každé kolo dostane prvý 3 poháre, druhý 2 a tretí 1. Po poslednom kole vyhráva hráč s najviac pohármi.
+
+## Kúzla
+
+Kúzlo získaš, keď sa padajúcou kockou dotkneš čarovnej guľôčky. Na obťažnosti Medium a Hard ho v niektorých režimoch dostaneš aj za **fialovú čiaru**: kúzlo pre seba aj proti súperom (v Puzzle len pre seba), vždy len do prázdneho miesta. Použiješ ho klávesom J alebo K.
+
+## Hra pre jedného
+
+- **Play solo** – ľubovoľný režim, mapa a obťažnosť.
+- **Campaign** – 19 levelov, v každom až 3 hviezdičky. Ďalší level odomkne aspoň 1 hviezdička.
+- **Training vs bots** – 1 až 5 botov, Easy, Medium alebo Hard.
+
+## Hra s kamarátmi
+
+1. Všetci musia mať rovnakú verziu hry a byť v jednej sieti: doma na LAN, inak cez [Tailscale](https://tailscale.com).
+2. Hostiteľ zvolí **Play online → Host game** a povolí hru vo firewalle (UDP port 7777).
+3. Ostatní zvolia **Play online**, zadajú IP adresu hostiteľa (pri Tailscale začína `100.`) a kliknú na **Join game**.
+4. Hostiteľ v lobby vyberie režim, mapu, obťažnosť, počet kôl a botov. Keď sú všetci *Ready*, spustí zápas.
+
+Ak sa niekto počas zápasu odpojí, nahradí ho bot.
+
+## Vzhľad a nastavenia
+
+V *Settings → Profile* si nastavíš meno, jednu zo 6 postavičiek, štýl kociek a farbu. Ďalšie karty menia ovládanie, hlasitosť a obraz.
+
+## Vlastné mapy
+
+- **Windows:** spusti `Tricky Editor.bat`. Mapy a nastavenia hry sú v priečinku `data` vedľa `Tricky.exe`.
+- **macOS:** v Termináli spusti `open Tricky.app --args --editor`. Vlastné mapy sú v `~/Library/Application Support/Tricky/data/`.

@@ -69,24 +69,12 @@ static func _pick(state: Dictionary, global: bool) -> Dictionary:
 	return out
 
 
-## One-line summary of a round-result stat dictionary of one player.
-static func stats_text(stats: Dictionary) -> String:
-	var parts: PackedStringArray = []
-	for k: String in stats:
-		var v: Variant = stats[k]
-		if v is bool:
-			if v:
-				parts.append(TranslationServer.translate(_FLAG_LABELS.get(k, k)))
-		elif k == "time" and float(v) < 0.0:
-			continue
-		else:
-			parts.append("%s %s" % [TranslationServer.translate(_STAT_LABELS.get(k, k)), _value(k, v)])
-	return ", ".join(parts)
-
-
-## "You" for the local player in a solo match, "Player N" otherwise.
-static func player_name(id: int, local_id: int, player_count: int) -> String:
-	return TranslationServer.translate("YOU") if player_count == 1 and id == local_id else TranslationServer.translate("PLAYER_N") % (id + 1)
+## Real name of a player from the match roster (bots too).
+static func player_name(id: int) -> String:
+	for p in Match.players:
+		if int(p.player_id) == id and str(p.get("name", "")) != "":
+			return str(p.name)
+	return TranslationServer.translate("PLAYER_N") % (id + 1)
 
 
 static func _value(k: String, v: Variant) -> String:

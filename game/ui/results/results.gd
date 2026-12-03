@@ -15,14 +15,10 @@ func _ready() -> void:
 	if CampaignRunner.is_campaign_round() and _build_campaign():
 		return
 	var frame := ScreenFrame.new(tr("RESULTS_MATCH_OVER") if final else tr("ROUND_OF") % [Match.round_index, Match.rounds],
-			1100.0, false, true)
+			1500.0, false, true)
 	add_child(frame)
 	var box: VBoxContainer = frame.body
-	if not Match.round_results.is_empty():
-		box.add_child(UiKit.label(tr("RESULTS_ROUND_RANKING"), &"HeaderLabel"))
-		box.add_child(UiKit.label("\n".join(round_lines())))
-	box.add_child(UiKit.label(tr("RESULTS_STANDINGS"), &"HeaderLabel"))
-	box.add_child(UiKit.label("\n".join(standing_lines())))
+	box.add_child(ResultsTable.new(final))
 	var first: Button
 	var online: bool = Net.is_online()
 	if not final:
@@ -39,29 +35,6 @@ func _ready() -> void:
 		return
 	_button(frame.footer, tr("LEAVE") if online else tr("MAIN_MENU"), "menu")
 	first.grab_focus()
-
-
-## "1. You  +3 pts  (Time 12.3 s, ...)" for the last finished round.
-func round_lines() -> Array[String]:
-	var r: Dictionary = Match.round_results[-1]
-	var out: Array[String] = []
-	var ranking: Array[int] = r["ranking"]
-	for i in ranking.size():
-		var id: int = ranking[i]
-		out.append(tr("RESULTS_ROW_ROUND") % [i + 1, _name(id), int(r["points"].get(id, 0)),
-				HudFormat.stats_text(r["stats"].get(id, {}))])
-	return out
-
-
-func standing_lines() -> Array[String]:
-	var out: Array[String] = []
-	for s in Match.get_standings():
-		out.append(tr("RESULTS_ROW_TOTAL") % [s["rank"], _name(s["player_id"]), s["score"]])
-	return out
-
-
-func _name(id: int) -> String:
-	return HudFormat.player_name(id, Match.local_player_id, Match.player_ids.size())
 
 
 func _button(parent: Control, text: String, action: String, primary: bool = false) -> Button:

@@ -72,7 +72,9 @@ func count_piece(player_id: int, settled: bool) -> void:
 func full_round_result() -> Dictionary:
 	var out: Dictionary = get_round_result()
 	for id: int in out:
-		var c: Dictionary = piece_counts.get(id, {"placed": 0, "dropped": 0})
+		var team: int = ctx.team_of(id)  # co-op: pieces are counted on the shared tower (first member)
+		var owner_id: int = id if team < 0 else int(ctx.teams[team][0])
+		var c: Dictionary = piece_counts.get(owner_id, {"placed": 0, "dropped": 0})
 		out[id]["placed"] = c.placed
 		out[id]["dropped"] = c.dropped
 		out[id]["time_s"] = elapsed

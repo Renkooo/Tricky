@@ -18,11 +18,6 @@ func test_unknown_key_is_generic() -> void:
 	assert_eq(HudFormat.rows({"mana": 5}), ["mana: 5"] as Array[String])
 
 
-func test_stats_text_skips_false_and_missing_time() -> void:
-	assert_eq(HudFormat.stats_text({"time": -1.0, "reached": false, "height": 3.0}), "Height 3.0")
-	assert_eq(HudFormat.stats_text({"placed": 5, "won": true}), "Placed 5, won")
-
-
 func test_mode_names_and_spell_filter() -> void:
 	assert_eq(HudFormat.mode_name("battle_royale"), "Battle Royale")
 	assert_eq(HudFormat.mode_name("coop"), "Co-op")

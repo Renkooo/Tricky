@@ -17,11 +17,18 @@ static func difficulty_name(id: String) -> String:
 	return TranslationServer.translate(_DIFFICULTY_NAMES.get(id, id))
 
 
+## Roster entry of the offline human (id 0): name and look from Settings > Profile.
+static func local_player() -> Dictionary:
+	var p: Dictionary = {"player_id": 0, "peer_id": 0, "is_bot": false, "name": Net.player_name}
+	p.merge(Net.lobby.my_saved_cosmetics())
+	return p
+
+
 ## Config for a single local player (id 0). `map_id` may be Match.RANDOM_MAP.
 static func build(mode_id: String, map_id: String, difficulty_id: String, rounds: int, extra: Dictionary = {}) -> Dictionary:
 	var cfg: Dictionary = {"mode_id": mode_id, "map_id": map_id, "difficulty_id": difficulty_id,
 			"rounds": clampi(rounds, MIN_ROUNDS, MAX_ROUNDS), "player_ids": [0], "local_player_id": 0,
-			"seed": randi()}
+			"players": [local_player()], "seed": randi()}
 	cfg.merge(extra)
 	return cfg
 
@@ -32,7 +39,7 @@ static func build_training(mode_id: String, map_id: String, difficulty_id: Strin
 	var count: int = clampi(bot_count, 1, 5)
 	var skill: String = bot_skill if bot_skill in ["easy", "medium", "hard"] else "medium"
 	var ids: Array[int] = [0]
-	var players: Array[Dictionary] = [{"player_id": 0, "peer_id": 0, "name": "You", "is_bot": false}]
+	var players: Array[Dictionary] = [local_player()]
 	for i in count:
 		var pid: int = i + 1
 		ids.append(pid)
