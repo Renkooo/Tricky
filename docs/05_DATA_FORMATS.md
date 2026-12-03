@@ -76,6 +76,9 @@ One file with every gameplay tuning value (René edits it). Loaded by `Registry.
 
 Not runtime-tunable: physics ticks and solver iterations (project.godot only).
 
+## 2d. Bot profiles (`game/config/bot_profiles.json`)
+Per skill (`easy|medium|hard`): think_s, action_s, random_chance/random_top, lookahead, `soft_drop` (bool), `hard_drop_every` (int, 0 never, 3 every third piece of the round; unstable plan -> soft drop instead), cast_chance, sab_chance, safe_margin_cells, wheel_dump_score; plus `common` (cast_interval_s, cast_jitter_s, away_margin_cols, coop_watch_cols, surface_eps, lookahead_top, lookahead_slice, search_per_frame), `weights`, `modifiers`. Loaded by `BotProfiles.load_data()`: res:// then `<data_dir>/config/bot_profiles.json` deep-merged (user keys win; invalid -> push_error, shipped values). `_help` explains every key.
+
 ## 3. Mode definition (`game/modes/<id>/mode.json`)
 ```json
 { "format_version": 1, "id": "race", "name_key": "MODE_RACE",

@@ -3,7 +3,7 @@ extends RefCounted
 ## Static search over rotation x half-cell origin for the falling piece (no physics sim; the
 ## bot flies it there through normal commands). Heights come from BotHeightmap.
 ## hints: {weights: {...}, span: Vector2 platform extent in half-cell columns, ceiling: height the
-## tower must stay under (optional)}. Weights are data (ai/bot_profiles.json "weights").
+## tower must stay under (optional)}. Weights are data (config/bot_profiles.json "weights").
 
 const LOST_PIECE_PENALTY := 50.0  ## lookahead score when the next piece has nowhere to go
 const SUPPORT_EPS := 0.12  ## cells: a column this close to the surface counts as resting on it

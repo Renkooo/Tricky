@@ -46,7 +46,7 @@ game/
   net/
     lobby.gd  tower_sync.gd  snapshot.gd  match_sync.gd  match_sync_srv.gd  match_sync_cl.gd
   ai/
-    bot_brain.gd  placement_search.gd  bot_profiles.json
+    bot_brain.gd  placement_search.gd  (profiles: config/bot_profiles.json)
   ui/
     main_menu/  lobby/  hud/  settings/  results/  campaign_select/  common/
   editor/              # map editor: map_doc.gd (EditorMap), command_stack.gd, map_library.gd, presets.gd/.json + UI: map_editor.tscn/.gd (MapEditor screen), editor_controller.gd (tool->edit, drag groups, guard, play-test cfg), editor_canvas.gd, left_panel.gd, right_panel.gd, editor_session.gd (parks the doc during play-test; Main menu button/F12 opens it)
