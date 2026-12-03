@@ -18,6 +18,9 @@ func _ready() -> void:
 			_opt[kv[0]] = kv[1]
 			if kv[0].begins_with("w.") or kv[0].begins_with("p."):
 				BotInput.overrides[kv[0]] = float(kv[1])
+			if kv[0].begins_with("t."):  # physics tuning override, e.g. t.platform.seesaw_deg_per_load=0
+				var sk: PackedStringArray = kv[0].substr(2).split(".", true, 1)
+				Tuning.apply({sk[0]: {sk[1]: float(kv[1])}})
 	Engine.time_scale = float(_opt.scale)
 	Engine.max_physics_steps_per_frame = 64
 	var default_maps: Dictionary = {"race": "race_meadow_narrow", "survival": "survival_forest",
@@ -65,7 +68,7 @@ func _run(seed_value: int) -> Dictionary:
 		plans[piece.id] = "kind=%d rot=%d hx=%s stable=%s holes=%.1f over=%s top=%.1f" % [piece.kind, plan.get("rot", -1), plan.get("half_x", -1), plan.get("stable"), plan.get("holes", 0.0), plan.get("overhang"), plan.get("top", 0.0)]
 		if str(_opt.get("verbose", "")) == "1":
 			_watch_disturbance(tower, piece)
-			print("  land id=%d %s y_err=%.2f" % [piece.id, plans[piece.id], -piece.position.y / Grid.CELL - 1.0 - float(plan.get("land", 0.0))])
+			print("  land id=%d %s y_err=%.2f plank=%.1f" % [piece.id, plans[piece.id], -piece.position.y / Grid.CELL - 1.0 - float(plan.get("land", 0.0)), rad_to_deg(tower.platform_angle())])
 		if piece != null and not plan.is_empty():
 			r.exec_n += 1
 			var dx: float = absf(piece.position.x - float(plan.x))

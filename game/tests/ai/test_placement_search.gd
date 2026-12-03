@@ -106,3 +106,23 @@ func test_easy_puzzle_weights_are_sloppier_than_hard() -> void:
 	hard.setup(null, null, "hard", 1)
 	assert_lt(float(easy._weights.puzzle.holes), float(hard._weights.puzzle.holes))
 	assert_eq(easy._weights.race, hard._weights.race)
+
+
+## See-saw: with the stack already left of the hinge, the same flat landing scores higher on the right.
+func test_seesaw_torque_prefers_balancing_side() -> void:
+	var cells: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
+	var hints: Dictionary = {"weights": {"torque": 1.0}, "span": Vector2(4, 16), "pivot": 9.0,
+			"mass": [Vector2(5.0, 0.5), Vector2(7.0, 0.5), Vector2(5.0, 1.5), Vector2(7.0, 1.5)]}
+	var surface: Array[float] = _flat(4, 16, 1.0)
+	var left: Dictionary = PlacementSearch.evaluate(cells, 0, 4, surface, hints)
+	var right: Dictionary = PlacementSearch.evaluate(cells, 0, 11, surface, hints)
+	assert_gt(float(right.score), float(left.score))
+
+
+func test_seesaw_map_pivot_column_and_plank_level_heightmap() -> void:
+	var map: Dictionary = Registry.maps["chaos_storm_seesaw"]
+	assert_eq(BotHeightmap.pivot_col(map), 9.0)
+	var surface: Array[float] = BotHeightmap.build(map, [] as Array[SettledPiece])
+	for col in range(4, 16):  # the hinge cell under the plank must not open a gap
+		assert_eq(surface[col], 1.0)
+	assert_eq(BotHeightmap.platform_span(map), Vector2(4, 16))

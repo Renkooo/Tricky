@@ -12,6 +12,7 @@ static func extend(hints: Dictionary, tower: Tower, mode: GameMode, slot: int, m
 	var pivot: float = BotHeightmap.pivot_col(map)
 	if pivot >= 0.0:  # keep the centre of mass over the pivot; lean against the current tilt
 		w.merge(mods.get("seesaw", {}), true)
+		hints["pivot"] = pivot
 		hints["middle"] = pivot - tower.platform_angle() * float(w.get("tilt_gain", 0.0))
 	var risky: Dictionary = BotHeightmap.crumble_cols(map)
 	if not risky.is_empty():
