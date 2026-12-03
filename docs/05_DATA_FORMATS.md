@@ -126,3 +126,4 @@ Sections: `[player]` name, character, skin, color · `[input]` one key per actio
 
 ## 7. Examples
 See `data/maps/*.json` and `data/presets/*.json` in this instruction folder — copy them into `game/maps` and `game/presets` in M0.
+Optional mode.json key `rules` (object of RuleSet fields, wind/gravity_tilt allowed): forced over the difficulty preset, under host `rule_overrides` (chaos: `{"wind": 1.0, "gravity_tilt": 1.0}`). Chaos mode `defaults`: `{"base_goal": "race|survival", "hold_time_s": 3.0, "pieces": 30, "lives": 3}`, flags `"chaos": true`, `spells_default` true.
