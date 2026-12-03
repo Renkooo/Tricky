@@ -16,9 +16,7 @@ var orbs: Dictionary[int, Dictionary] = {}
 
 var _rng := RandomNumberGenerator.new()
 var _cfg: Dictionary = {}
-var _timers: Dictionary[int, float] = {}
-var _next_height: Dictionary[int, float] = {}
-var _next_kind: Dictionary[int, String] = {}
+var _sched := OrbScheduler.new()
 var _next_orb_id: int = 1
 
 
@@ -30,10 +28,8 @@ func setup(p_scene: MatchScene, ctx: MatchContext) -> void:
 	_rng.seed = ctx.seed_value ^ 0x5E11
 	for pid in ctx.player_ids:
 		inventory[pid] = {"light": "", "dark": ""}
-		_timers[pid] = ctx.rules.orb_interval_s
-		_next_height[pid] = ctx.rules.orb_height_step_cells
-		_next_kind[pid] = "light"
-	selected_target = _first_opponent()
+		_sched.add_player(pid, ctx.rules.orb_interval_s, ctx.rules.orb_height_step_cells)
+	selected_target = SpellRules.first_opponent()
 	var sync: MatchSync = Net.match_sync
 	sync.orb_spawned.connect(_show_orb)
 	sync.orb_removed.connect(_remove_orb)
@@ -72,7 +68,8 @@ func _process(delta: float) -> void:
 				orb.visible = false
 				Net.match_sync.report_orb_claim(pid, orb.orb_id)
 	if Match.is_authority():
-		_schedule(delta)
+		for o: Dictionary in _sched.tick(delta, orbs, inventory, scene.mode.ctx.towers, _rng):
+			_spawn(o.pid, o.kind, o.height)
 
 
 ## Select a player using the 1-based lobby slot keys.
@@ -108,34 +105,12 @@ func debug_apply(id: String) -> void:
 	if not OS.is_debug_build() or not Match.is_authority() or not Registry.spells.has(id):
 		return
 	var victim: int = selected_target if selected_target in Match.player_ids else Match.local_player_id
-	var effect: Spell = (load(Registry.spells[id].script) as GDScript).new()
-	var target: Object = scene.mode.ctx.towers[victim]
-	if not effect.can_cast(target):
+	var params: Dictionary = prepare_effect(id, scene.mode.ctx.towers[victim])
+	if params.is_empty():
 		return
-	var params: Dictionary = effect.prepare(target, _rng)
-	effect.host_prepare(target, params)
-	var strength: float = _strength(Registry.spells[id])
+	var strength: float = SpellRules.strength(Registry.spells[id])
 	_apply_effect(id, victim, params, strength)
 	Net.match_sync.send_spell_effect(id, victim, params, strength)
-
-
-func _schedule(delta: float) -> void:
-	for pid in Match.player_ids:
-		if pid in Match.left_players or orbs.has(pid):
-			continue
-		_timers[pid] -= delta
-		var height: float = scene.mode.ctx.towers[pid].get_top_height_cells()
-		if _timers[pid] > 0.0 and height < _next_height[pid]:
-			continue
-		var kind: String = _next_kind[pid]
-		if not inventory[pid][kind].is_empty():
-			kind = "dark" if kind == "light" else "light"
-		if inventory[pid][kind].is_empty() and not SpellCatalog.pick(Registry.spells, kind,
-				Match.disabled_spells, _rng).is_empty():
-			_spawn(pid, kind, height)
-		_timers[pid] = Match.rules.orb_interval_s
-		_next_height[pid] = height + Match.rules.orb_height_step_cells
-		_next_kind[pid] = "dark" if kind == "light" else "light"
 
 
 func _spawn(pid: int, kind: String, height: float) -> void:
@@ -192,7 +167,7 @@ func _cast_host(pid: int, kind: String, target: int) -> void:
 	if not Match.is_authority() or Match.phase != Match.Phase.PLAYING or not (Match.spells_enabled or sabotage):
 		return
 	if kind.begins_with("sab_"):
-		_sabotage_host(pid, kind, target)
+		SabotageCaster.cast(self, pid, kind, target)
 		return
 	if not inventory.has(pid) or kind not in ["light", "dark"]:
 		return
@@ -200,18 +175,15 @@ func _cast_host(pid: int, kind: String, target: int) -> void:
 	if id.is_empty() or id in Match.disabled_spells or not Registry.spells.has(id):
 		return
 	var entry: Dictionary = Registry.spells[id]
-	var targets: Array[int] = _targets(pid, target, entry.target)
+	var targets: Array[int] = SpellRules.targets(pid, target, entry.target)
 	if targets.is_empty():
 		return
-	var effect: Spell = (load(entry.script) as GDScript).new()
 	for victim in targets:
-		var target_tower: Object = scene.mode.ctx.towers[victim]
-		if not effect.can_cast(target_tower):
+		var params: Dictionary = prepare_effect(id, scene.mode.ctx.towers[victim])
+		if params.is_empty():
 			return
-		var params: Dictionary = effect.prepare(target_tower, _rng)
-		effect.host_prepare(target_tower, params)
 		params["caster"] = pid
-		var strength: float = _strength(entry)
+		var strength: float = SpellRules.strength(entry)
 		_apply_effect(id, victim, params, strength)
 		Net.match_sync.send_spell_effect(id, victim, params, strength)
 	inventory[pid][kind] = ""
@@ -219,54 +191,19 @@ func _cast_host(pid: int, kind: String, target: int) -> void:
 	inventory_changed.emit()
 
 
-## Sabotage kinds: "sab_next" cycles the sender's item, "sab_send" buys + sends it to `target`.
-func _sabotage_host(pid: int, kind: String, target: int) -> void:
-	var mode := scene.mode as SabotageMode
-	if not sabotage or mode == null or pid in Match.left_players:
-		return
-	if kind == "sab_next":
-		mode.cycle_item(pid)
-		return
-	var id: String = mode.ready_item(pid)
-	var targets: Array[int] = _targets(pid, target, "opponent")
-	if id.is_empty() or targets.is_empty() or not Registry.spells.has(id):
-		return
+## Roll an effect's params on the host; empty when `tower` cannot take the spell.
+## Non-empty results always carry "caster" (-1 = unknown) so a legit empty roll isn't mistaken.
+func prepare_effect(id: String, tower: Object) -> Dictionary:
 	var effect: Spell = (load(Registry.spells[id].script) as GDScript).new()
-	if not effect.can_cast(mode.ctx.towers[targets[0]]):
-		return
-	var params: Dictionary = effect.prepare(mode.ctx.towers[targets[0]], _rng)
-	effect.host_prepare(mode.ctx.towers[targets[0]], params)
-	params["caster"] = pid
-	_apply_effect(id, targets[0], params, 1.0)
-	Net.match_sync.send_spell_effect(id, targets[0], params, 1.0)
-	mode.spend(pid, targets[0])
+	if not effect.can_cast(tower):
+		return {}
+	var params: Dictionary = effect.prepare(tower, _rng)
+	effect.hostprepare_effect(tower, params)
+	params["caster"] = -1
+	return params
 
 
 func _apply_effect(id: String, victim: int, params: Dictionary, strength: float) -> void:
 	spell_cast.emit(int(params.get("caster", -1)), id)
 	if scene.towers.has(victim) and Registry.spells.has(id):
 		scene.runtimes[victim].apply_spell(Registry.spells[id], params, strength)
-
-
-func _targets(pid: int, chosen: int, target_rule: String) -> Array[int]:
-	if target_rule == "self":
-		return [pid] as Array[int]
-	if target_rule == "opponent":
-		return [chosen] as Array[int] if chosen in Match.player_ids and chosen != pid and chosen not in Match.left_players else [] as Array[int]
-	var out: Array[int] = []
-	for other in Match.player_ids:
-		if other != pid and other not in Match.left_players:
-			out.append(other)
-	return out
-
-
-func _first_opponent() -> int:
-	for pid in Match.player_ids:
-		if pid != Match.local_player_id:
-			return pid
-	return -1
-
-
-func _strength(entry: Dictionary) -> float:
-	var scale: float = float(entry.get("strength_by_difficulty", {}).get(Match.difficulty_id, 1.0))
-	return scale * (Match.rules.dark_spell_strength if entry.type == "dark" else 1.0)

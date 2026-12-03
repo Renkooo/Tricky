@@ -35,6 +35,9 @@ game/
     spell_orb.gd       # visual pickup + cell contact
     spell_catalog.gd   # validated data and seeded selection
     spell_system.gd    # host inventory, orbs, casting, targeting
+    orb_scheduler.gd   # host orb timing
+    spell_rules.gd     # static targeting / strength helpers
+    sabotage_caster.gd # host sabotage casts
     spell_list.json
     <spell_id>.gd       # one file per spell
   chaos/
