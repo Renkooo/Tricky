@@ -7,7 +7,7 @@ VERSION=$(sed -n 's/^config\/version="\(.*\)"/\1/p' game/project.godot)
 
 echo "== Tests"
 "$GODOT" --headless --path game --import >/dev/null 2>&1 || true
-"$GODOT" --headless --path game -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
+[ -n "${SKIP_TESTS:-}" ] || "$GODOT" --headless --path game -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
 
 rm -rf export && mkdir -p export/win/Tricky export/mac
 
