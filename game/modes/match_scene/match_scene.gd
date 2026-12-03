@@ -11,7 +11,7 @@ extends Node2D
 signal round_built  ## towers + mode of a new round exist (the HUD re-wires its modifier warnings)
 
 const HUD_TOP_PX := 110.0  ## screen px (at 1080p) under the top bar where the tower columns start
-const TOWER_GAP_CELLS := 6  ## empty cells between neighbouring maps
+const TOWER_GAP_CELLS := 32  ## empty cells between neighbouring maps (wide local column must not show a neighbour)
 
 var mode: GameMode
 ## Towers simulated on this machine: every player offline; local player and bots on the host online.
