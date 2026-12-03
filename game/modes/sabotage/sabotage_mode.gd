@@ -15,6 +15,7 @@ var _spent: Dictionary[int, int] = {}
 var _selected: Dictionary[int, int] = {}  ## index into `items`
 var _pending: Dictionary[int, Array] = {}  ## settle times (elapsed) waiting out the clean delay
 var _received: Dictionary[int, Dictionary] = {}
+var _seq: int = 0  ## increases with every item sent (HUD toast key)
 
 
 func setup(match_ctx: MatchContext) -> void:
@@ -75,7 +76,8 @@ func spend(player_id: int, victim: int) -> void:
 	var item: String = item_id(player_id)
 	points[player_id] -= item_cost(item)
 	_spent[player_id] += item_cost(item)
-	_received[victim] = {"from": player_id, "item": LABELS[item]}
+	_seq += 1
+	_received[victim] = {"from": player_id, "item": LABELS[item], "seq": _seq}
 
 
 func get_hud_state(player_id: int) -> Dictionary:

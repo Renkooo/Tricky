@@ -39,3 +39,14 @@ func test_base_elimination_forwarded() -> void:
 	watch_signals(m)
 	m.base.player_eliminated.emit(0)
 	assert_signal_emitted(m, "player_eliminated")
+
+
+func test_host_base_goal_reaches_mode() -> void:
+	assert_true(Match.configure({"mode_id": "chaos", "map_id": "chaos_storm_seesaw", "difficulty_id": "easy",
+			"mode_values": {"base_goal": "survival"}}))
+	Match.start_match()
+	var m := ChaosMode.new()
+	add_child_autofree(m)
+	m.setup(Match.ctx)
+	assert_true(m.base is SurvivalMode)
+	Match.reset()

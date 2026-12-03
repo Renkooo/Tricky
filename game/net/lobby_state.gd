@@ -9,12 +9,13 @@ const MIN_ROUNDS := 1
 const MAX_ROUNDS := 15
 const HOST_PEER_ID := 1
 const SETTING_KEYS: Array[String] = ["mode_id", "map_id", "difficulty_id", "rounds",
-		"spells_enabled", "disabled_spells", "team_size"]
+		"spells_enabled", "disabled_spells", "team_size", "mode_values"]
 
 var slots: Array[Dictionary] = []
 ## Same fields as Match.configure's cfg (mode_id, map_id, difficulty_id, rounds).
 var settings: Dictionary = {"mode_id": "", "map_id": "random", "difficulty_id": "medium",
-		"rounds": 3, "spells_enabled": true, "disabled_spells": [], "team_size": 2}
+		"rounds": 3, "spells_enabled": true, "disabled_spells": [], "team_size": 2,
+		"mode_values": {}}
 
 
 func _init() -> void:
@@ -104,6 +105,8 @@ func apply_settings(d: Dictionary) -> void:
 	settings["rounds"] = clampi(int(settings.rounds), MIN_ROUNDS, MAX_ROUNDS)
 	settings["spells_enabled"] = bool(settings.spells_enabled)
 	settings["team_size"] = clampi(int(settings.team_size), 2, 3)
+	if not settings.mode_values is Dictionary:
+		settings["mode_values"] = {}
 	var banned: Array[String] = []
 	for id: Variant in settings.disabled_spells:
 		if id is String and Registry.spells.has(id):

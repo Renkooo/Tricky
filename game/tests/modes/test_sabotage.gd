@@ -60,7 +60,7 @@ func test_spend_and_insufficient_points() -> void:
 	assert_eq(m.ready_item(0), "sab_bad_piece")
 	m.spend(0, 1)
 	assert_eq(m.points[0], 0)
-	assert_eq(m.get_hud_state(1)["last_received"], {"from": 0, "item": "Bad piece"})
+	assert_eq(m.get_hud_state(1)["last_received"], {"from": 0, "item": "Bad piece", "seq": 1})
 	m.cycle_item(0)  # stone costs 2
 	m.points[0] = 1
 	assert_eq(m.ready_item(0), "")
@@ -114,3 +114,12 @@ func test_ranking_like_race() -> void:
 	m.step(0.0, {0: 3.0, 1: 40.0})
 	m.step(10.0, {0: 3.0, 1: 40.0})
 	assert_eq(ranking, [1, 0] as Array[int])
+
+
+func test_received_seq_increases_for_repeat_sends() -> void:
+	var m: SabotageMode = _mode()
+	m.points[0] = 5
+	m.spend(0, 1)
+	var a: int = m.get_hud_state(1)["last_received"]["seq"]
+	m.spend(0, 1)
+	assert_gt(m.get_hud_state(1)["last_received"]["seq"], a)

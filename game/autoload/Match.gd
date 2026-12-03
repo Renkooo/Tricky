@@ -32,6 +32,7 @@ var disabled_spells: Array[String] = []
 ## [{player_id, peer_id, name, is_bot, bot_skill}] (cfg `players`, online or Training).
 var players: Array[Dictionary] = []
 var match_seed: int = 0
+var _host_values: Dictionary = {}  ## cfg `mode_values`: host overrides, win over mode/map values
 var team_size: int = 2  ## team modes: players per team (2|3), cfg `team_size`
 var rules: RuleSet
 var point_table: Array[int] = RoundScorer.DEFAULT_POINTS
@@ -133,6 +134,7 @@ func configure(cfg: Dictionary) -> bool:
 	rounds = maxi(int(cfg.get("rounds", DEFAULT_ROUNDS)), 1)
 	player_ids = ids
 	team_size = clampi(int(cfg.get("team_size", 2)), 2, 3)
+	_host_values = MatchSetup.host_values(cfg)
 	local_player_id = int(cfg.get("local_player_id", ids[0]))
 	match_seed = seed_value
 	rules = MatchSetup.resolve_rules(preset, cfg.get("rule_overrides", {}), mdef.get("rules", {}))
@@ -179,6 +181,7 @@ func _begin_round(index: int) -> void:
 	if _mode_def.get("teams", false):
 		ctx.teams = MatchSetup.make_teams(player_ids, team_size)
 	ctx.mode_values = MatchContext.merge_mode_values(_mode_def, _map_def, difficulty_id)
+	ctx.mode_values.merge(_host_values, true)
 	ctx.seed_value = hash([match_seed, round_index]) & 0x7fffffff
 	countdown_left = float(ctx.mode_values.get("countdown_s", COUNTDOWN_S))
 	_set_phase(Phase.COUNTDOWN)

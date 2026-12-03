@@ -30,6 +30,11 @@ static func rows(state: Dictionary) -> Array[String]:
 			out.append("Placed %d / %d" % [int(v), int(state["target"])])
 		elif k == "height" and state.has("finish"):
 			out.append("Height %.1f / %.1f" % [float(v), float(state["finish"])])
+		elif k == "team":
+			out.append("Team %d" % (int(v) + 1))
+		elif k == "teammates":
+			if not (v as Array).is_empty():
+				out.append("With: " + ", ".join((v as Array).map(func(m: Variant) -> String: return "Player %d" % (int(m) + 1))))
 		elif k == "laser_row" or k == "laser":
 			out.append("Laser %.1f" % float(v))
 		elif v is bool:
