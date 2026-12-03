@@ -25,6 +25,7 @@ Events="*res://autoload/Events.gd"
 Registry="*res://autoload/Registry.gd"
 Net="*res://autoload/Net.gd"
 Match="*res://autoload/Match.gd"
+Audio="*res://autoload/Audio.gd"
 
 [debug]
 
@@ -43,7 +44,6 @@ enabled=PackedStringArray("res://addons/gut/plugin.cfg")
 [internationalization]
 
 locale/translations=PackedStringArray("res://ui/strings.en.translation")
-locale/fallback="en"
 
 [physics]
 

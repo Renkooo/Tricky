@@ -1,0 +1,12 @@
+{
+  "id": "forest_shrine",
+  "name": "Lesna svatyna",
+  "music": "music_shrine",
+  "sky": {"top": "#4b4572", "bottom": "#e2956e", "glow": "#ffb775", "glow_pos": [0.28, 0.72], "glow_size": 0.35, "glow_strength": 0.5, "stars": 0.3},
+  "layers": [
+    {"name": "far", "kind": "hills", "base": 0.62, "amp": 0.1, "freq": 0.9, "seed": 6.1, "top": "#8a6f8c", "bottom": "#7c6584", "haze": "#e2956e", "haze_alpha": 0.3, "parallax": 0.01},
+    {"name": "mid", "kind": "trees", "base": 0.72, "amp": 0.05, "freq": 1.0, "seed": 2.8, "spike": 0.07, "teeth": 34, "top": "#625a7e", "bottom": "#585275", "haze": "#c9806f", "haze_alpha": 0.2, "parallax": 0.02},
+    {"name": "near", "kind": "trees", "base": 0.88, "amp": 0.04, "freq": 1.0, "seed": 8.4, "spike": 0.09, "teeth": 24, "top": "#464468", "bottom": "#3f3d60", "parallax": 0.04}
+  ],
+  "ambient": {"fireflies": {"count": 26, "color": "#f4f0a0", "speed": 10}, "leaves": {"count": 8, "color": "#d79a63", "speed": 14}}
+}
