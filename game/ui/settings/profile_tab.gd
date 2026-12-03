@@ -1,9 +1,10 @@
 class_name ProfileTab
 extends SettingsTab
-## Player name (+ the cosmetics container the next task fills). Keys: [player] name, character, skin, color.
+## Player name + cosmetics pickers. Keys: [player] name, character, skin, color.
 
 var name_edit: LineEdit
-var cosmetics: VBoxContainer  ## "ProfileCosmetics": filled by the cosmetics task (characters / skins / colours)
+var cosmetics: VBoxContainer  ## "ProfileCosmetics": character / skin / colour pickers
+var picker: CosmeticsSection
 
 
 func _ready() -> void:
@@ -17,10 +18,11 @@ func _ready() -> void:
 	name_edit.text_submitted.connect(func(_t: String) -> void: commit_name())
 	name_edit.focus_exited.connect(commit_name)
 	box.add_child(name_edit)
-	# --- ProfileCosmetics: placeholder container, next task adds pickers here ---
 	cosmetics = VBoxContainer.new()
 	cosmetics.name = "ProfileCosmetics"
 	box.add_child(cosmetics)
+	picker = CosmeticsSection.new()
+	cosmetics.add_child(picker)
 
 
 ## Cleans + stores the name and applies it to Net.

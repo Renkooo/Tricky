@@ -5,6 +5,8 @@ extends Node
 
 signal inventory_changed
 signal target_changed
+## Every peer, when a cast is applied. `caster_id` -1 = unknown (debug / orb-less effects).
+signal spell_cast(caster_id: int, spell_id: String)
 
 var scene: MatchScene
 var selected_target: int = -1
@@ -208,6 +210,7 @@ func _cast_host(pid: int, kind: String, target: int) -> void:
 			return
 		var params: Dictionary = effect.prepare(target_tower, _rng)
 		effect.host_prepare(target_tower, params)
+		params["caster"] = pid
 		var strength: float = _strength(entry)
 		_apply_effect(id, victim, params, strength)
 		Net.match_sync.send_spell_effect(id, victim, params, strength)
@@ -233,12 +236,14 @@ func _sabotage_host(pid: int, kind: String, target: int) -> void:
 		return
 	var params: Dictionary = effect.prepare(mode.ctx.towers[targets[0]], _rng)
 	effect.host_prepare(mode.ctx.towers[targets[0]], params)
+	params["caster"] = pid
 	_apply_effect(id, targets[0], params, 1.0)
 	Net.match_sync.send_spell_effect(id, targets[0], params, 1.0)
 	mode.spend(pid, targets[0])
 
 
 func _apply_effect(id: String, victim: int, params: Dictionary, strength: float) -> void:
+	spell_cast.emit(int(params.get("caster", -1)), id)
 	if scene.towers.has(victim) and Registry.spells.has(id):
 		scene.runtimes[victim].apply_spell(Registry.spells[id], params, strength)
 

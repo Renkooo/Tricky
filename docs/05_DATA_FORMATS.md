@@ -122,7 +122,9 @@ opacity, material and piece count). Its script interprets those values.
 ```
 
 ## 6. Settings (`user://settings.cfg`, Godot ConfigFile)
-Sections: `[player]` name, character ("c1"), skin ("s1"), color ("col1") · `[input]` per action an Array of up to 2 physical keycodes, plus `das`/`arr` (s, override Tuning) · `[audio]` master/music/sfx (0..1), mute · `[video]` fullscreen, vsync, ui_scale (0.75-1.5), screen_shake · `[net]` last_ip, port · `[dev]` latency_ms, loss_pct.
+Sections: `[player]` name, character ("c1".."c6"), skin ("s1".."s6"), color (hex "rrggbb", one of `Cosmetics.colors()`; set only once the player picks) · `[input]` per action an Array of up to 2 physical keycodes, plus `das`/`arr` (s, override Tuning) · `[audio]` master/music/sfx (0..1), mute · `[video]` fullscreen, vsync, ui_scale (0.75-1.5), screen_shake · `[net]` last_ip, port · `[dev]` latency_ms, loss_pct.
+
+**Match presets** (`user://match_presets.cfg`, ConfigFile, host only): one section per preset name (<= 24 chars) with `settings` (= `LobbyState.settings`: mode_id, map_id, difficulty_id, rounds, spells_enabled, disabled_spells, team_size, mode_values, rule_overrides) and `bots` {count, skill}. **Custom difficulty** = non-empty `rule_overrides` (flat RuleSet field names incl. wind / gravity_tilt, validated by `RuleFields.clean`); `difficulty_id` then stays the preset the rules started from. Same key flows through `Match.configure` -> `MatchSetup.resolve_rules`.
 
 ## 7. Examples
 See `data/maps/*.json` and `data/presets/*.json` in this instruction folder — copy them into `game/maps` and `game/presets` in M0.

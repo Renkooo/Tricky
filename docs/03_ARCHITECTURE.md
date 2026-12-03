@@ -200,7 +200,7 @@ func can_run(player_ids) -> bool
 
 ### Cosmetics API (M8-T1, visual only)
 - `Cosmetics` (static, `game/assets/cosmetics.gd`): `characters()` / `skins()` -> [{id,name}] (c1..c6, s1..s6), `colors()` (8), `make_character(id, color) -> CharacterView`, `skin_material(id, color, material_id)`, `preview_skin(id, color)`, `of_player(Match.players, pid) -> {character, skin, color}` (keys from the lobby, else index defaults). Unknown ids fall back to c1 / s1.
-- Pieces: `PieceSkin.apply(node, material_id)` reads meta `cosmetics` {skin, color} on the node's parent (set by `MatchCosmetics.set_skin` in TowerBuilder). `MatchCosmetics.add_character` stands the character beside the platform; `celebrate(frames, ranking)` plays win/lose.
+- Pieces: `PieceSkin.apply(node, material_id)` reads meta `cosmetics` {skin, color} on the node's parent (set by `MatchCosmetics.set_skin` in TowerBuilder). `MatchCosmetics.add_character` stands the character beside the platform; `celebrate(frames, ranking)` plays win/lose. Casters play `cast` (and victims `react`) via `MatchSync.spell_applied` with `params.caster` (set by `SpellSystem`, which also emits `spell_cast(caster_id, spell_id)` on every peer); other players' dropped pieces make them `react` on host / offline only.
 
 ### Net / Lobby API (M3-N1)
 ```gdscript
@@ -220,7 +220,7 @@ var match_sync: MatchSync; var tower_sync: TowerSync   # /root/Net/Sync, /root/N
 func stats() -> Dictionary    # {tx_bps, rx_bps, tx_total, rx_total}: unreliable payload bytes (snapshots, HUD) for an F1 panel
 func note_rx(bytes: int) -> void
 
-# net/lobby.gd (class NetLobby) — state in LobbyState (pure): slots [{peer_id, name, ready, is_bot}], settings
+# net/lobby.gd (class NetLobby) — state in LobbyState (pure): slots [{peer_id, name, ready, is_bot, character, skin, color(hex)}], settings
 signal lobby_changed; signal match_starting(cfg: Dictionary)   # cfg: Match.configure keys + players, seed, online
 var state: LobbyState
 func set_ready(v: bool); func set_my_name(n: String); func my_slot() -> int

@@ -12,6 +12,7 @@ const CHARACTER_GAP_PX := 48.0  ## from the platform's left edge to the characte
 static func set_skin(host: Node, player_id: int) -> Dictionary:
 	var c: Dictionary = Cosmetics.of_player(Match.players, player_id)
 	host.set_meta("cosmetics", {"skin": c["skin"], "color": c["color"]})
+	host.set_meta("player_id", player_id)
 	return c
 
 
@@ -32,7 +33,30 @@ static func add_character(host: Node2D, cosmetics: Dictionary, map: Dictionary) 
 	view.position = Vector2(left * Grid.CELL - CHARACTER_GAP_PX, -(top + 1) * Grid.CELL)
 	host.add_child(view)
 	host.set_meta("character", view)
+	_react_to_net(view, int(host.get_meta("player_id", -1)))
 	return view
+
+
+## The character casts when it is the caster of an applied spell (params.caster, same on every peer)
+## and reacts when hit by someone else's spell or when another player's piece drops (host / offline
+## only: MatchSync.dropped_reported is not sent to clients).
+static func _react_to_net(view: CharacterView, pid: int) -> void:
+	if pid < 0 or not is_instance_valid(Net.match_sync):
+		return
+	var sync: MatchSync = Net.match_sync
+	var on_spell := func(_id: String, victim: int, params: Dictionary, _strength: float) -> void:
+		if int(params.get("caster", -1)) == pid:
+			view.play(&"cast")
+		elif victim == pid:
+			view.play(&"react")
+	var on_drop := func(player_id: int, _piece_id: int) -> void:
+		if player_id == pid and pid != Match.local_player_id:
+			view.play(&"react")
+	sync.spell_applied.connect(on_spell)
+	sync.dropped_reported.connect(on_drop)
+	view.tree_exiting.connect(func() -> void:
+		sync.spell_applied.disconnect(on_spell)
+		sync.dropped_reported.disconnect(on_drop))
 
 
 ## Round over: first of the ranking cheers, the rest slump.

@@ -37,7 +37,7 @@ static func slot_row(index: int, slot: Dictionary, my_peer: int) -> String:
 	if slot.peer_id == my_peer:
 		s += " (you)"
 	if slot.get("is_bot", false):
-		s += " (bot)"
+		s += " (bot: %s)" % slot.get("bot_skill", "medium")
 	return s + ("   [READY]" if slot.ready else "   [not ready]")
 
 
@@ -46,6 +46,6 @@ static func settings(mode_id: String, map_id: String, difficulty_id: String, rou
 		spells_enabled: bool = true, disabled_spells: Array[String] = [], extra: Dictionary = {"mode_values": {}}) -> Dictionary:
 	var d: Dictionary = {"mode_id": mode_id, "map_id": map_id, "difficulty_id": difficulty_id,
 			"rounds": clampi(rounds, LobbyState.MIN_ROUNDS, LobbyState.MAX_ROUNDS),
-			"spells_enabled": spells_enabled, "disabled_spells": disabled_spells}
+			"spells_enabled": spells_enabled, "disabled_spells": disabled_spells, "rule_overrides": {}}
 	d.merge(extra)
 	return d
