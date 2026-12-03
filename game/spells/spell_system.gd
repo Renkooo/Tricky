@@ -5,6 +5,8 @@ extends Node
 
 signal inventory_changed
 signal target_changed
+## Every peer: a milestone line was reached (`granted` = {kind: spell id}, may be empty).
+signal line_claimed(player_id: int, index: int, granted: Dictionary)
 ## Every peer, when a cast is applied. `caster_id` -1 = unknown (debug / orb-less effects).
 signal spell_cast(caster_id: int, spell_id: String)
 
@@ -18,6 +20,8 @@ var _rng := RandomNumberGenerator.new()
 var _cfg: Dictionary = {}
 var _sched := OrbScheduler.new()
 var _next_orb_id: int = 1
+var milestones := SpellMilestones.new()
+var _overlays: Dictionary[int, SpellLineOverlay] = {}
 
 
 ## Configure for one round, after MatchScene has added towers and views.
@@ -30,6 +34,9 @@ func setup(p_scene: MatchScene, ctx: MatchContext) -> void:
 		inventory[pid] = {"light": "", "dark": ""}
 		_sched.add_player(pid, ctx.rules.orb_interval_s, ctx.rules.orb_height_step_cells)
 	selected_target = SpellRules.first_opponent()
+	milestones = SpellMilestones.create(Registry.modes[ctx.mode_id], ctx, Match.spells_enabled)
+	if milestones.by == "height":
+		_add_overlays(ctx)
 	var sync: MatchSync = Net.match_sync
 	sync.orb_spawned.connect(_show_orb)
 	sync.orb_removed.connect(_remove_orb)
@@ -37,6 +44,7 @@ func setup(p_scene: MatchScene, ctx: MatchContext) -> void:
 	sync.inventory_received.connect(_set_inventory)
 	sync.cast_requested.connect(_cast_host)
 	sync.spell_applied.connect(_apply_effect)
+	sync.spell_line_claimed.connect(_on_line_claimed)
 
 
 ## Disconnect before a new round is built in the same frame.
@@ -49,6 +57,7 @@ func teardown() -> void:
 	sync.inventory_received.disconnect(_set_inventory)
 	sync.cast_requested.disconnect(_cast_host)
 	sync.spell_applied.disconnect(_apply_effect)
+	sync.spell_line_claimed.disconnect(_on_line_claimed)
 
 
 func _process(delta: float) -> void:
@@ -68,6 +77,7 @@ func _process(delta: float) -> void:
 				orb.visible = false
 				Net.match_sync.report_orb_claim(pid, orb.orb_id)
 	if Match.is_authority():
+		_check_lines()
 		for o: Dictionary in _sched.tick(delta, orbs, inventory, scene.mode.ctx.towers, _rng):
 			_spawn(o.pid, o.kind, o.height)
 
@@ -156,6 +166,49 @@ func _claim_orb(pid: int, id: int) -> void:
 	inventory[pid][kind] = spell_id
 	Net.match_sync.send_inventory(pid, inventory[pid].light, inventory[pid].dark)
 	inventory_changed.emit()
+
+
+func _add_overlays(ctx: MatchContext) -> void:
+	var width_px: float = float(ctx.map.get("grid", {}).get("w", Tower.DEFAULT_GRID.x)) * Grid.CELL
+	for pid in ctx.player_ids:
+		var frame: Node2D = scene.towers.get(pid, scene.views.get(pid))
+		if frame == null or _overlays.has(pid):
+			continue
+		var ov := SpellLineOverlay.new()
+		frame.add_child(ov)
+		ov.setup(milestones.rows, width_px)
+		_overlays[pid] = ov
+
+
+## Host: grant spells to players whose progress crossed a milestone line.
+func _check_lines() -> void:
+	if not milestones.active() or Match.phase != Match.Phase.PLAYING:
+		return
+	for pid in Match.player_ids:
+		if pid in Match.left_players or not inventory.has(pid):
+			continue
+		var progress: float = _progress(pid)
+		for index in milestones.advance(pid, progress):
+			var got: Dictionary = milestones.grant(inventory[pid], Registry.spells, Match.disabled_spells, _rng)
+			if not got.is_empty():
+				Net.match_sync.send_inventory(pid, inventory[pid].light, inventory[pid].dark)
+				inventory_changed.emit()
+			Net.match_sync.send_spell_line(pid, index, got)
+			_on_line_claimed(pid, index, got)
+
+
+## Height in cells or pieces used, whichever the mode's lines are measured in.
+func _progress(pid: int) -> float:
+	if milestones.by == "height":
+		return scene.mode.ctx.towers[pid].get_top_height_cells()
+	return milestones.goal - float(scene.mode.get_hud_state(pid).get("pieces_left", milestones.goal))
+
+
+func _on_line_claimed(pid: int, index: int, granted: Dictionary) -> void:
+	milestones.advance(pid, milestones.rows[index])  # clients: keep tick state in step
+	if _overlays.has(pid):
+		_overlays[pid].claim(index)
+	line_claimed.emit(pid, index, granted)
 
 
 func _set_inventory(pid: int, light: String, dark: String) -> void:

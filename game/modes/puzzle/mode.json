@@ -8,6 +8,7 @@
   "max_players": 6,
   "teams": false,
   "spells_default": false,
+  "spell_lines": { "by": "height", "goal": "laser", "types": ["light"] },
   "defaults": { "drop_penalty": "shift_tower", "laser_tolerance_cells": 0.15 },
   "by_difficulty": { "hard": { "drop_penalty": "lower_laser_all" } }
 }

@@ -8,6 +8,7 @@ var scene: MatchScene  ## set by MatchScene before add_child
 
 var _bar_label: Label
 var _local_label: Label  ## spells / sabotage of the local player (second row of the top bar)
+var _ticks: Label  ## spell milestone progress (piece-limit modes): filled = reached
 var _count: Label
 var _modehud: ModeHud
 var _pause: PauseOverlay
@@ -40,6 +41,11 @@ func _ready() -> void:
 	_local_label.add_theme_color_override("font_color", Color("f2c14e"))
 	_local_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rows.add_child(_local_label)
+	_ticks = UiKit.label("", &"HudLabel")
+	_ticks.add_theme_font_size_override("font_size", 20)
+	_ticks.add_theme_color_override("font_color", SpellLineOverlay.COLOR)
+	_ticks.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rows.add_child(_ticks)
 	_count = UiKit.label("", &"HudLabel")
 	_count.add_theme_font_size_override("font_size", 200)
 	_count.add_theme_constant_override("outline_size", 24)
@@ -79,6 +85,8 @@ func _process(delta: float) -> void:
 	_bar_label.text = "   ·   ".join(parts)
 	_local_label.text = _local_text(state)
 	_local_label.visible = _local_label.text != ""
+	_ticks.text = _tick_text()
+	_ticks.visible = _ticks.text != ""
 	_tick_alert(_wind, delta)
 	_tick_alert(_tilt, delta)
 	var alerts: PackedStringArray = []
@@ -129,6 +137,8 @@ func _tick_alert(a: Dictionary, delta: float) -> void:
 func _wire_modifiers() -> void:
 	_wind = {}
 	_tilt = {}
+	if scene.spells != null and not scene.spells.line_claimed.is_connected(_on_spell_line):
+		scene.spells.line_claimed.connect(_on_spell_line)
 	var t: Tower = scene.towers.get(Match.local_player_id)
 	if t == null:
 		return
@@ -140,6 +150,24 @@ func _wire_modifiers() -> void:
 		t.tilt.tilt_warning.connect(func(g: float, s: float) -> void: _tilt = {"deg": g, "left": s, "active": false})
 		t.tilt.tilt_started.connect(func(g: float, s: float) -> void: _tilt = {"deg": g, "left": s, "active": true})
 		t.tilt.tilt_ended.connect(func() -> void: _tilt = {})
+
+
+## "◆◇◇" purple ticks for pieces-based spell lines ("" otherwise).
+func _tick_text() -> String:
+	var m: SpellMilestones = scene.spells.milestones if scene.spells != null else null
+	if m == null or not m.active() or m.by != "pieces":
+		return ""
+	var done: int = m.claimed(Match.local_player_id)
+	return " ".join(PackedStringArray(range(m.rows.size()).map(func(i: int) -> String: return "◆" if i < done else "◇")))
+
+
+func _on_spell_line(pid: int, _index: int, granted: Dictionary) -> void:
+	if pid != Match.local_player_id or granted.is_empty():
+		return
+	var names: PackedStringArray = []
+	for id: String in granted.values():
+		names.append(_pretty(id))
+	_modehud.show_spell(tr("HUD_SPELL_GRANT") % ", ".join(names))
 
 
 func _on_phase(phase: int) -> void:

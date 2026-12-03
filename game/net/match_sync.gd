@@ -21,6 +21,7 @@ signal orb_spawned(player_id: int, orb_id: int, kind: String, x: float, y: float
 signal orb_removed(player_id: int, orb_id: int)
 signal orb_claimed(player_id: int, orb_id: int)  ## host only
 signal inventory_received(player_id: int, light: String, dark: String)
+signal spell_line_claimed(player_id: int, index: int, granted: Dictionary)  ## granted = {kind: spell id}
 signal cast_requested(player_id: int, kind: String, target: int)  ## host only
 signal spell_applied(spell_id: String, target: int, params: Dictionary, strength: float)
 signal chaos_warning(event_id: String, in_s: float, params: Dictionary)  ## every peer (host + offline too)
@@ -162,6 +163,11 @@ func send_orb_remove(pid: int, id: int) -> void:
 ## Host synchronizes one inventory after pickup or casting.
 func send_inventory(pid: int, light: String, dark: String) -> void:
 	_broadcast(&"_cl_inventory", [pid, light, dark])
+
+
+## Host: a spell milestone line was reached (inventory follows via send_inventory).
+func send_spell_line(pid: int, index: int, granted: Dictionary) -> void:
+	_broadcast(&"_cl_spell_line", [pid, index, granted])
 
 
 ## Host sends an effect; the tower owner applies physics locally.

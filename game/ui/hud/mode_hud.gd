@@ -11,6 +11,8 @@ var _notices := VBoxContainer.new()
 var _alert: Label
 var _chips: Label
 var _toast: Label
+var _spell: Label
+var _spell_left: float = 0.0
 var _warn: Label
 var _banner: Label
 var _list: Dictionary = {}
@@ -30,6 +32,7 @@ func _ready() -> void:
 	_alert = _notice(Color("ffd35a"), 36)
 	_chips = _notice(Color("a8e6ff"), 30)
 	_toast = _notice(Color("ff8f7a"), 36)
+	_spell = _notice(Color("c58cff"), 36)
 	_warn = _notice(Color("ff5a4d"), 38)
 	_banner = UiKit.label("", &"HudLabel")
 	_banner.add_theme_font_size_override("font_size", 80)
@@ -54,14 +57,23 @@ func update(state: Dictionary, delta: float, alert: String = "") -> void:
 		_toast.text = HudFormat.received_text(state, _name_of)
 		_toast_left = TOAST_S if r != null else 0.0
 	_toast_left -= delta
+	_spell_left -= delta
+	if _spell_left <= 0.0:
+		_spell.text = ""
 	if _toast_left <= 0.0:
 		_toast.text = ""
 	_alert.text = alert
 	_warn.text = tr("HUD_LOWEST_WARN") if state.get("is_lowest", false) else ""
 	_chips.text = HudFormat.chaos_chips(state, _list)
 	_banner.text = HudFormat.chaos_banner(state, _list)
-	for l: Label in [_alert, _chips, _toast, _warn]:
+	for l: Label in [_alert, _chips, _toast, _warn, _spell]:
 		l.visible = l.text != ""
+
+
+## Purple "+ Spell: ..." notice for a few seconds.
+func show_spell(text: String) -> void:
+	_spell.text = text
+	_spell_left = TOAST_S
 
 
 func _name_of(id: int) -> String:
