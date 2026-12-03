@@ -97,8 +97,20 @@ func _physics_process(delta: float) -> void:
 
 
 func _land() -> void:
+	if probe_mask != 1 and not _world_support():  # co-op: resting only on a teammate's falling piece
+		_lock = 0.0
+		return
 	_done = true
 	landed.emit()
+
+
+## True when the world (platform / settled pieces, layer 1) is directly below, not just a proxy.
+func _world_support() -> bool:
+	var saved: int = probe_mask
+	probe_mask = 1
+	var free: float = _free_drop(Grid.HALF_CELL)
+	probe_mask = saved
+	return free < 2.0
 
 
 func _blocked(origin: Vector2, cells: Array[Vector2i], graze: float = 0.0) -> bool:

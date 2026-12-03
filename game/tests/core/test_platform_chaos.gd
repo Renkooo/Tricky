@@ -170,3 +170,33 @@ func test_meteor_falls_hits_tower_and_frees_itself() -> void:
 	await wait_seconds(5.0)
 	assert_false(is_instance_valid(m) and not m.is_queued_for_deletion(), "meteor freed")
 	assert_eq(_tower.settled_count(), 0)
+
+
+func test_seesaw_survives_tower_disable_enable() -> void:
+	_make("chaos_storm_seesaw")
+	_tower.spawning_enabled = false
+	_tower._current.queue_free()
+	_tower._current = null
+	_tower.process_mode = Node.PROCESS_MODE_DISABLED
+	await wait_seconds(0.5)
+	_tower.process_mode = Node.PROCESS_MODE_INHERIT
+	await wait_seconds(3.5)
+	assert_lt(absf(_tower._platform.seesaw.position.y), 50.0, "plank stays on the hinge")
+	_land_free(Vector2(6 * Grid.CELL, -4 * Grid.CELL))
+	await wait_seconds(2.5)
+	assert_gt(_tower.platform_angle(), 0.05, "still reacts to a load")
+
+
+func test_coop_piece_does_not_lock_on_teammates_falling_piece() -> void:
+	_tower = (load("res://core/tower/tower.tscn") as PackedScene).instantiate()
+	add_child_autofree(_tower)
+	_tower.setup(0, Registry.maps["coop_meadow_wide"], RuleSet.from_dict(Registry.presets["medium"]), 5, 2)
+	await wait_physics_frames(2)
+	var a: ControlledPiece = _tower.current_piece(0)
+	var b: ControlledPiece = _tower.current_piece(1)
+	b.position = Vector2(a.position.x, a.position.y + 6 * Grid.CELL)
+	await wait_physics_frames(2)  # proxies follow the bodies
+	a.hard_drop()
+	await wait_seconds(0.6)
+	assert_eq(_tower.settled_count(), 0, "nothing locked mid-air on the teammate")
+	assert_true(is_instance_valid(a) and not a.is_queued_for_deletion())

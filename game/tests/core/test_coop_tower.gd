@@ -53,6 +53,8 @@ func test_falling_pieces_collide_and_both_settle() -> void:
 	assert_lte(a.position.x + 2.0 * Grid.CELL, b.position.x + 1.0, "pieces overlap")
 	_tower.handle_command(PlayerInput.Cmd.HARD_DROP, 0, 1)
 	await wait_physics_frames(2)
+	_tower.handle_command(PlayerInput.Cmd.HARD_DROP, 0, 0)
+	await wait_physics_frames(2)
 	assert_gte(_tower.settled_count(), 2, "both pieces settled")
 	var ids: Dictionary = {}
 	for p in _tower.get_settled_pieces():

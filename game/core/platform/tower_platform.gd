@@ -11,6 +11,7 @@ const CRUMBLE := "crumble"
 
 var static_body: StaticBody2D  ## "Platform": all cells, or (with a pivot) only the hinge cell's look
 var seesaw: RigidBody2D  ## null unless the map has a pivot cell
+var joint: PinJoint2D
 var pivot_cell: Vector2i = Vector2i(-1, -1)
 
 var _cells: Dictionary = {}  # Vector2i -> String
@@ -86,6 +87,14 @@ func cells_left() -> int:
 	return _order.size()
 
 
+## Map cells currently in their warning (shaking, about to vanish).
+func warning_cells() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for w in _warning:
+		out.append(w["cell"])
+	return out
+
+
 ## See-saw angle in radians (0 without a pivot).
 func angle() -> float:
 	return seesaw.rotation if seesaw != null else 0.0
@@ -110,6 +119,20 @@ func _physics_process(delta: float) -> void:
 			poly.color = PlatformBuilder.COLOR.lerp(Color.RED, 0.5 + 0.5 * sin(left * 24.0))
 
 
+## A disabled Tower (countdown, round end) drops the plank and joint from the physics space; on
+## re-enable the joint can come back without its bodies. Re-pin it then.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENABLED and joint != null and is_instance_valid(joint):
+		_repin.call_deferred()
+
+
+func _repin() -> void:
+	joint.node_a = NodePath()
+	joint.node_b = NodePath()
+	joint.node_a = joint.get_path_to(static_body)
+	joint.node_b = joint.get_path_to(seesaw)
+
+
 func _build_seesaw(owner_node: Node2D) -> void:
 	var pivot_px: Vector2 = Grid.map_cell_to_px(pivot_cell)
 	seesaw = RigidBody2D.new()
@@ -121,7 +144,7 @@ func _build_seesaw(owner_node: Node2D) -> void:
 	seesaw.center_of_mass_mode = RigidBody2D.CENTER_OF_MASS_MODE_CUSTOM  # empty plank balances on the hinge
 	seesaw.center_of_mass = Vector2.ZERO
 	owner_node.add_child(seesaw)
-	var joint := PinJoint2D.new()
+	joint = PinJoint2D.new()
 	joint.position = pivot_px
 	owner_node.add_child(joint)
 	joint.node_a = joint.get_path_to(static_body)

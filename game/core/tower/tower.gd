@@ -33,6 +33,7 @@ var wind_visual: WindVisual
 var _map: Dictionary
 var _grid: Vector2i = DEFAULT_GRID
 var _slots: Array[TowerSlot] = []
+var _slot_targets: Dictionary = {}  ## slot -> Vector2i planned columns
 var _slot_of: Dictionary = {}  ## piece id -> slot index
 ## Slot-0 views kept for tests and match_scene (single-player code reaches the piece through them).
 var _queue: PieceQueue:
@@ -145,6 +146,23 @@ func platform_body() -> StaticBody2D:
 ## Tuning.platform_crumble_warning s, then leaves the collision. False when none is left.
 func crumble_next() -> bool:
 	return _platform.crumble_next()
+
+
+## Map cells currently in their warning second (will vanish soon).
+func crumbling_cells() -> Array[Vector2i]:
+	return _platform.warning_cells()
+
+
+## Co-op: columns (x = first, y = last, platform-cell columns) a teammate's slot plans to use;
+## Vector2i(-1, -1) = none. Replaces the old meta `bot_target_<slot>` (still honoured as fallback).
+func slot_target(slot: int) -> Vector2i:
+	if _slot_targets.has(slot):
+		return _slot_targets[slot]
+	return get_meta("bot_target_%d" % slot, Vector2i(-1, -1))
+
+
+func set_slot_target(slot: int, cols: Vector2i) -> void:
+	_slot_targets[slot] = cols
 
 
 ## Crumble cells that have not started crumbling yet.
