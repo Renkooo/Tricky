@@ -11,6 +11,7 @@ var _scroll: ScrollContainer
 
 func _init(title: String, width: float = 900.0, compact: bool = false, dim: bool = false, scrolling: bool = true) -> void:
 	UiKit.fill(self)
+	UiSounds.install(Engine.get_main_loop() as SceneTree)
 	if dim:
 		var d := Panel.new()
 		d.theme_type_variation = &"DimmerPanel"

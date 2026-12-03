@@ -10,6 +10,7 @@ const SANDBOX_PATH := "res://core/sandbox/sandbox.tscn"
 
 
 func _ready() -> void:
+	UiSounds.install(get_tree())
 	var back := MenuBackdrop.new()
 	add_child(back)
 	move_child(back, 0)

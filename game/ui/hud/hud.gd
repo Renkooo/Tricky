@@ -68,6 +68,7 @@ func _process(delta: float) -> void:
 		return
 	var state: Dictionary = scene.mode.get_hud_state(Match.local_player_id)
 	var parts: PackedStringArray = [tr("HUD_ROUND") % [Match.round_index, Match.rounds]]
+	parts.append_array(HudFormat.goal_rows(state))
 	parts.append_array(HudFormat.global_rows(state))
 	parts.append_array(HudFormat.royale_rows(state))
 	_bar_label.text = "   ·   ".join(parts)
@@ -89,8 +90,12 @@ func _local_text(state: Dictionary) -> String:
 	if scene.spells != null:
 		var bag: Dictionary = scene.spells.inventory_for(Match.local_player_id)
 		var target: int = scene.spells.selected_target
-		lines.append(tr("HUD_SPELL_LINE") % [_pretty(bag.light), _pretty(bag.dark), str(target + 1) if target >= 0 else tr("NONE")])
-	var sab: String = HudFormat.sabotage_text(state)
+		var k1: String = HudFormat.key_name("cast_light")
+		var k2: String = HudFormat.key_name("cast_dark")
+		if not state.has("points"):  # sabotage has its own points line
+			lines.append(tr("HUD_SPELL_LINE") % [k1, _pretty(bag.light), k2, _pretty(bag.dark),
+					HudFormat.name_of(target) if target >= 0 else tr("NONE")])
+	var sab: String = HudFormat.sabotage_text(state, HudFormat.key_name("cast_light"), HudFormat.key_name("cast_dark"))
 	if sab != "":
 		lines.append(sab)
 	return "  ·  ".join(lines)
@@ -153,7 +158,7 @@ func _to_menu() -> void:
 
 
 func _pretty(id: String) -> String:
-	return id.replace("_", " ").capitalize() if not id.is_empty() else tr("EMPTY")
+	return id.replace("_", " ").capitalize() if not id.is_empty() else "—"
 
 
 func _build_dev() -> void:

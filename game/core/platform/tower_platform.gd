@@ -150,17 +150,22 @@ func _step_seesaw(delta: float) -> void:
 ## Painted cell (visuals only): `platform_paint` shader (stone / sandstone cracks / plank wood) + a grass cap on exposed tops.
 ## The polygon sits in the holder's own space, so the pattern joins across cells and turns with the see-saw plank.
 func _add_poly(cell: Vector2i, parent: Node2D) -> void:
-	var poly := Polygon2D.new()
 	var on_plank: bool = parent == seesaw
 	var kind: int = 2 if on_plank else (1 if _cells.get(cell, SOLID) == CRUMBLE else 0)
+	var exposed: bool = not _cells.has(cell + Vector2i(0, 1)) and not (cell == pivot_cell)
+	_polys[cell] = paint_cell(cell, kind, seesaw.position if on_plank else Vector2.ZERO, exposed, parent)
+
+
+## Shared with RemoteTowerView: one painted cell polygon (+ grass cap) added to `parent`.
+static func paint_cell(cell: Vector2i, kind: int, origin: Vector2, exposed: bool, parent: Node2D) -> Polygon2D:
+	var poly := Polygon2D.new()
 	poly.color = _base_color(kind)
 	var h: float = Grid.CELL * 0.5
-	var c: Vector2 = Grid.map_cell_to_px(cell) - (seesaw.position if on_plank else Vector2.ZERO)
+	var c: Vector2 = Grid.map_cell_to_px(cell) - origin
 	poly.polygon = PackedVector2Array([c + Vector2(-h, -h), c + Vector2(h, -h), c + Vector2(h, h), c + Vector2(-h, h)])
 	poly.material = _material(kind)
 	parent.add_child(poly)
-	_polys[cell] = poly
-	if not _cells.has(cell + Vector2i(0, 1)) and not (cell == pivot_cell):
+	if exposed:
 		var cap := Polygon2D.new()
 		cap.color = Color("86ab5c") if kind != 2 else Color("a9835a")
 		var pts := PackedVector2Array()
@@ -170,6 +175,7 @@ func _add_poly(cell: Vector2i, parent: Node2D) -> void:
 			pts.append(c + Vector2(-h + i * 4.0, -h + 5.0 + 2.5 * sin(float(cell.x * 9 + i) * 1.7)))
 		cap.polygon = pts
 		poly.add_child(cap)
+	return poly
 
 
 static var _mats: Dictionary = {}
