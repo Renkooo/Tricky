@@ -9,16 +9,24 @@ const OUTLINE_DARKEN := 0.4
 var kind: int = 0
 var rot_index: int = 0
 var variant: int = PieceDefs.Variant.NORMAL
+var material_id: String = "wood"
 var _tint: Color = Color.WHITE
 
 
 func setup(p_kind: int, p_rot_index: int, tint: Color = Color.WHITE,
-		p_variant: int = PieceDefs.Variant.NORMAL) -> void:
+		p_variant: int = PieceDefs.Variant.NORMAL, p_material_id: String = "wood") -> void:
 	kind = p_kind
 	rot_index = p_rot_index
 	variant = p_variant
 	_tint = tint
+	material_id = p_material_id
+	if is_inside_tree():
+		PieceSkin.apply(self, material_id)
 	queue_redraw()
+
+
+func _ready() -> void:
+	PieceSkin.apply(self, material_id)
 
 
 ## Top of a settled piece in cells above the platform row 0 (same maths as SettledPiece.top_cells()).
@@ -41,10 +49,12 @@ func _draw() -> void:
 	if kind == PieceDefs.Kind.WHEEL:
 		var rad: float = PieceDefs.box_size(kind) * Grid.CELL * 0.5
 		draw_circle(Vector2.ONE * rad, rad, col)
-		draw_arc(Vector2.ONE * rad, rad, 0.0, TAU, 32, col.darkened(OUTLINE_DARKEN), OUTLINE_WIDTH)
+		if material == null:
+			draw_arc(Vector2.ONE * rad, rad, 0.0, TAU, 32, col.darkened(OUTLINE_DARKEN), OUTLINE_WIDTH)
 		draw_line(Vector2.ONE * rad, Vector2(rad * 2.0, rad), col.darkened(OUTLINE_DARKEN), OUTLINE_WIDTH)
 		return
 	for c in PieceDefs.cells(kind, rot_index, variant):
 		var r := Rect2(Vector2(c) * Grid.CELL, Vector2.ONE * Grid.CELL)
 		draw_rect(r, col)
-		draw_rect(r, col.darkened(OUTLINE_DARKEN), false, OUTLINE_WIDTH)
+		if material == null:
+			draw_rect(r, col.darkened(OUTLINE_DARKEN), false, OUTLINE_WIDTH)

@@ -1,0 +1,10 @@
+{
+ "format_version": 1,
+ "id": "s3",
+ "name": "Glazed tiles",
+ "style": "ceramic",
+ "shader_skin": 2,
+ "tint_mode": "blend",
+ "tint_amount": 0.5,
+ "outline_color": "3d291f"
+}

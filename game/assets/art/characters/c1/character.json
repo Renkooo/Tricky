@@ -1,0 +1,20 @@
+{
+ "format_version": 1,
+ "id": "c1",
+ "name": "Forest mage",
+ "description": "Moss, leaf cloak and a glowing staff",
+ "drawer": "drawer.gd",
+ "palette": {
+  "main": "3f7d4a",
+  "second": "8fbf5a",
+  "skin": "e8c9a0",
+  "extra": "7a5230"
+ },
+ "frames": {
+  "idle": 1,
+  "cast": 1,
+  "react": 1,
+  "win": 1,
+  "lose": 1
+ }
+}

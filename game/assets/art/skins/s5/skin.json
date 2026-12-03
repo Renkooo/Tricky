@@ -1,0 +1,10 @@
+{
+ "format_version": 1,
+ "id": "s5",
+ "name": "Crystal",
+ "style": "crystal",
+ "shader_skin": 4,
+ "tint_mode": "blend",
+ "tint_amount": 0.4,
+ "outline_color": "3d291f"
+}

@@ -198,6 +198,10 @@ func can_run(player_ids) -> bool
 # Net.match_sync.set_control_swap(a, b) / clear_control_swap() on the host.
 ```
 
+### Cosmetics API (M8-T1, visual only)
+- `Cosmetics` (static, `game/assets/cosmetics.gd`): `characters()` / `skins()` -> [{id,name}] (c1..c6, s1..s6), `colors()` (8), `make_character(id, color) -> CharacterView`, `skin_material(id, color, material_id)`, `preview_skin(id, color)`, `of_player(Match.players, pid) -> {character, skin, color}` (keys from the lobby, else index defaults). Unknown ids fall back to c1 / s1.
+- Pieces: `PieceSkin.apply(node, material_id)` reads meta `cosmetics` {skin, color} on the node's parent (set by `MatchCosmetics.set_skin` in TowerBuilder). `MatchCosmetics.add_character` stands the character beside the platform; `celebrate(frames, ranking)` plays win/lose.
+
 ### Net / Lobby API (M3-N1)
 ```gdscript
 # autoload/Net.gd

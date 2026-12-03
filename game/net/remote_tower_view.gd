@@ -145,7 +145,7 @@ func _sync_pieces(pieces: Dictionary) -> void:
 		var sp: RemotePiece = _sprites.get(id)
 		if sp == null:
 			sp = RemotePiece.new()
-			sp.setup(p.kind, p.rot_index, _tint(p.material), p.get("variant", 0))
+			sp.setup(p.kind, p.rot_index, _tint(p.material), p.get("variant", 0), _material_id(p.material))
 			add_child(sp)
 			_sprites[id] = sp
 		sp.position = Vector2(p.x, p.y)
@@ -185,6 +185,10 @@ func _sync_more(list: Array) -> void:
 		if not seen.has(id):
 			_more[id].queue_free()
 			_more.erase(id)
+
+
+func _material_id(material_index: int) -> String:
+	return _material_ids[material_index] if material_index >= 0 and material_index < _material_ids.size() else "wood"
 
 
 func _tint(material_index: int) -> Color:

@@ -1,0 +1,20 @@
+{
+ "format_version": 1,
+ "id": "c5",
+ "name": "Cloud spirit",
+ "description": "Fluffy sky wisp",
+ "drawer": "drawer.gd",
+ "palette": {
+  "main": "f4f7fb",
+  "second": "bcd4ec",
+  "skin": "8fb0d8",
+  "extra": "ffe9a8"
+ },
+ "frames": {
+  "idle": 1,
+  "cast": 1,
+  "react": 1,
+  "win": 1,
+  "lose": 1
+ }
+}

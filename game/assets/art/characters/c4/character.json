@@ -1,0 +1,20 @@
+{
+ "format_version": 1,
+ "id": "c4",
+ "name": "Stone builder",
+ "description": "Gentle golem with a hammer",
+ "drawer": "drawer.gd",
+ "palette": {
+  "main": "8d8f94",
+  "second": "b8bcc2",
+  "skin": "6f9a55",
+  "extra": "e6a53a"
+ },
+ "frames": {
+  "idle": 1,
+  "cast": 1,
+  "react": 1,
+  "win": 1,
+  "lose": 1
+ }
+}

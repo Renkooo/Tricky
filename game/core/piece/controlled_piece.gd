@@ -45,6 +45,7 @@ func setup(p_id: int, p_kind: int, rules: RuleSet, origin: Vector2, fall_cells: 
 
 
 func _ready() -> void:
+	PieceSkin.apply(self)
 	if proxy_layer > 0:
 		_proxy = FallingProxy.new()
 		_proxy.collision_layer = proxy_layer
@@ -203,10 +204,12 @@ func _draw() -> void:
 	if kind == PieceDefs.Kind.WHEEL:
 		var rad: float = PieceDefs.box_size(kind) * Grid.CELL * 0.5
 		draw_circle(Vector2.ONE * rad, rad, col)
-		draw_arc(Vector2.ONE * rad, rad, 0.0, TAU, 32, col.darkened(0.4), OUTLINE_WIDTH)
+		if material == null:
+			draw_arc(Vector2.ONE * rad, rad, 0.0, TAU, 32, col.darkened(0.4), OUTLINE_WIDTH)
 		return
 	var cell_size := Vector2.ONE * Grid.CELL
 	for c in cells:
 		var r := Rect2(Vector2(c) * Grid.CELL, cell_size)
 		draw_rect(r, col)
-		draw_rect(r, col.darkened(0.4), false, OUTLINE_WIDTH)
+		if material == null:
+			draw_rect(r, col.darkened(0.4), false, OUTLINE_WIDTH)

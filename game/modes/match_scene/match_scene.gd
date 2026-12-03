@@ -176,6 +176,7 @@ func _on_round_finished(ranking: Array[int]) -> void:
 	_over = true
 	_input.enabled = false
 	_set_towers_active(false)
+	MatchCosmetics.celebrate(frames, ranking)
 	Match.report_round_finished(ranking, mode.get_round_result())
 
 
