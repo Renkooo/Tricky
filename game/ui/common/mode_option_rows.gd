@@ -37,9 +37,6 @@ func set_mode(mode_def: Dictionary, with_teams: bool = true) -> void:
 	_opts.clear()
 	for k in keys_for(mode_def, with_teams):
 		var def: Dictionary = DEFS[k]
-		var l := Label.new()
-		l.text = tr(def.label)
-		add_child(l)
 		var o := OptionButton.new()
 		for n: String in def.names:
 			o.add_item(tr(n) if n.begins_with("MODE_") else n)
@@ -47,7 +44,7 @@ func set_mode(mode_def: Dictionary, with_teams: bool = true) -> void:
 		o.select(maxi((def.values as Array).find(dflt), 0))
 		o.disabled = _readonly
 		o.item_selected.connect(func(_i: int) -> void: changed.emit())
-		add_child(o)
+		add_child(UiKit.row(tr(def.label), o))
 		_opts[k] = o
 	show_values(old)
 

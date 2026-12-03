@@ -8,6 +8,7 @@ const CONFLICT_COLOR := Color(1.0, 0.4, 0.3)
 var _slots: Dictionary[String, Array] = {}  ## action -> [Button, Button]
 var _names: Dictionary[String, Label] = {}
 var _warn: Label
+var _table: GridContainer
 var _capture: Array = []  ## [action, slot] while waiting for a key
 
 
@@ -17,40 +18,43 @@ func _ready() -> void:
 	add_slider(tr("CTRL_ARR"), 0.01, 0.15, 0.01, Settings.arr_interval(),
 			func(v: float) -> void: Settings.set_value("input", "arr", v))
 	_warn = Label.new()
-	_warn.add_theme_color_override("font_color", CONFLICT_COLOR)
+	_warn.add_theme_color_override("font_color", CONFLICT_COLOR.darkened(0.2))
 	box.add_child(_warn)
-	var reset_all := Button.new()
-	reset_all.text = tr("CTRL_RESET_ALL")
-	reset_all.pressed.connect(func() -> void:
+	box.add_child(UiKit.button(tr("CTRL_RESET_ALL"), func() -> void:
 		Settings.reset_all_keys()
-		refresh())
-	box.add_child(reset_all)
+		refresh()))
+	box.add_child(HSeparator.new())
+	_table = GridContainer.new()  # action | key 1 | key 2 | reset
+	_table.columns = 2 + Settings.MAX_KEYS_PER_ACTION
+	_table.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(_table)
 	for action: String in Settings.DEFAULT_KEYS:
 		_add_action_row(action)
 	refresh()
 
 
 func _add_action_row(action: String) -> void:
-	var row := HBoxContainer.new()
 	var l := Label.new()
 	l.text = tr("ACTION_" + action.to_upper())
-	l.custom_minimum_size.x = 260.0
-	row.add_child(l)
+	l.custom_minimum_size.x = 380.0
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_table.add_child(l)
 	_names[action] = l
 	_slots[action] = []
 	for slot in Settings.MAX_KEYS_PER_ACTION:
 		var b := Button.new()
-		b.custom_minimum_size.x = 150.0
+		b.custom_minimum_size = Vector2(220, 56)
 		b.pressed.connect(begin_capture.bind(action, slot))
-		row.add_child(b)
+		_table.add_child(b)
 		_slots[action].append(b)
 	var r := Button.new()
 	r.text = tr("CTRL_RESET")
+	r.custom_minimum_size.y = 56.0
 	r.pressed.connect(func() -> void:
 		Settings.reset_action(action)
 		refresh())
-	row.add_child(r)
-	box.add_child(row)
+	_table.add_child(r)
 
 
 ## Updates the slot captions, highlights conflicting actions and the warning line.
@@ -65,7 +69,7 @@ func refresh() -> void:
 		for i in Settings.MAX_KEYS_PER_ACTION:
 			(_slots[action][i] as Button).text = OS.get_keycode_string(keys[i] as Key) \
 					if i < keys.size() else "-"
-		_names[action].add_theme_color_override("font_color", CONFLICT_COLOR if bad_actions.has(action) else Color.WHITE)
+		_names[action].add_theme_color_override("font_color", CONFLICT_COLOR.darkened(0.2) if bad_actions.has(action) else Color("3b2a1c"))
 	_warn.text = tr("CTRL_CONFLICT") if not bad.is_empty() else ""
 
 

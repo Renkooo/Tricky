@@ -1,9 +1,9 @@
 class_name LobbySlotRow
-extends VBoxContainer
+extends PanelContainer
 ## One lobby slot: small animated character, text row, skin swatch, colour chip. Your own slot also
 ## shows a small picker (character / skin / colour) that goes through Net.lobby.set_my_cosmetics.
 
-const PORTRAIT := Vector2(44, 56)
+const PORTRAIT := Vector2(72, 88)
 
 var _portrait: Control
 var _char: CharacterView
@@ -22,27 +22,32 @@ var _updating: bool = false
 
 
 func _init() -> void:
+	theme_type_variation = &"SlotPanel"
+	var inner := VBoxContainer.new()
+	add_child(inner)
 	var main := HBoxContainer.new()
-	add_child(main)
+	inner.add_child(main)
 	_portrait = Control.new()
 	_portrait.custom_minimum_size = PORTRAIT
 	_portrait.clip_contents = true
+	_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	main.add_child(_portrait)
 	_label = Label.new()
 	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	main.add_child(_label)
 	_skin_holder = Control.new()
-	_skin_holder.custom_minimum_size = Vector2(32, 32)
+	_skin_holder.custom_minimum_size = Vector2(56, 56)
 	_skin_holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	main.add_child(_skin_holder)
 	_chip = ColorRect.new()
-	_chip.custom_minimum_size = Vector2(20, 20)
+	_chip.custom_minimum_size = Vector2(32, 32)
+	_chip.visible = false
 	_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	main.add_child(_chip)
 	_picker = HBoxContainer.new()
 	_picker.visible = false
-	add_child(_picker)
+	inner.add_child(_picker)
 	_pick_char = _make_pick(Cosmetics.characters())
 	_pick_skin = _make_pick(Cosmetics.skins())
 	_pick_color = OptionButton.new()
@@ -96,11 +101,11 @@ func _rebuild(look: Dictionary, filled: bool) -> void:
 	var col := Color.html(look.color)
 	_chip.color = col
 	_char = Cosmetics.make_character(look.character, col)
-	_char.scale = Vector2.ONE * 0.5
+	_char.scale = Vector2.ONE * 0.9
 	_char.position = Vector2(PORTRAIT.x * 0.5, PORTRAIT.y - 2.0)
 	_portrait.add_child(_char)
 	var sw: Control = Cosmetics.preview_skin(look.skin, col)
-	sw.scale = Vector2.ONE * 0.5
+	sw.scale = Vector2.ONE * 0.9
 	sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_skin_holder.add_child(sw)
 

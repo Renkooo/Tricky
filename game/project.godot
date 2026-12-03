@@ -31,6 +31,10 @@ Audio="*res://autoload/Audio.gd"
 
 gdscript/warnings/untyped_declaration=2
 
+[gui]
+
+theme/custom="res://ui/theme/tricky_theme.tres"
+
 [display]
 
 window/size/viewport_width=1920

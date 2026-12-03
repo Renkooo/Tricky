@@ -10,21 +10,16 @@ var _inputs: Dictionary[String, Control] = {}
 
 func _init() -> void:
 	title = tr("CUSTOM_RULES")
+	min_size = Vector2i(940, 820)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(420, 400)
+	scroll.custom_minimum_size = Vector2(860, 680)
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
 	add_child(scroll)
 	for f in RuleFields.fields():
-		var row := HBoxContainer.new()
-		var l := Label.new()
-		l.text = String(f.name).replace("_", " ").capitalize()
-		l.custom_minimum_size.x = 200.0
-		row.add_child(l)
 		var c: Control = _make_input(int(f.type))
-		row.add_child(c)
-		box.add_child(row)
+		box.add_child(UiKit.row(String(f.name).replace("_", " ").capitalize(), c, 380.0))
 		_inputs[f.name] = c
 	confirmed.connect(func() -> void: applied.emit(values()))
 
@@ -61,7 +56,6 @@ func _make_input(type: int) -> Control:
 		return CheckBox.new()
 	if type == TYPE_STRING:
 		var le := LineEdit.new()
-		le.custom_minimum_size.x = 160.0
 		return le
 	var s := SpinBox.new()
 	s.min_value = -1000.0
@@ -69,5 +63,5 @@ func _make_input(type: int) -> Control:
 	s.allow_greater = true
 	s.allow_lesser = true
 	s.step = 1.0 if type == TYPE_INT else 0.01
-	s.custom_minimum_size.x = 160.0
+	s.custom_minimum_size.x = 220.0
 	return s

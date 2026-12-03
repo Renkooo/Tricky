@@ -14,41 +14,25 @@ var _bot_skill: OptionButton
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size.x = 420.0
-	center.add_child(box)
-	var title := Label.new()
-	title.text = tr("TRAINING") if training else tr("PLAY_SOLO")
-	title.add_theme_font_size_override("font_size", 48)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	UiKit.fill(self)
+	var frame := ScreenFrame.new(tr("TRAINING") if training else tr("PLAY_SOLO"), 1000.0)
+	add_child(frame)
+	var box: VBoxContainer = frame.body
 	_options = MatchOptions.new(true, training)
 	box.add_child(_options)
 	if training:
-		var bots_label := Label.new()
-		bots_label.text = tr("BOTS")
-		box.add_child(bots_label)
 		_bots = SpinBox.new()
 		_bots.min_value = 1
 		_bots.max_value = 5
 		_bots.value = 1
-		box.add_child(_bots)
-		_bot_skill = _option(box, tr("BOT_SKILL"))
+		box.add_child(UiKit.row(tr("BOTS"), _bots))
+		_bot_skill = OptionButton.new()
+		box.add_child(UiKit.row(tr("BOT_SKILL"), _bot_skill))
 		for label: String in [tr("DIFF_EASY"), tr("DIFF_MEDIUM"), tr("DIFF_HARD")]:
 			_bot_skill.add_item(label)
 		_bot_skill.select(1)
-	var start := Button.new()
-	start.text = tr("START")
-	start.pressed.connect(func() -> void: start_requested.emit(current_cfg()))
-	box.add_child(start)
-	var back := Button.new()
-	back.text = tr("BACK")
-	back.pressed.connect(back_requested.emit)
-	box.add_child(back)
+	frame.footer.add_child(UiKit.button(tr("START"), func() -> void: start_requested.emit(current_cfg()), true))
+	frame.footer.add_child(UiKit.button(tr("BACK"), back_requested.emit))
 	_options.first_focus().grab_focus()
 
 
@@ -69,11 +53,3 @@ func current_cfg() -> Dictionary:
 			["easy", "medium", "hard"][_bot_skill.selected], extra)
 	return SoloSetupCfg.build(s.mode_id, s.map_id, s.difficulty_id, s.rounds, extra)
 
-
-func _option(box: VBoxContainer, caption: String) -> OptionButton:
-	var l := Label.new()
-	l.text = caption
-	box.add_child(l)
-	var o := OptionButton.new()
-	box.add_child(o)
-	return o

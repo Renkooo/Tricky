@@ -49,14 +49,11 @@ HUD_LASER,Laser %.1f
 HUD_LOWEST,Lowest tower loses a life in %.0f s
 HUD_LOWEST_WARN,⚠ LOWEST TOWER - you lose a life!
 HUD_PLACED,Placed %d / %d
-HUD_ROUND_INFO,"Round %d / %d
-%s"
+HUD_ROUND,Round %d / %d
 HUD_SAB_POINTS,"Points: %d · [%s] %d pt (J cycle, K send)"
 HUD_SAB_RECEIVED,%s sent you a %s!
 HUD_SECONDS,%.1f s
-HUD_SPELLS,"J Light: %s
-K Dark: %s
-Target: %s (1–6)"
+HUD_SPELL_LINE,J %s · K %s · Target %s
 HUD_TEAM,Team %d
 HUD_TILT,TILT %s %.0f° %.1f s
 HUD_WIND,WIND %s %.1f s

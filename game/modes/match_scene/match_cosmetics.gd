@@ -5,6 +5,8 @@ extends RefCounted
 ## beside the platform. Cosmetics come from Match.players keys character/skin/color, else defaults.
 
 const CHARACTER_SCALE := 1.15
+const HEARTS_LIFT_PX := 150.0  ## from the character's feet up to the hearts row
+const HEARTS_SHIFT_PX := 0.0  ## sideways nudge of the hearts row
 const CHARACTER_GAP_PX := 48.0  ## from the platform's left edge to the character's feet
 
 
@@ -33,6 +35,10 @@ static func add_character(host: Node2D, cosmetics: Dictionary, map: Dictionary) 
 	view.position = Vector2(left * Grid.CELL - CHARACTER_GAP_PX, -(top + 1) * Grid.CELL)
 	host.add_child(view)
 	host.set_meta("character", view)
+	var hearts := HeartsView.new()  # lives (modes without lives draw nothing)
+	hearts.player_id = int(host.get_meta("player_id", -1))
+	hearts.position = view.position + Vector2(HEARTS_SHIFT_PX, -HEARTS_LIFT_PX)
+	host.add_child(hearts)
 	_react_to_net(view, int(host.get_meta("player_id", -1)))
 	return view
 

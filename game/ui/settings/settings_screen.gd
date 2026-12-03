@@ -10,36 +10,18 @@ var controls: ControlsTab
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.08, 0.09, 0.12, 0.97)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 240)
-	for side: String in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 60)
-	add_child(margin)
-	var box := VBoxContainer.new()
-	margin.add_child(box)
-	var title := Label.new()
-	title.text = tr("SETTINGS_TITLE")
-	title.add_theme_font_size_override("font_size", 48)
-	box.add_child(title)
+	UiKit.fill(self)
+	var frame := ScreenFrame.new(tr("SETTINGS_TITLE"), 1500.0, false, false, false)
+	add_child(frame)
 	tabs = TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(tabs)
+	frame.body.add_child(tabs)
 	controls = ControlsTab.new()
 	for pair: Array in [[controls, "TAB_CONTROLS"], [AudioTab.new(), "TAB_AUDIO"], [VideoTab.new(), "TAB_VIDEO"],
 			[ProfileTab.new(), "TAB_PROFILE"]]:
 		(pair[0] as Control).name = tr(pair[1])
 		tabs.add_child(pair[0])
-	var back := Button.new()
-	back.text = tr("BACK")
-	back.pressed.connect(back_requested.emit)
-	box.add_child(back)
+	frame.footer.add_child(UiKit.button(tr("BACK"), back_requested.emit, true))
 	tabs.get_tab_bar().focus_mode = Control.FOCUS_ALL
 	tabs.get_tab_bar().grab_focus()
 
