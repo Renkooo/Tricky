@@ -66,3 +66,19 @@ func test_training_coop_team_split() -> void:
 	assert_true(Match.configure(cfg))
 	Match.start_match()
 	assert_eq(Match.ctx.teams, [[0, 1], [2, 3]])
+
+
+func test_solo_and_lobby_share_options() -> void:
+	var s: SoloSetup = (load("res://ui/solo_setup/solo_setup.tscn") as PackedScene).instantiate()
+	add_child_autofree(s)
+	var o := MatchOptions.new()
+	add_child_autofree(o)
+	var pick: Dictionary = {"mode_id": "chaos", "difficulty_id": "hard", "rounds": 5,
+			"mode_values": {"base_goal": "survival"}}
+	o.show_settings(pick)
+	s._options.show_settings(pick)
+	var cfg: Dictionary = s.current_cfg()
+	var d: Dictionary = o.settings()
+	for k: String in ["mode_id", "map_id", "difficulty_id", "rounds", "mode_values"]:
+		assert_eq(cfg[k], d[k], k)
+	assert_eq(cfg["difficulty_id"], "hard")

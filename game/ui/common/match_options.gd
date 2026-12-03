@@ -2,6 +2,7 @@ class_name MatchOptions
 extends VBoxContainer
 ## Mode / map / difficulty / rounds controls (lobby host panel). `changed` fires on user input;
 ## `settings()` is the LobbyState settings dict. `set_readonly` disables the inputs (clients).
+## `compact` (solo/Training setup): no Custom difficulty, spells or map preview; team size only if `training`.
 
 signal changed
 
@@ -21,9 +22,13 @@ var _base: String = "medium"  ## preset the Custom rules started from (sent as d
 var _custom_btn: Button
 var _editor: RuleEditor
 var _thumb: MapThumbnail
+var _compact: bool
+var _teams: bool
 
 
-func _init() -> void:
+func _init(compact: bool = false, training: bool = false) -> void:
+	_compact = compact
+	_teams = not compact or training
 	_modes.assign(Registry.modes.keys())
 	_modes.sort()
 	_mode = _option(tr("MODE"))
@@ -31,18 +36,21 @@ func _init() -> void:
 		_mode.add_item(HudFormat.mode_name(id))
 	_mode.item_selected.connect(func(_i: int) -> void:
 		_fill_maps()
-		_extra.set_mode(Registry.modes[_modes[_i]])
+		_extra.set_mode(Registry.modes[_modes[_i]], _teams)
 		_spells_on.set_pressed_no_signal(bool(Registry.modes[_modes[_i]].get("spells_default", false)))
 		changed.emit())
 	_map = _option(tr("MAP"))
 	_thumb = MapThumbnail.new()
+	_thumb.visible = not _compact
 	add_child(_thumb)
 	_diffs.assign(Registry.presets.keys())
 	_diffs.sort_custom(func(a: String, b: String) -> bool: return _order(a) < _order(b))
 	_diff = _option(tr("DIFFICULTY"))
 	for id in _diffs:
 		_diff.add_item(SoloSetupCfg.difficulty_name(id))
-	_diff.add_item(tr("DIFF_CUSTOM"))
+	if not _compact:
+		_diff.add_item(tr("DIFF_CUSTOM"))
+	_diff.select(maxi(_diffs.find(_base), 0))
 	_custom_btn = Button.new()
 	_custom_btn.text = tr("CUSTOM_RULES_EDIT")
 	_custom_btn.visible = false
@@ -56,21 +64,23 @@ func _init() -> void:
 	_extra = ModeOptionRows.new()
 	_extra.changed.connect(changed.emit)
 	add_child(_extra)
-	_extra.set_mode(Registry.modes[_modes[0]])
+	_extra.set_mode(Registry.modes[_modes[0]], _teams)
 	var l := Label.new()
 	l.text = tr("ROUNDS")
 	add_child(l)
 	_rounds = SpinBox.new()
-	_rounds.min_value = LobbyState.MIN_ROUNDS
-	_rounds.max_value = LobbyState.MAX_ROUNDS
+	_rounds.min_value = SoloSetupCfg.MIN_ROUNDS
+	_rounds.max_value = SoloSetupCfg.MAX_ROUNDS
 	_rounds.value = SoloSetupCfg.DEFAULT_ROUNDS
 	_rounds.value_changed.connect(func(_v: float) -> void: changed.emit())
 	add_child(_rounds)
 	_spells_on = CheckButton.new()
+	_spells_on.visible = not _compact
 	_spells_on.text = tr("SPELLS_ENABLED")
 	_spells_on.toggled.connect(func(_v: bool) -> void: changed.emit())
 	add_child(_spells_on)
 	_spell_menu = MenuButton.new()
+	_spell_menu.visible = not _compact
 	_spell_menu.text = tr("SPELLS_ALLOWED")
 	add_child(_spell_menu)
 	_spell_ids = HudFormat.listed_spells(Registry.spells.keys())
@@ -97,7 +107,7 @@ func settings() -> Dictionary:
 func show_settings(d: Dictionary) -> void:
 	_mode.select(maxi(_modes.find(d.get("mode_id", "")), 0))
 	_fill_maps()
-	_extra.set_mode(Registry.modes[_modes[_mode.selected]])
+	_extra.set_mode(Registry.modes[_modes[_mode.selected]], _teams)
 	_extra.show_values(d)
 	_map.select(_maps.find(d.get("map_id", "")) + 1)  # not found -> 0 = Random
 	_base = str(d.get("difficulty_id", "medium"))
