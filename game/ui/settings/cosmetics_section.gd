@@ -3,7 +3,7 @@ extends VBoxContainer
 ## Profile picker: character carousel (big animated preview), block-style tiles, accent colours.
 ## Reads / writes Settings [player] character / skin / color (hex). Everything is focusable buttons.
 
-const STAGE := Vector2(260, 280)
+const STAGE := Vector2(220, 220)
 
 var character: String = Cosmetics.DEFAULT_CHARACTER
 var skin: String = Cosmetics.DEFAULT_SKIN
@@ -121,7 +121,7 @@ func _refresh() -> void:
 		_stage.remove_child(_view)
 		_view.queue_free()
 	_view = Cosmetics.make_character(character, col)
-	_view.scale = Vector2.ONE * 2.4
+	_view.scale = Vector2.ONE * 1.9
 	_view.position = Vector2(STAGE.x * 0.5, STAGE.y - 8.0)
 	_stage.add_child(_view)
 	_name.text = String(Cosmetics.data("c", character).get("name", character))

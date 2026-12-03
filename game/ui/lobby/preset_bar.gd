@@ -1,5 +1,5 @@
 class_name PresetBar
-extends HFlowContainer
+extends HFlowContainer  # wraps to a second row only when narrow
 ## Host panel row: name field + Save, saved-presets dropdown + Load / Delete (user://match_presets.cfg).
 ## Emits requests; the lobby screen owns the setup and applies a loaded preset.
 
@@ -17,12 +17,13 @@ func _init() -> void:
 	_name.placeholder_text = tr("PRESET_NAME")
 	_name.max_length = MatchPresets.MAX_NAME_LEN
 	_name.custom_minimum_size.x = 200.0
+	add_theme_constant_override("h_separation", 8)
 	add_child(_name)
 	_button(tr("PRESET_SAVE"), func() -> void:
 		save_requested.emit(_name.text)
 		refresh())
 	_pick = OptionButton.new()
-	_pick.custom_minimum_size.x = 200.0
+	_pick.custom_minimum_size.x = 120.0
 	add_child(_pick)
 	_button(tr("PRESET_LOAD"), func() -> void:
 		if _pick.selected >= 0:
