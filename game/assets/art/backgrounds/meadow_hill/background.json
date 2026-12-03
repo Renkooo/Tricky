@@ -1,0 +1,13 @@
+{
+  "id": "meadow_hill",
+  "name": "Lucny kopec",
+  "music": "music_meadow",
+  "sky": {"top": "#9ed0e6", "bottom": "#f6ecc9", "glow": "#fff0b8", "glow_pos": [0.78, 0.2], "glow_size": 0.2, "glow_strength": 0.22},
+  "layers": [
+    {"name": "far", "kind": "hills", "base": 0.60, "amp": 0.10, "freq": 0.9, "seed": 1.3, "top": "#aac6c2", "bottom": "#a0c0b4", "haze": "#f6ecc9", "haze_alpha": 0.2, "parallax": 0.01},
+    {"name": "mid", "kind": "hills", "base": 0.72, "amp": 0.08, "freq": 1.4, "seed": 4.1, "top": "#98bb8a", "bottom": "#8cb07f", "haze": "#f6ecc9", "haze_alpha": 0.15, "parallax": 0.02},
+    {"name": "trees", "kind": "trees", "base": 0.78, "amp": 0.03, "freq": 1.0, "seed": 7.7, "spike": 0.035, "teeth": 46, "top": "#6b9863", "bottom": "#628f5c", "parallax": 0.03},
+    {"name": "near", "kind": "hills", "base": 0.90, "amp": 0.07, "freq": 1.8, "seed": 9.2, "top": "#8fb26e", "bottom": "#7fa45f", "parallax": 0.04}
+  ],
+  "ambient": {"clouds": {"count": 6, "color": "#ffffff", "alpha": 0.5, "speed": 7}, "leaves": {"count": 10, "color": "#e8c4d0", "speed": 18}}
+}

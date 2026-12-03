@@ -51,6 +51,8 @@ func add_tower(id: int, x: float, ctx: MatchContext, members: Array = []) -> voi
 	tower.piece_dropped.connect(func(pid: int) -> void: sync.report_dropped(id, pid))
 	tower.height_changed.connect(func(h: float) -> void: sync.report_height(id, h))
 	tower.piece_removed.connect(func(pid: int) -> void: sync.send_remove_piece(id, pid))  # host: tell the clients
+	s.fx.watch(tower, ctx.line("finish"))
+	s.sfx.watch(tower, id)
 	s.towers[id] = tower
 	s.frames[id] = tower
 	var hero: CharacterView = MatchCosmetics.add_character(tower, look, ctx.map)

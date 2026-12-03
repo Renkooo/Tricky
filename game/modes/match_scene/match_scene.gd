@@ -33,9 +33,19 @@ var _platform_px: float = 0.0
 var input_blocked: bool = false  ## the HUD's pause overlay is open (online it does not pause the tree)
 var _over: bool = false
 var lines: Array[TowerLines] = []
+var fx := EffectsDirector.new()  ## dust / poof / confetti / finish glow (assets/effects)
+var sfx := MatchAudio.new()  ## gameplay sounds (assets/audio)
+var _bg := BackgroundView.new()  ## painted parallax behind everything (CanvasLayer -10)
 
 
 func _ready() -> void:
+	var bg_layer := CanvasLayer.new()
+	bg_layer.layer = -10
+	bg_layer.add_child(_bg)
+	add_child(bg_layer)
+	fx.z_index = 10
+	add_child(fx)
+	add_child(sfx)
 	_cam = TowerCamera.new()
 	add_child(_cam)
 	_input = PlayerInput.new()
@@ -61,6 +71,7 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	Audio.play_music(Audio.MENU_MUSIC)
 	Net.tower_sync.stop()
 
 
@@ -94,6 +105,10 @@ func _apply_left_players(m: GameMode) -> void:
 func _build_round() -> void:
 	_clear()
 	var ctx: MatchContext = Match.ctx
+	var bg_id: String = BackgroundView.resolve(String(ctx.map.get("background", "")))
+	if bg_id != _bg.id:
+		_bg.setup(bg_id)
+	Audio.play_music(StringName(String(_bg.data.get("music", ""))))
 	var grid: Dictionary = ctx.map.get("grid", {})
 	var width: float = float(grid.get("w", Tower.DEFAULT_GRID.x)) * Grid.CELL
 	_stride_px = width + TOWER_GAP_CELLS * Grid.CELL
@@ -116,6 +131,7 @@ func _build_round() -> void:
 		spells = SpellSystem.new()
 		add_child(spells)
 		spells.setup(self, ctx)
+		sfx.watch_spells(spells)
 	for bot: BotInput in bots.values():
 		bot.mode = mode
 		bot.spell_system = spells
@@ -157,6 +173,7 @@ func forward(player_id: int, piece_id: int, settled: bool) -> void:
 func _on_command(cmd: int, arg: int) -> void:
 	var lp: int = Match.local_player_id
 	if Match.phase == Match.Phase.PLAYING and not input_blocked and (towers.has(lp) or Match.ctx.team_of(lp) >= 0):
+		MatchAudio.command(cmd)
 		match cmd:
 			PlayerInput.Cmd.CAST_LIGHT:
 				if spells != null:
@@ -177,6 +194,7 @@ func _on_round_finished(ranking: Array[int]) -> void:
 	_input.enabled = false
 	_set_towers_active(false)
 	MatchCosmetics.celebrate(frames, ranking)
+	fx.confetti(frames, ranking)
 	Match.report_round_finished(ranking, mode.get_round_result())
 
 

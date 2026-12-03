@@ -12,6 +12,7 @@ game/
     Registry.gd        # loads modes, spells, chaos events, materials, maps, presets from data
     Net.gd             # network facade (host/join/leave, peers, RPC helpers)
     Match.gd           # current match state (rules, players, rounds, scores) — host-authoritative
+    Audio.gd           # play_sfx(id) / play_music(id) crossfade; files in assets/audio (synth.gd generates them)
     Paths.gd           # OS-specific paths (user data/maps folder on Windows vs macOS) — the only OS-aware code
   core/
     grid.gd            # Grid.CELL, cell<->pixel helpers (static)
