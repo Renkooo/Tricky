@@ -76,8 +76,8 @@ func _is_local(id: int) -> bool:
 	return id == Match.local_player_id or scene.frames[id] == scene.towers.get(Match.local_player_id)
 
 
-## Local column first (left) and wide (60 % with 2 columns, 48 % with 3-4, 40 % with more), opponents share
-## the rest at their own, smaller scale. No local tower (spectator): equal columns.
+## Local column first (left), always `camera.local_share` of the width (René: fixed 60 %); opponents split
+## the rest equally at their own, smaller scale. No local tower (spectator): equal columns.
 func _layout() -> void:
 	var ids: Array = _cols.keys().filter(func(i: int) -> bool: return scene.frames.has(i))
 	ids.sort_custom(func(a: int, b: int) -> bool:
@@ -92,7 +92,7 @@ func _layout() -> void:
 	var has_local: bool = not ids.is_empty() and _is_local(ids[0])
 	var share: float = 1.0 / n
 	if has_local and n > 1:
-		share = 0.6 if n == 2 else (0.48 if n <= 4 else 0.4)
+		share = Tuning.camera_local_share
 	var avail: float = vp.x - (n + 1) * GAP
 	var widths: Array[float] = []
 	for i in ids.size():

@@ -7,11 +7,12 @@
     "clearance_cells": 22
   },
   "camera": {
-    "_help": "min/max_visible_cells = how many cells tall the camera view is (min = closest zoom; max = the view never zooms out further, a taller tower makes the camera scroll up after the local tower instead). margin_cells = spare room above/below. local_visible_cells / opponent_visible_cells = rows visible in the local player's (wide) column / in the narrower opponent columns. headroom_cells = room above the piece spawn point. side_cells = room at the sides of the platform. smooth = camera catch-up speed (higher = faster).",
+    "_help": "min/max_visible_cells = how many cells tall the camera view is (min = closest zoom; max = the view never zooms out further, a taller tower makes the camera scroll up after the local tower instead). margin_cells = spare room above/below. local_visible_cells / opponent_visible_cells = rows visible in the local player's (wide) column / in the narrower opponent columns. local_share = fraction of the screen width for the local column (opponents split the rest). headroom_cells = room above the piece spawn point. side_cells = room at the sides of the platform. smooth = camera catch-up speed (higher = faster).",
     "min_visible_cells": 16,
     "max_visible_cells": 28,
     "local_visible_cells": 34,
     "opponent_visible_cells": 40,
+    "local_share": 0.6,
     "margin_cells": 1,
     "headroom_cells": 2,
     "side_cells": 4,
