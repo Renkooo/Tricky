@@ -1,5 +1,5 @@
 extends Node
-## Headless bot evaluation: a solo bot plays one round per run on a real Tower.
+## Headless bot evaluation: a solo bot plays one round per run on a real Tower (`players=N` adds bots).
 ## `godot --headless --path game res://ai/dev/bot_eval.tscn -- mode=race skill=hard pieces=40 seed=1 runs=5 [map=id] [difficulty=medium] [scale=4]`
 ## Prints one line per run and an average line. `pieces` stops the run after that many pieces
 ## (landed or dropped); `max_s` is a simulated-time cap.
@@ -7,7 +7,7 @@ extends Node
 const COUNTDOWN_GRACE_S := 0.5
 
 var _opt: Dictionary = {"mode": "race", "skill": "hard", "pieces": 40, "seed": 1, "runs": 5,
-		"map": "", "difficulty": "medium", "scale": 4.0, "max_s": 240.0}
+		"map": "", "difficulty": "medium", "players": 1, "scale": 4.0, "max_s": 240.0}
 var _totals: Array[Dictionary] = []
 
 
@@ -21,7 +21,8 @@ func _ready() -> void:
 	Engine.time_scale = float(_opt.scale)
 	Engine.max_physics_steps_per_frame = 64
 	var default_maps: Dictionary = {"race": "race_meadow_narrow", "survival": "survival_forest",
-			"puzzle": "puzzle_lake_bowl"}
+			"puzzle": "puzzle_lake_bowl", "battle_royale": "battle_royale_crumble",
+			"chaos": "chaos_storm_seesaw", "sabotage": "sabotage_pillars", "coop": "coop_meadow_wide"}
 	if str(_opt.map).is_empty():
 		_opt.map = default_maps[str(_opt.mode)]
 	for i in int(_opt.runs):
@@ -31,9 +32,13 @@ func _ready() -> void:
 
 
 func _run(seed_value: int) -> Dictionary:
+	var ids: Array[int] = []
+	var players: Array[Dictionary] = []
+	for i in int(_opt.players):  # `players=2` + coop = a team of two bots; sabotage = two rivals
+		ids.append(i)
+		players.append({"player_id": i, "peer_id": 0, "name": "Bot%d" % i, "is_bot": true, "bot_skill": _opt.skill})
 	var cfg: Dictionary = {"mode_id": _opt.mode, "map_id": _opt.map, "difficulty_id": _opt.difficulty,
-			"rounds": 1, "seed": seed_value, "player_ids": [0], "players": [
-			{"player_id": 0, "peer_id": 0, "name": "Bot", "is_bot": true, "bot_skill": _opt.skill}]}
+			"rounds": 1, "seed": seed_value, "player_ids": ids, "players": players}
 	if not Match.configure(cfg):
 		get_tree().quit(1)
 		return {}
@@ -47,9 +52,10 @@ func _run(seed_value: int) -> Dictionary:
 	var plans: Dictionary = {}  # piece id -> plan at landing
 	tower.piece_dropped.connect(func(id: int) -> void:
 		r.dropped += 1
+		r["drop_s%d" % tower.slot_of(id)] = int(r.get("drop_s%d" % tower.slot_of(id), 0)) + 1
 		if str(_opt.get("verbose", "")) == "1":
 			_dump(tower)
-			print("  drop id=%d %s h=%.1f" % [id, "TOPPLED " + str(plans[id]) if plans.has(id) else "never landed", tower.get_top_height_cells()]))
+			print("  drop id=%d %s h=%.1f angle=%.3f saw=%s" % [id, "TOPPLED " + str(plans[id]) if plans.has(id) else "never landed", tower.get_top_height_cells(), tower.platform_angle(), str(tower.get_node("Seesaw").position) if tower.has_node("Seesaw") else "-"]))
 	tower.piece_settled.connect(func(id: int) -> void:
 		r.placed += 1
 		var piece: SettledPiece = tower.last_settled_piece()
@@ -71,6 +77,8 @@ func _run(seed_value: int) -> Dictionary:
 		await get_tree().physics_frame
 		sim += get_physics_process_delta_time()
 		r.max_h = maxf(r.max_h, tower.get_top_height_cells())
+		if str(_opt.get("verbose", "")) == "2" and int(sim * 10) % 10 == 0 and tower.has_node("Seesaw"):
+			print("  t=%.1f saw=%s ang=%.3f placed=%d" % [sim, tower.get_node("Seesaw").position, tower.platform_angle(), r.placed])
 	var res: Dictionary = scene.mode.get_round_result().get(0, {})
 	r.final_h = tower.get_top_height_cells()
 	r.sim_s = sim
@@ -78,6 +86,7 @@ func _run(seed_value: int) -> Dictionary:
 	r.res = res
 	r.decide_ms = float(bot.decide_usec) / maxf(bot.decisions, 1) / 1000.0
 	r.alive = tower.settled_count()
+	print("  drops by slot: %s %s" % [r.get("drop_s0", 0), r.get("drop_s1", 0)])
 	print("run seed=%d placed=%d dropped=%d max_h=%.1f final_h=%.1f sim=%.0fs finished=%s exec_err=%d/%d dec=%.1fms res=%s" % [
 			seed_value, r.placed, r.dropped, r.max_h, r.final_h, sim, r.finished, r.exec_err, r.exec_n, r.decide_ms, res])
 	scene.queue_free()
@@ -133,14 +142,16 @@ func _dump(tower: Tower) -> void:
 
 func _summary() -> void:
 	var n: float = maxf(_totals.size(), 1)
-	var sums: Dictionary = {"placed": 0.0, "dropped": 0.0, "max_h": 0.0, "exec_err": 0.0, "exec_n": 0.0, "score": 0.0}
+	var sums: Dictionary = {"placed": 0.0, "dropped": 0.0, "max_h": 0.0, "exec_err": 0.0, "exec_n": 0.0, "score": 0.0, "time": 0.0}
 	var fin: int = 0
+	var fin_time: float = 0.0
 	for r in _totals:
 		for k: String in sums:
-			sums[k] += float(r[k]) if k != "score" else float(r.res.get("score", 0))
+			sums[k] += float(r[k]) if k not in ["score", "time"] else float(r.res.get(k, 0))
 		var res: Dictionary = r.res
-		if bool(res.get("reached", false)) or (_opt.mode == "survival" and int(res.get("lives", 0)) > 0 and bool(r.finished)):
+		if bool(res.get("reached", false)) or (_opt.mode in ["survival", "battle_royale"] and int(res.get("lives", 0)) > 0 and bool(r.finished)):
 			fin += 1
-	print("SUMMARY mode=%s skill=%s map=%s runs=%d success=%d placed=%.1f dropped=%.1f max_h=%.1f exec_err=%.0f%% score=%.1f" % [
+			fin_time += float(r.sim_s)
+	print("SUMMARY mode=%s skill=%s map=%s runs=%d success=%d placed=%.1f dropped=%.1f max_h=%.1f exec_err=%.0f%% score=%.1f time=%.1f finish_s=%.1f" % [
 			_opt.mode, _opt.skill, _opt.map, _totals.size(), fin, sums.placed / n, sums.dropped / n,
-			sums.max_h / n, 100.0 * sums.exec_err / maxf(sums.exec_n, 1.0), sums.score / n])
+			sums.max_h / n, 100.0 * sums.exec_err / maxf(sums.exec_n, 1.0), sums.score / n, sums.time / n, fin_time / maxf(fin, 1)])

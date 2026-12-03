@@ -17,5 +17,8 @@
    - Hard: 0.15 s, 0 %, hard drops when safe, casts dark spells when the leader is close to winning, targets the leader.
 5. Bots run on the host in multiplayer (their towers are synced like any player) and locally in Training.
 
+## M6 modes
+Bots read `modifiers` in bot_profiles.json (bot_hints.gd: see-saw, crumble, prefer_height, co-op zone); sabotage casting in bot_caster.gd; Hard dumps wheel pieces that would ruin the tower. bot_eval: `players=N`, modes battle_royale|chaos|sabotage|coop, `p.no_modifiers=1` for A/B.
+
 ## Done when
 Tests: search returns only legal placements, prefers obviously better spot in hand-made scenarios. Playtest: Easy is beatable by a beginner, Hard challenges René.

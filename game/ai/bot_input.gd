@@ -13,6 +13,7 @@ signal command(cmd: int, arg: int)
 static var overrides: Dictionary = {}
 
 const AWAY_MARGIN_HALF_COLS := 4  ## clear distance from the platform edge when dumping a piece
+const COOP_WATCH_COLS := 2  ## half-cell columns around the target watched for changes (co-op)
 const SURFACE_EPS := 0.3  ## cells the surface may move before the plan is redone
 
 var tower: Tower
@@ -28,6 +29,8 @@ var decide_usec: int = 0
 var decisions: int = 0
 
 var _profile: Dictionary
+var _mods: Dictionary
+var _map: Dictionary  ## live map: crumbled platform cells removed
 var _weights: Dictionary
 var _rng := RandomNumberGenerator.new()
 var _piece_id: int = -1
@@ -53,15 +56,20 @@ func setup(p_tower: Tower, p_mode: GameMode, p_skill: String, seed_value: int) -
 		else:
 			for objective: String in _weights:
 				_weights[objective][key.substr(2)] = overrides[key]
+	_mods = {} if bool(_profile.get("no_modifiers", false)) else data.get("modifiers", {})  # no_modifiers: dev A/B
+	if tower != null and tower.has_signal("platform_crumbled"):
+		tower.platform_crumbled.connect(func(x: int, y: int) -> void: _map = BotHeightmap.without_cell(_map if not _map.is_empty() else mode.ctx.map, x, y))
 	_rng.seed = seed_value
 
 
 func _process(delta: float) -> void:
 	if not enabled or tower == null or Match.phase != Match.Phase.PLAYING:
 		return
+	if _map.is_empty():
+		_map = mode.ctx.map
 	_cast_delay -= delta
 	if _cast_delay <= 0.0:
-		_try_cast()
+		BotCaster.cast(self, _rng, _profile)
 		_cast_delay = 2.0 + _rng.randf()
 	var piece: ControlledPiece = tower.current_piece(slot)
 	if piece == null:
@@ -78,6 +86,8 @@ func _process(delta: float) -> void:
 		return
 	if plan.is_empty() and not _plan(piece):
 		return
+	if tower.slot_count() > 1 and plan.has("half_x"):  # co-op: tell the teammate which columns are taken
+		tower.set_meta(BotHints.target_key(slot), [int(plan.half_x), int(plan.half_x) + 2 * PieceDefs.box_size(piece.kind, piece.variant), piece.id])
 	_action -= delta
 	if _action <= 0.0:
 		_action = float(_profile.action_s)
@@ -89,7 +99,7 @@ func _process(delta: float) -> void:
 ## Searches a target for the piece. False = nothing reachable (piece just falls).
 func _plan(piece: ControlledPiece) -> bool:
 	var t0: int = Time.get_ticks_usec()
-	_surface = BotHeightmap.build(mode.ctx.map, tower.get_settled_pieces())
+	_surface = BotHeightmap.build(_map, tower.get_settled_pieces())
 	var hints: Dictionary = _hints()
 	var next_kind: int = -1
 	if bool(_profile.lookahead) and tower.rules.preview_count > 0:
@@ -102,6 +112,10 @@ func _plan(piece: ControlledPiece) -> bool:
 	decisions += 1
 	if options.is_empty():
 		return false
+	var dump: float = float(_profile.get("wheel_dump_score", -INF))  # Hard: a wheel that would ruin the tower rolls off
+	if piece.kind == PieceDefs.Kind.WHEEL and float(options[0].score) < dump:
+		plan = _away_plan(piece)
+		return true
 	var choice: int = 0
 	if _rng.randf() < float(_profile.random_chance):
 		var pool: Array[Dictionary] = options.slice(0, int(_profile.random_top)).filter(
@@ -115,14 +129,19 @@ func _plan(piece: ControlledPiece) -> bool:
 
 ## Target far left of the platform: the piece falls past the tower without touching it.
 func _away_plan(piece: ControlledPiece) -> Dictionary:
-	var span: Vector2 = BotHeightmap.platform_span(mode.ctx.map)
+	var span: Vector2 = BotHeightmap.platform_span(_map)
 	var half_x: int = int(span.x) - 2 * PieceDefs.box_size(piece.kind, piece.variant) - AWAY_MARGIN_HALF_COLS
 	return {"rot": piece.rot_index, "half_x": half_x, "x": float(half_x * Grid.HALF_CELL), "stable": false}
 
 
 func _surface_changed() -> bool:
-	var now: Array[float] = BotHeightmap.build(mode.ctx.map, tower.get_settled_pieces())
-	for i in now.size():
+	var now: Array[float] = BotHeightmap.build(_map, tower.get_settled_pieces())
+	var lo: int = 0
+	var hi: int = now.size()
+	if tower.slot_count() > 1 and plan.has("half_x"):  # co-op: only changes under our own target matter
+		lo = maxi(int(plan.half_x) - COOP_WATCH_COLS, 0)
+		hi = mini(int(plan.half_x) + 8 + COOP_WATCH_COLS, now.size())
+	for i in range(lo, hi):
 		if absf(now[i] - _surface[i]) > SURFACE_EPS and (now[i] > -INF or _surface[i] > -INF):
 			return true
 	return false
@@ -132,7 +151,8 @@ func _hints() -> Dictionary:
 	var hints: Dictionary = mode.get_ai_hints(tower.player_id)
 	hints["weights"] = _weights.get(str(hints.get("objective", "survive")), {})
 	hints["mass"] = BotHeightmap.mass(tower.get_settled_pieces())
-	hints["span"] = BotHeightmap.platform_span(mode.ctx.map)
+	hints["span"] = BotHeightmap.platform_span(_map)
+	BotHints.extend(hints, tower, mode, slot, _map, _mods)
 	return hints
 
 
@@ -178,24 +198,3 @@ func _lock_in_place(piece: ControlledPiece) -> void:
 	if half_x >= 0 and half_x + 2 * PieceDefs.box_size(piece.kind, piece.variant) <= _surface.size():
 		here = PlacementSearch.evaluate(cells, piece.rot_index, half_x, _surface, _hints())
 	plan = here if not here.is_empty() else {"rot": piece.rot_index, "x": piece.position.x, "stable": false}
-
-
-func _try_cast() -> void:
-	if spell_system == null or _rng.randf() > float(_profile.cast_chance):
-		return
-	var inv: Dictionary = spell_system.inventory_for(tower.player_id)
-	var leader: int = -1
-	var best: float = -INF
-	for pid in Match.player_ids:
-		if pid == tower.player_id or pid in Match.left_players:
-			continue
-		var height: float = mode.ctx.towers[pid].get_top_height_cells()
-		if height > best:
-			best = height
-			leader = pid
-	if leader < 0:
-		return
-	if not str(inv.get("dark", "")).is_empty():
-		spell_system.cast_for(tower.player_id, "dark", leader)
-	elif not str(inv.get("light", "")).is_empty():
-		spell_system.cast_for(tower.player_id, "light", leader)
