@@ -12,6 +12,7 @@ signal match_starting(cfg: Dictionary)
 signal returned_to_lobby
 
 var state := LobbyState.new()
+var _sent_cosmetics: bool = false  ## client: our settings look was sent to the host
 
 
 func _ready() -> void:
@@ -22,13 +23,14 @@ func _ready() -> void:
 ## Host: fresh lobby with the host as the only player. Called by Net.host().
 func reset_as_host() -> void:
 	state = LobbyState.new()
-	state.add_player(Net.HOST_ID, Net.player_name)
+	state.add_player(Net.HOST_ID, Net.player_name, my_saved_cosmetics())
 	lobby_changed.emit()
 
 
 ## Empty lobby (offline). Called by Net.leave().
 func reset() -> void:
 	state = LobbyState.new()
+	_sent_cosmetics = false
 	lobby_changed.emit()
 
 
@@ -50,6 +52,27 @@ func set_my_name(p_name: String) -> void:
 		_apply_name(Net.HOST_ID, p_name)
 	elif Net.is_online():
 		_srv_set_name.rpc_id(Net.HOST_ID, p_name)
+
+
+## [player] character / skin / color from Settings (missing ones left out -> host default).
+func my_saved_cosmetics() -> Dictionary:
+	var d: Dictionary = {}
+	for k: String in ["character", "skin", "color"]:
+		var v: String = str(Settings.get_value("player", k, ""))
+		if not v.is_empty():
+			d[k] = v
+	return d
+
+
+## Changes our look (also saved to Settings); the host validates and broadcasts.
+func set_my_cosmetics(character: String, skin: String, color_hex: String) -> void:
+	var d: Dictionary = {"character": character, "skin": skin, "color": color_hex}
+	for k: String in d:
+		Settings.set_value("player", k, d[k])
+	if Net.is_host():
+		_apply_cosmetics(Net.HOST_ID, d)
+	elif Net.is_online():
+		_srv_set_cosmetics.rpc_id(Net.HOST_ID, d)
 
 
 ## Host only. Keys: mode_id, map_id, difficulty_id, rounds. Returns false for non-hosts.
@@ -106,6 +129,11 @@ func _apply_name(id: int, p_name: String) -> void:
 	_broadcast()
 
 
+func _apply_cosmetics(id: int, d: Dictionary) -> void:
+	state.set_cosmetics(id, d)
+	_broadcast()
+
+
 func _on_peer_joined(id: int) -> void:
 	if state.add_player(id, Net.peer_name(id)):
 		_broadcast()
@@ -117,8 +145,7 @@ func _on_peer_left(id: int) -> void:
 	if Net.is_host() and Match.online and Match.phase != Match.Phase.LOBBY:
 		var slot: int = state.slot_of(id)
 		if slot >= 0:
-			state.slots[slot] = {"peer_id": -slot - 1, "name": "Medium Bot", "ready": true,
-					"is_bot": true, "bot_skill": "medium"}
+			state.replace_with_bot(slot)
 			_broadcast()
 			return
 	if state.remove_peer(id):
@@ -137,6 +164,12 @@ func _srv_set_name(p_name: String) -> void:
 		_apply_name(multiplayer.get_remote_sender_id(), p_name)
 
 
+@rpc("any_peer", "reliable")
+func _srv_set_cosmetics(d: Dictionary) -> void:
+	if Net.is_host():
+		_apply_cosmetics(multiplayer.get_remote_sender_id(), d)
+
+
 @rpc("authority", "reliable", "call_local")
 func _cl_sync_lobby(d: Dictionary) -> void:
 	if not Net.is_host():
@@ -148,7 +181,14 @@ func _cl_sync_lobby(d: Dictionary) -> void:
 					Match.players[i].bot_skill = state.slots[i].get("bot_skill", "medium")
 					Match.players[i].name = state.slots[i].name
 					Match.players[i].peer_id = state.slots[i].peer_id
+					Match.players[i].merge({"character": state.slots[i].get("character", "c1"),
+							"skin": state.slots[i].get("skin", "s1"), "color": state.slots[i].get("color", "e8665d")})
 					Match.left_players.erase(i)
+		if not _sent_cosmetics and my_slot() >= 0:
+			_sent_cosmetics = true
+			var saved: Dictionary = my_saved_cosmetics()
+			if not saved.is_empty():
+				_srv_set_cosmetics.rpc_id(Net.HOST_ID, saved)
 	lobby_changed.emit()
 
 

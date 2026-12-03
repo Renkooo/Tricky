@@ -140,3 +140,12 @@ VIDEO_SHAKE,Screen shake
 VIDEO_UI_SCALE,UI scale
 VIDEO_VSYNC,VSync
 YOU,You
+CUSTOM_RULES,Custom rules
+CUSTOM_RULES_EDIT,Edit custom rules...
+DIFF_CUSTOM,Custom
+PRESET_DELETE,Delete
+PRESET_LOAD,Load
+PRESET_NAME,Preset name
+PRESET_SAVE,Save
+PROFILE_COLOR,Accent colour
+PROFILE_SKIN,Block style

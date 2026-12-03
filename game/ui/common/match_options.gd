@@ -16,6 +16,11 @@ var _spell_ids: Array[String] = []
 var _modes: Array[String] = []
 var _maps: Array[String] = []  ## parallel to map options after "Random"
 var _diffs: Array[String] = []
+var _overrides: Dictionary = {}  ## Custom difficulty: flat RuleSet overrides (empty = a plain preset)
+var _base: String = "medium"  ## preset the Custom rules started from (sent as difficulty_id)
+var _custom_btn: Button
+var _editor: RuleEditor
+var _thumb: MapThumbnail
 
 
 func _init() -> void:
@@ -30,11 +35,24 @@ func _init() -> void:
 		_spells_on.set_pressed_no_signal(bool(Registry.modes[_modes[_i]].get("spells_default", false)))
 		changed.emit())
 	_map = _option(tr("MAP"))
+	_thumb = MapThumbnail.new()
+	add_child(_thumb)
 	_diffs.assign(Registry.presets.keys())
 	_diffs.sort_custom(func(a: String, b: String) -> bool: return _order(a) < _order(b))
 	_diff = _option(tr("DIFFICULTY"))
 	for id in _diffs:
 		_diff.add_item(SoloSetupCfg.difficulty_name(id))
+	_diff.add_item(tr("DIFF_CUSTOM"))
+	_custom_btn = Button.new()
+	_custom_btn.text = tr("CUSTOM_RULES_EDIT")
+	_custom_btn.visible = false
+	_custom_btn.pressed.connect(func() -> void: _editor.open_with(_overrides))
+	add_child(_custom_btn)
+	_editor = RuleEditor.new()
+	_editor.applied.connect(func(o: Dictionary) -> void:
+		_overrides = o
+		changed.emit())
+	add_child(_editor)
 	_extra = ModeOptionRows.new()
 	_extra.changed.connect(changed.emit)
 	add_child(_extra)
@@ -60,15 +78,18 @@ func _init() -> void:
 		_spell_menu.get_popup().add_check_item(id.replace("_", " ").capitalize())
 	_spell_menu.get_popup().index_pressed.connect(_toggle_spell)
 	_fill_maps()
-	for o: OptionButton in [_map, _diff]:
-		o.item_selected.connect(func(_i: int) -> void: changed.emit())
+	_map.item_selected.connect(func(_i: int) -> void:
+		_show_thumb()
+		changed.emit())
+	_diff.item_selected.connect(_diff_picked)
 
 
 func settings() -> Dictionary:
 	var m: int = _map.selected
 	var d: Dictionary = LobbyFormat.settings(_modes[maxi(_mode.selected, 0)],
-			Match.RANDOM_MAP if m <= 0 else _maps[m - 1], _diffs[maxi(_diff.selected, 0)],
+			Match.RANDOM_MAP if m <= 0 else _maps[m - 1], _base,
 			int(_rounds.value), _spells_on.button_pressed, _disabled_spells(), _extra.values())
+	d["rule_overrides"] = _overrides.duplicate()
 	return d
 
 
@@ -79,7 +100,11 @@ func show_settings(d: Dictionary) -> void:
 	_extra.set_mode(Registry.modes[_modes[_mode.selected]])
 	_extra.show_values(d)
 	_map.select(_maps.find(d.get("map_id", "")) + 1)  # not found -> 0 = Random
-	_diff.select(maxi(_diffs.find(d.get("difficulty_id", "")), 0))
+	_base = str(d.get("difficulty_id", "medium"))
+	_overrides = (d.get("rule_overrides", {}) as Dictionary).duplicate()
+	_diff.select(_diffs.size() if not _overrides.is_empty() else maxi(_diffs.find(_base), 0))
+	_custom_btn.visible = not _overrides.is_empty()
+	_show_thumb()
 	_rounds.set_value_no_signal(d.get("rounds", SoloSetupCfg.DEFAULT_ROUNDS))
 	_spells_on.set_pressed_no_signal(bool(d.get("spells_enabled", true)))
 	var banned: Array = d.get("disabled_spells", [])
@@ -91,6 +116,7 @@ func set_readonly(v: bool) -> void:
 	_mode.disabled = v
 	_map.disabled = v
 	_diff.disabled = v
+	_custom_btn.disabled = v
 	_rounds.editable = not v
 	_spells_on.disabled = v
 	_spell_menu.disabled = v
@@ -107,6 +133,7 @@ func _fill_maps() -> void:
 	_map.add_item(tr("MAP_RANDOM"))
 	for id in _maps:
 		_map.add_item(String(Registry.maps[id].get("name", id)))
+	_show_thumb()
 
 
 func _option(caption: String) -> OptionButton:
@@ -116,6 +143,24 @@ func _option(caption: String) -> OptionButton:
 	var o := OptionButton.new()
 	add_child(o)
 	return o
+
+
+func _diff_picked(i: int) -> void:
+	if i >= _diffs.size():  # Custom: start from the current preset, then edit
+		if _overrides.is_empty():
+			_overrides = RuleFields.from_preset(Registry.presets.get(_base, {}))
+		_custom_btn.visible = true
+		_editor.open_with(_overrides)
+	else:
+		_base = _diffs[i]
+		_overrides = {}
+		_custom_btn.visible = false
+	changed.emit()
+
+
+func _show_thumb() -> void:
+	var m: int = _map.selected
+	_thumb.show_map({} if m <= 0 else Registry.maps[_maps[m - 1]])
 
 
 func _order(id: String) -> int:

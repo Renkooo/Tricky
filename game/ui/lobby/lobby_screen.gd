@@ -5,7 +5,8 @@ extends Control
 
 signal leave_requested
 
-var _rows: Array[Label] = []
+var _rows: Array[LobbySlotRow] = []
+var _presets: PresetBar
 var _options: MatchOptions
 var _ready_btn: CheckButton
 var _start: Button
@@ -25,6 +26,8 @@ func _ready() -> void:
 	_build_controls(box)
 	Net.lobby.lobby_changed.connect(_refresh)
 	_options.set_readonly(not Net.is_host())
+	_presets.set_readonly(not Net.is_host())
+	_presets.visible = Net.is_host()
 	_bot_count.editable = Net.is_host()
 	_bot_skill.disabled = not Net.is_host()
 	_start.visible = Net.is_host()
@@ -42,13 +45,17 @@ func _build_controls(box: VBoxContainer) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	for i in LobbyState.MAX_SLOTS:
-		var l := Label.new()
+		var l := LobbySlotRow.new()
 		box.add_child(l)
 		_rows.append(l)
 	_ready_btn = CheckButton.new()
 	_ready_btn.text = tr("LOBBY_READY")
 	_ready_btn.toggled.connect(Net.lobby.set_ready)
 	box.add_child(_ready_btn)
+	_presets = PresetBar.new()
+	_presets.save_requested.connect(_save_preset)
+	_presets.load_requested.connect(_load_preset)
+	box.add_child(_presets)
 	_options = MatchOptions.new()
 	_options.changed.connect(func() -> void: Net.lobby.set_settings(_options.settings()))
 	box.add_child(_options)
@@ -88,7 +95,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh() -> void:
 	var st: LobbyState = Net.lobby.state
 	for i in _rows.size():
-		_rows[i].text = LobbyFormat.slot_row(i, st.slots[i] if i < st.slots.size() else {}, Net.my_id())
+		_rows[i].show_slot(i, st.slots[i] if i < st.slots.size() else {}, Net.my_id())
 	_options.show_settings(st.settings)
 	var count: int = 0
 	var skill: String = "medium"
@@ -107,3 +114,21 @@ func _refresh() -> void:
 
 func _bots_changed(_value: float) -> void:
 	Net.lobby.set_bots(int(_bot_count.value), ["easy", "medium", "hard"][_bot_skill.selected])
+
+
+func _bots_cfg() -> Dictionary:
+	return {"count": int(_bot_count.value), "skill": ["easy", "medium", "hard"][_bot_skill.selected]}
+
+
+func _save_preset(preset_name: String) -> void:
+	MatchPresets.save_preset(preset_name, _options.settings(), _bots_cfg(), _presets.path)
+
+
+func _load_preset(preset_name: String) -> void:
+	var p: Dictionary = MatchPresets.load_preset(preset_name, _presets.path)
+	if p.is_empty():
+		return
+	var settings: Dictionary = p.settings
+	settings.get_or_add("rule_overrides", {})  # presets saved without Custom rules reset them
+	Net.lobby.set_settings(settings)
+	Net.lobby.set_bots(int(p.bots.get("count", 0)), str(p.bots.get("skill", "medium")))
