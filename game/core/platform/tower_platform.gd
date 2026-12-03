@@ -1,7 +1,7 @@
 class_name TowerPlatform
 extends Node
 ## A tower's platform cells (docs/05 §1): static "Platform" body, crumble cells that can vanish
-## one by one, and an optional see-saw (solid cells on one RigidBody2D hinged at the `pivot` cell).
+## one by one, and an optional see-saw (solid cells on one kinematic plank turning about the `pivot` cell; angle follows the load torque).
 ## Cell state lives in `_cells` (map cell -> "solid" | "crumble"); collision is rebuilt from it.
 
 signal crumbled(cell: Vector2i)
@@ -10,8 +10,7 @@ const SOLID := "solid"
 const CRUMBLE := "crumble"
 
 var static_body: StaticBody2D  ## "Platform": all cells, or (with a pivot) only the hinge cell's look
-var seesaw: RigidBody2D  ## null unless the map has a pivot cell
-var joint: PinJoint2D
+var seesaw: AnimatableBody2D  ## kinematic plank, null unless the map has a pivot cell
 var pivot_cell: Vector2i = Vector2i(-1, -1)
 
 var _cells: Dictionary = {}  # Vector2i -> String
@@ -101,7 +100,7 @@ func angle() -> float:
 
 
 func _physics_process(delta: float) -> void:
-	_clamp_seesaw()
+	_step_seesaw(delta)
 	for i in range(_warning.size() - 1, -1, -1):
 		var w: Dictionary = _warning[i]
 		var cell: Vector2i = w["cell"]
@@ -120,56 +119,32 @@ func _physics_process(delta: float) -> void:
 			poly.color = PlatformBuilder.COLOR.lerp(Color.RED, 0.5 + 0.5 * sin(left * 24.0))
 
 
-## A disabled Tower (countdown, round end) drops the plank and joint from the physics space; on
-## re-enable the joint can come back without its bodies. Re-pin it then.
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_ENABLED and joint != null and is_instance_valid(joint):
-		_repin.call_deferred()
-
-
-func _repin() -> void:
-	joint.node_a = NodePath()
-	joint.node_b = NodePath()
-	joint.node_a = joint.get_path_to(static_body)
-	joint.node_b = joint.get_path_to(seesaw)
-
-
 func _build_seesaw(owner_node: Node2D) -> void:
-	var pivot_px: Vector2 = Grid.map_cell_to_px(pivot_cell)
-	seesaw = RigidBody2D.new()
+	seesaw = AnimatableBody2D.new()  # a rigid plank sank under a tall stack; kinematic = stable, friction still carries pieces
 	seesaw.name = "Seesaw"
-	seesaw.position = pivot_px
-	seesaw.mass = Tuning.platform_seesaw_mass
-	seesaw.angular_damp = Tuning.platform_seesaw_angular_damp
-	seesaw.can_sleep = false
-	seesaw.center_of_mass_mode = RigidBody2D.CENTER_OF_MASS_MODE_CUSTOM  # empty plank rests level
-	seesaw.center_of_mass = Vector2(0.0, Tuning.platform_seesaw_self_right_cells * Grid.CELL)  # below the hinge = self-righting
+	seesaw.position = Grid.map_cell_to_px(pivot_cell)
 	owner_node.add_child(seesaw)
-	joint = PinJoint2D.new()
-	joint.position = pivot_px
-	owner_node.add_child(joint)
-	joint.node_a = joint.get_path_to(static_body)
-	joint.node_b = joint.get_path_to(seesaw)
-	var lim: float = deg_to_rad(Tuning.platform_seesaw_max_deg)
-	joint.angular_limit_enabled = true
-	joint.angular_limit_lower = -lim
-	joint.angular_limit_upper = lim
 
 
-## The joint's angular limit is soft in Godot physics (planks reached 65 deg), so hard-clamp the
-## plank at +-seesaw_max_deg and stop it from turning further out.
-func _clamp_seesaw() -> void:
+## Plank angle eases towards (load moment about the hinge) * deg_per_load, clamped to +-max_deg.
+## Offsets are measured in the plank's own frame, so a leaning tall stack does not feed back into the tilt.
+## Moment = sum of piece mass * horizontal offset in cells, for pieces resting above the plank.
+func _step_seesaw(delta: float) -> void:
 	if seesaw == null:
 		return
+	var moment: float = 0.0
+	for p: Node in get_parent().get_children():
+		if p is SettledPiece and not p.is_queued_for_deletion():
+			var c: Vector2 = (p as SettledPiece).center_px()
+			if c.y < seesaw.position.y:
+				moment += (p as SettledPiece).mass * (c - seesaw.position).rotated(-seesaw.rotation).x / Grid.CELL
 	var lim: float = deg_to_rad(Tuning.platform_seesaw_max_deg)
+	var target: float = clampf(deg_to_rad(moment * Tuning.platform_seesaw_deg_per_load), -lim, lim)
 	var r: float = seesaw.rotation
-	if absf(r) <= lim:
-		return
-	var rid: RID = seesaw.get_rid()
-	var t := Transform2D(signf(r) * lim, seesaw.position)
-	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, t)
-	if signf(seesaw.angular_velocity) == signf(r):
-		PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_ANGULAR_VELOCITY, 0.0)
+	r += clampf((target - r) * (1.0 - exp(-Tuning.platform_seesaw_follow_rate * delta)),
+			-deg_to_rad(Tuning.platform_seesaw_max_speed_deg) * delta,
+			deg_to_rad(Tuning.platform_seesaw_max_speed_deg) * delta)
+	seesaw.rotation = r
 
 
 func _add_poly(cell: Vector2i, parent: Node2D) -> void:
