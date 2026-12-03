@@ -18,7 +18,7 @@
 - Export preset **"macOS"**: universal binary (arm64 + x86_64), bundle id `sk.renkooo.tricky`, app icon (.icns), **ad-hoc code signing** (no Apple developer account, no notarization). Mac build is made on René's Mac (codesign tool available there).
 - Maps/presets/campaign stay **outside** the PCK so René can add maps without rebuilding. Game loads `res://` defaults first, then overrides/adds from the user data folder:
   - Windows: `<exe_dir>/data/` (copied by build script)
-  - macOS: `~/Library/Application Support/Tricky/data/` (an `.app` bundle must not be modified, it would break the signature). On first launch the game copies its default data there if missing. Settings menu has a button "Otvoriť priečinok s mapami" (`OS.shell_open`).
+  - macOS: `~/Library/Application Support/Tricky/data/` (an `.app` bundle must not be modified, it would break the signature). It holds only René's own or edited files (maps saved by the editor, overrides); defaults always come from res://, so updates are never shadowed by stale copies. Settings menu has a button "Otvoriť priečinok s mapami" (`OS.shell_open`).
   - One helper `autoload/Paths.gd` resolves these paths; nothing else knows about OS differences.
 - Export templates for the exact Godot version must be installed (Editor → Manage Export Templates).
 - `build.sh` (runs on René's Mac, builds both):
