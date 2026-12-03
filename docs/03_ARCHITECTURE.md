@@ -80,10 +80,20 @@ signal piece_settled(piece_id: int)
 signal piece_dropped(piece_id: int)
 signal piece_removed(piece_id: int)    # remove_piece() done; NOT piece_dropped
 signal height_changed(height_cells: float)
-func setup(player_id: int, map: Dictionary, rules: RuleSet, piece_seed: int = -1) -> void  # map = Registry dict until MapData exists
-func handle_command(cmd: int, arg: int = 0) -> void   # PlayerInput/RemoteInput/BotInput commands
-func next_pieces(n: int) -> Array[int]
-func inject_next(kind: int) -> void     # dev panel / sabotage
+func setup(player_id: int, map: Dictionary, rules: RuleSet, piece_seed: int = -1, slots: int = 1) -> void  # map = Registry dict until MapData exists; slots > 1 = co-op (below)
+func handle_command(cmd: int, arg: int = 0, slot: int = 0) -> void   # PlayerInput/RemoteInput/BotInput commands
+func handle_external_command(cmd: int, slot: int = 0) -> void        # modifiers / control swap (no Mirror mapping)
+func next_pieces(n: int, slot: int = 0) -> Array[int]
+func inject_next(kind: int, slot: int = -1) -> void     # dev panel / sabotage; -1 = every slot's queue
+func current_piece(slot: int = 0) -> ControlledPiece
+# Co-op slots (core/tower/tower_slot.gd = TowerSlot, one per slot: falling piece, queue seeded piece_seed+slot, soft-drop flag):
+func slot_count() -> int
+func slot_of(piece_id: int) -> int         # slot a piece id belongs to (ids unique across slots), -1 unknown
+func set_slot_enabled(slot: int, on: bool) # false = player left: frees its falling piece, no more spawns for it
+# Slot i spawns at map spawn i; if the map has fewer spawns than slots, all slots are spread evenly over the grid width.
+# Falling pieces of other slots are obstacles (FallingProxy bodies on layers 2+, mask-only for ControlledPiece.probe_mask); ghost
+# beams see them too. A piece resting on a falling teammate piece locks after the normal lock delay (whichever lands first
+# settles), then falls on as a rigid body. get_spawn_top_y() = highest spawn top over all slots.
 func settled_count() -> int
 func get_settled_pieces() -> Array[SettledPiece]   # live pieces; SettledPiece.top_cells() = top in cells above row 0 (same unit as get_top_height_cells)
 var spawning_enabled: bool                 # false = no new piece spawns (set by a mode when a player's round is over)
