@@ -18,7 +18,7 @@ _Last update: 2026-12-03_
 | M7 map editor | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
 | M8 UI, settings, cosmetics | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
 | M8.1 UI overhaul + M9 art & audio | ✅ merged to `main` 2026-12-03, René approved the layout; audio still to be listened to |
-| M10 campaign + release 1.0.0 | 🟡 code done + QA on branch `m10-campaign` (not merged to main); **waiting for René's playtest**, Windows .exe and Mac↔Windows match |
+| M10 campaign + release 1.0.0 | 🟡 merged to `main` and pushed 2026-12-03 on René's request; still to playtest: Windows .exe, Mac↔Windows match, level fairness, audio |
 
 ## Environment
 - Godot 4.7.2 (`/opt/homebrew/bin/godot`, Homebrew cask), export templates 4.7.2 installed on René's Mac.
