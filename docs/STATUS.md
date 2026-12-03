@@ -17,7 +17,7 @@ _Last update: 2026-12-03_
 | M6 more modes (Co-op, Sabotage, Battle royale, Chaos) | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
 | M7 map editor | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
 | M8 UI, settings, cosmetics | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
-| M8.1 UI overhaul + M9 art & audio | 🟡 code done + QA on branch `m9-ui-art` (not yet merged to main); **waiting for René's playtest** (incl. listening to synthesized audio) |
+| M8.1 UI overhaul + M9 art & audio | ✅ merged to `main` 2026-12-03, René approved the layout; audio still to be listened to |
 | M10 | not started |
 
 ## Environment
