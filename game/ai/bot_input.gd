@@ -170,6 +170,8 @@ func _step(piece: ControlledPiece) -> void:
 		var left: int = PlayerInput.Cmd.MOVE_L_FULL if full else PlayerInput.Cmd.MOVE_L_HALF
 		var right: int = PlayerInput.Cmd.MOVE_R_FULL if full else PlayerInput.Cmd.MOVE_R_HALF
 		command.emit(right if dx > 0.0 else left, 0)
+	elif BotHints.should_pace(tower, mode, _mods):
+		pass
 	elif bool(_profile.hard_drop) and bool(plan.stable):
 		command.emit(PlayerInput.Cmd.HARD_DROP, 0)
 	elif bool(_profile.soft_drop):

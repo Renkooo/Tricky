@@ -11,11 +11,13 @@
     "survive": {"rise": 3.0, "top": 0.0, "holes": 4.0, "overhang": 8.0, "bump": 0.4, "center": 0.5, "outside": 8.0, "tip": 12.0},
     "puzzle": {"rise": 0.8, "top": 0.0, "holes": 6.0, "overhang": 4.0, "bump": 0.4, "center": 0.3, "outside": 6.0, "tip": 40.0, "ceiling": 6.0} },
   "modifiers": {
-    "_help": "Merged over the objective weights by bot_hints.gd. seesaw: balance about the pivot (tilt_gain = half-cell columns the target shifts per radian of tilt, 0 = off; torque = per cell of absolute load moment about the hinge, which is what tilts the plank); crumble: per half-cell column over a crumble cell; behind: battle royale when we may be the lowest tower (rise rewarded, behind_margin cells); coop: zone = per column outside the slot's share of the platform, reserved = per column under the teammate's piece.",
+    "_help": "Merged over the objective weights by bot_hints.gd. seesaw: balance about the pivot (tilt_gain = half-cell columns the target shifts per radian of tilt, 0 = off; torque = per cell of absolute load moment about the hinge, which is what tilts the plank); crumble: per half-cell column over a crumble cell; behind: battle royale when we may be the lowest tower (rise rewarded, behind_margin cells); lead_cells/ceiling_weight: battle royale height cap = lowest rival + lead_cells (penalty per cell above); coop: zone = per column outside the slot's share of the platform, reserved = per column under the teammate's piece.",
     "seesaw": {"balance": 0.5, "center": 0.3, "tilt_gain": 0.0, "torque": 0.5},
     "crumble": {"crumble": 0.3},
     "behind": {"rise": -0.5},
     "behind_margin": 1.0,
+    "lead_cells": 4.0,
+    "ceiling_weight": 3.0,
     "coop": {"zone": 0.4, "reserved": 3.0}
   }
 }

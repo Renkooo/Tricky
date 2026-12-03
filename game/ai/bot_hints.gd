@@ -18,8 +18,13 @@ static func extend(hints: Dictionary, tower: Tower, mode: GameMode, slot: int, m
 	if not risky.is_empty():
 		hints["risky"] = risky
 		w.merge(mods.get("crumble", {}), true)
-	if bool(hints.get("prefer_height", false)) and is_behind(tower, mode, float(mods.get("behind_margin", 1.0))):
-		w.merge(mods.get("behind", {}), true)
+	if bool(hints.get("prefer_height", false)):
+		if is_behind(tower, mode, float(mods.get("behind_margin", 1.0))):
+			w.merge(mods.get("behind", {}), true)
+		var low: float = lowest_other(tower, mode)  # battle royale: stay just above the lowest rival, tall towers topple
+		if low < INF and mods.has("lead_cells"):
+			hints["ceiling"] = low + float(mods.lead_cells)
+			w["ceiling"] = float(mods.get("ceiling_weight", 3.0))
 	if tower.slot_count() > 1:
 		_coop(hints, tower, slot, map, mods, w)
 
@@ -28,12 +33,26 @@ static func target_key(slot: int) -> String:
 	return "bot_target_%d" % slot
 
 
-## True when no other tower is clearly lower than ours (we risk being the lowest).
-static func is_behind(tower: Tower, mode: GameMode, margin: float) -> bool:
+## Height of the lowest other tower (cells), INF when alone.
+static func lowest_other(tower: Tower, mode: GameMode) -> float:
 	var low: float = INF
 	for other: Object in mode.ctx.towers.values():
 		if other != tower and other.has_method("get_top_height_cells"):
 			low = minf(low, float(other.get_top_height_cells()))
+	return low
+
+
+## Battle royale: we are already `lead_cells` above the lowest rival, so let pieces fall at their own
+## speed (no hard/soft drop): fewer pieces stacked, the tower stays low enough not to topple.
+static func should_pace(tower: Tower, mode: GameMode, mods: Dictionary) -> bool:
+	if not mods.has("lead_cells") or not bool(mode.get_ai_hints(tower.player_id).get("prefer_height", false)):
+		return false
+	return tower.get_top_height_cells() >= lowest_other(tower, mode) + float(mods.lead_cells)
+
+
+## True when no other tower is clearly lower than ours (we risk being the lowest).
+static func is_behind(tower: Tower, mode: GameMode, margin: float) -> bool:
+	var low: float = lowest_other(tower, mode)
 	return low < INF and tower.get_top_height_cells() <= low + margin
 
 
