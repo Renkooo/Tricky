@@ -104,7 +104,7 @@ Every mode = a `GameMode` script + default rules JSON. Every mode works with any
 
 ### Solo campaign
 - Sequence of levels defined in `campaign/*.json`: each level = map + mode + rules + goal (+ optional AI opponents) + star thresholds.
-- Unlocks linearly; progress saved locally.
+- Unlocks linearly (>= 1 star opens the next level); best stars per level saved locally (`user://campaign.cfg`). 19 levels: race basics, survival lives, puzzle, ledges/ice/wind/tilt, spells vs a bot, sabotage, crumbling ground vs bots, see-saw, chaos, two boss levels. Format and star conditions: `05_DATA_FORMATS.md` §5.
 
 ### Training
 - Any mode vs 1–5 AI bots, any difficulty. No network needed.

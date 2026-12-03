@@ -10,6 +10,7 @@ signal round_finished(ranking: Array[int])  ## player ids, best first
 var ctx: MatchContext
 var elapsed: float = 0.0  ## seconds of PLAYING time
 var finished: bool = false
+var piece_counts: Dictionary = {}  ## player_id -> {placed, dropped}; filled by MatchScene (campaign stars)
 
 
 ## Receives rules, players and towers.
@@ -58,6 +59,27 @@ func get_hud_state(_player_id: int) -> Dictionary:
 ## Per-player stats for the results screen: {player_id: {stat: value}}. Valid after round end.
 func get_round_result() -> Dictionary:
 	return {}
+
+
+## MatchScene: counts a settled / dropped piece of `player_id`.
+func count_piece(player_id: int, settled: bool) -> void:
+	var c: Dictionary = piece_counts.get(player_id, {"placed": 0, "dropped": 0})
+	c["placed" if settled else "dropped"] += 1
+	piece_counts[player_id] = c
+
+
+## `get_round_result()` plus common stats for every player: placed, dropped, time_s, height.
+func full_round_result() -> Dictionary:
+	var out: Dictionary = get_round_result()
+	for id: int in out:
+		var c: Dictionary = piece_counts.get(id, {"placed": 0, "dropped": 0})
+		out[id]["placed"] = c.placed
+		out[id]["dropped"] = c.dropped
+		out[id]["time_s"] = elapsed
+		var t: Object = ctx.towers.get(id)
+		if not out[id].has("height") and t != null and t.has_method("get_top_height_cells"):
+			out[id]["height"] = float(t.get_top_height_cells())
+	return out
 
 
 ## Ends the round once (later calls are ignored).

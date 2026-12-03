@@ -149,3 +149,22 @@ PRESET_NAME,Preset name
 PRESET_SAVE,Save
 PROFILE_COLOR,Accent colour
 PROFILE_SKIN,Block style
+CAMPAIGN_L01_INTRO,Stack pieces until your tower touches the finish line.
+CAMPAIGN_L02_INTRO,A thinner base. Keep your tower balanced.
+CAMPAIGN_L03_INTRO,Every dropped piece costs a life. Place all your pieces.
+CAMPAIGN_L04_INTRO,An uneven base. Fill the gaps first.
+CAMPAIGN_L05_INTRO,Fill the pit before the laser falls on you. Every piece below the laser counts.
+CAMPAIGN_L06_INTRO,Steps and corners. Pack tightly.
+CAMPAIGN_L07_INTRO,Slippery pieces slide off. Slow and steady.
+CAMPAIGN_L08_INTRO,A light wind pushes your tower around.
+CAMPAIGN_L09_INTRO,The ground tilts now and then.
+CAMPAIGN_L10_INTRO,Race an easy bot. Spells are on: touch the orbs!
+CAMPAIGN_L11_INTRO,A sharper rival. Use dark spells against it.
+CAMPAIGN_L12_INTRO,"Sabotage: build cleanly to earn points, then send bad pieces to your rival."
+CAMPAIGN_L13_INTRO,The edges crumble. Outlast the bots.
+CAMPAIGN_L14_INTRO,Your platform rocks on a pivot. Balance the load.
+CAMPAIGN_L15_INTRO,Chaos events strike every few seconds.
+CAMPAIGN_L16_INTRO,A harder sabotage duel.
+CAMPAIGN_L17_INTRO,Three bots on crumbling ground.
+CAMPAIGN_L18_INTRO,"Boss: a hard bot, chaos and a pitching platform."
+CAMPAIGN_L19_INTRO,Final boss: survive the chaos against two hard bots.

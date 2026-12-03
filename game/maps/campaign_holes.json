@@ -1,0 +1,109 @@
+{
+  "format_version": 1,
+  "id": "campaign_holes",
+  "name": "Swiss Cheese",
+  "author": "Tricky",
+  "background": "forest_shrine",
+  "grid": {
+    "w": 10,
+    "h": 40
+  },
+  "modes": [
+    "race",
+    "survival",
+    "chaos",
+    "sabotage"
+  ],
+  "difficulties": [
+    "easy",
+    "medium",
+    "hard"
+  ],
+  "platform": [
+    {
+      "x": 0,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "type": "solid"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "type": "solid"
+    }
+  ],
+  "lines": {
+    "finish": 22,
+    "laser": null
+  },
+  "spawns": [
+    {
+      "x": 5,
+      "y": 38
+    }
+  ],
+  "mode_values": {},
+  "modifiers": {
+    "wind": 0.0,
+    "gravity_tilt": 0.0
+  }
+}

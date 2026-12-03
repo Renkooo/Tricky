@@ -1,0 +1,24 @@
+{
+  "format_version": 1,
+  "id": "level_05",
+  "order": 5,
+  "name": "Stone Pit",
+  "intro": "CAMPAIGN_L05_INTRO",
+  "map": "campaign_pit",
+  "mode": "puzzle",
+  "difficulty": "easy",
+  "goal": {
+    "score": 6
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "score": 9
+    },
+    "3": {
+      "score": 12
+    }
+  }
+}

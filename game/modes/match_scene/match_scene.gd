@@ -164,6 +164,7 @@ func top_of(tower: Tower, piece_id: int) -> float:
 func forward(player_id: int, piece_id: int, settled: bool) -> void:
 	if Match.phase != Match.Phase.PLAYING or _over:
 		return
+	mode.count_piece(player_id, settled)
 	if settled:
 		mode.on_piece_settled(player_id, piece_id)
 	else:
@@ -195,7 +196,7 @@ func _on_round_finished(ranking: Array[int]) -> void:
 	_set_towers_active(false)
 	MatchCosmetics.celebrate(frames, ranking)
 	fx.confetti(frames, ranking)
-	Match.report_round_finished(ranking, mode.get_round_result())
+	Match.report_round_finished(ranking, mode.full_round_result())
 
 
 func _set_towers_active(on: bool) -> void:

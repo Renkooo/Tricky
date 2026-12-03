@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "id": "level_02",
+  "order": 2,
+  "name": "Narrow Ledge",
+  "intro": "CAMPAIGN_L02_INTRO",
+  "map": "campaign_ledge",
+  "mode": "race",
+  "difficulty": "easy",
+  "goal": {
+    "finish_line": 14,
+    "hold_time_s": 1.0
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "dropped": 3
+    },
+    "3": {
+      "dropped": 1,
+      "pieces_used": 17
+    }
+  },
+  "spells": false
+}

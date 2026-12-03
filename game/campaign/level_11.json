@@ -1,0 +1,31 @@
+{
+  "format_version": 1,
+  "id": "level_11",
+  "order": 11,
+  "name": "Spell Duel",
+  "intro": "CAMPAIGN_L11_INTRO",
+  "map": "campaign_lshape",
+  "mode": "race",
+  "difficulty": "medium",
+  "goal": {
+    "finish_line": 18,
+    "hold_time_s": 1.5
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "dropped": 6
+    },
+    "3": {
+      "dropped": 3
+    }
+  },
+  "bots": [
+    {
+      "skill": "medium"
+    }
+  ],
+  "spells": true
+}

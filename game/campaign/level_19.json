@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "id": "level_19",
+  "order": 19,
+  "name": "Grand Finale",
+  "intro": "CAMPAIGN_L19_INTRO",
+  "map": "campaign_islands",
+  "mode": "chaos",
+  "difficulty": "hard",
+  "goal": {
+    "base_goal": "survival",
+    "pieces": 16,
+    "lives": 3
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "lives_left": 2
+    },
+    "3": {
+      "lives_left": 3
+    }
+  },
+  "bots": [
+    {
+      "skill": "hard"
+    },
+    {
+      "skill": "hard"
+    }
+  ],
+  "spells": true
+}
