@@ -29,8 +29,8 @@ func test_condition_text_for_every_key() -> void:
 		var t: String = CampaignText.condition(key, 3)
 		assert_false(t.is_empty(), key)
 		assert_false(t.begins_with("COND_"), "untranslated " + key)
-	assert_eq(CampaignText.condition("dropped", 3), "Drop at most 3 pieces")
-	assert_eq(CampaignText.condition("pieces_used", 13), "Use at most 13 pieces")
+	assert_eq(CampaignText.condition("dropped", 3), "Pieces dropped: max 3")
+	assert_eq(CampaignText.condition("pieces_used", 13), "Pieces used: max 13")
 	assert_eq(CampaignText.goal_line({"star": 2, "text": "x"}), "★★ x")
 
 

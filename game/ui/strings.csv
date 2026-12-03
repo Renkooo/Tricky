@@ -183,7 +183,7 @@ CAMP_LEVEL_SELECT,Level select
 COND_FINISH,Finish
 COND_LIVES,Keep at least %d lives
 COND_TIME,Finish within %d seconds
-COND_PIECES,Use at most %d pieces
+COND_PIECES,Pieces used: max %d
 COND_HEIGHT,Reach height %d
 COND_SCORE,Score at least %d
-COND_DROPPED,Drop at most %d pieces
+COND_DROPPED,Pieces dropped: max %d

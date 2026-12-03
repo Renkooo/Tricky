@@ -8,7 +8,7 @@ const KEYS: Dictionary[String, String] = {
 }
 
 
-## "Drop at most 3 pieces" for one condition (unknown keys fall back to "key value").
+## "Pieces dropped: max 3" for one condition (unknown keys fall back to "key value").
 static func condition(key: String, value: Variant) -> String:
 	if not KEYS.has(key):
 		return "%s %s" % [key, str(value)]
@@ -27,7 +27,7 @@ static func goals(level: Dictionary) -> Array[Dictionary]:
 	return out
 
 
-## "★★ Drop at most 3 pieces"
+## "★★ Pieces dropped: max 3"
 static func goal_line(g: Dictionary) -> String:
 	return "%s %s" % ["★".repeat(int(g.star)), g.text]
 
