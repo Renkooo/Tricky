@@ -51,3 +51,14 @@ static func standings(player_ids: Array[int], scores: Dictionary[int, int]) -> A
 			rank = out[i - 1]["rank"]
 		out.append({"player_id": ids[i], "score": scores.get(ids[i], 0), "rank": rank})
 	return out
+
+
+## Players in order chunked into teams of `size` (the last team may be smaller): Array of Array[int].
+static func make_teams(player_ids: Array[int], size: int) -> Array:
+	var out: Array = []
+	var n: int = maxi(size, 1)
+	for i in range(0, player_ids.size(), n):
+		var team: Array[int] = []
+		team.assign(player_ids.slice(i, i + n))
+		out.append(team)
+	return out

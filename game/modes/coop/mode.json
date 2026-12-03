@@ -1,0 +1,12 @@
+{
+  "format_version": 1,
+  "id": "coop",
+  "name_key": "MODE_COOP",
+  "script": "res://modes/coop/coop_mode.gd",
+  "needs": ["finish"],
+  "min_players": 1,
+  "max_players": 6,
+  "teams": true,
+  "spells_default": false,
+  "defaults": { "hold_time_s": 3.0 }
+}
