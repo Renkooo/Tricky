@@ -2,7 +2,6 @@ extends Node
 ## Current match state: config, rules, phase, rounds, scores. Host-authoritative later (M3):
 ## every state change goes through the public methods below so net/match_sync can wrap them.
 ## Flow: LOBBY -> COUNTDOWN -> PLAYING -> ROUND_END -> COUNTDOWN ... -> MATCH_END.
-## (After the last round the phase goes straight to MATCH_END.)
 
 enum Phase { LOBBY, COUNTDOWN, PLAYING, ROUND_END, MATCH_END }
 
@@ -173,16 +172,7 @@ func start_next_round() -> void:
 
 func _begin_round(index: int) -> void:
 	round_index = index
-	ctx = MatchContext.new()
-	ctx.mode_id = mode_id
-	ctx.rules = rules
-	ctx.map = _map_def
-	ctx.player_ids = player_ids
-	if _mode_def.get("teams", false):
-		ctx.teams = MatchSetup.make_teams(player_ids, team_size)
-	ctx.mode_values = MatchContext.merge_mode_values(_mode_def, _map_def, difficulty_id)
-	ctx.mode_values.merge(_host_values, true)
-	ctx.seed_value = hash([match_seed, round_index]) & 0x7fffffff
+	ctx = MatchSetup.make_context(self, _mode_def, _map_def, _host_values)
 	countdown_left = float(ctx.mode_values.get("countdown_s", COUNTDOWN_S))
 	_set_phase(Phase.COUNTDOWN)
 

@@ -31,7 +31,7 @@ Effects that change *your* tower (wind, ice, lightning on you…) are **sent to 
 - `net/lobby.gd` — lobby state + RPCs.
 - `net/snapshot.gd` — pure encode/decode of snapshots (`PackedByteArray`), unit-tested.
 - `net/tower_sync.gd` — sends local tower snapshots, receives and interpolates remote towers.
-- `net/match_sync.gd` — routes gameplay events to/from host; the only place with gameplay RPCs.
+- `net/match_sync.gd` — routes gameplay events to/from host; the only place with gameplay RPCs (public API). Its RPC receivers live in child nodes `Sync/Srv` (`match_sync_srv.gd`, client->host + peer_left) and `Sync/Cl` (`match_sync_cl.gd`, host->client); both emit MatchSync signals.
 
 ## 4. Robustness
 - Version string must match on join; else reject with a clear message.
