@@ -169,6 +169,9 @@ func _process(delta: float) -> void:
 					Net.stats().rx_bps, Net.stats().tx_bps])
 	if not _driving or _t < _next:
 		return
+	if _mode == "coop":
+		_coop_step()
+		return
 	var tower: Tower = (_scene as MatchScene).towers.get(Match.local_player_id)
 	if tower == null:
 		return
@@ -181,6 +184,29 @@ func _process(delta: float) -> void:
 		print("[client] drop %d (settled here: %d)" % [_dropped, tower.settled_count()])
 	else:
 		_stack(tower)
+
+
+## `mode=coop pieces=N`: every client plays N pieces through the real input path (MatchScene._on_command:
+## own team tower or relay to the tower's owner), then reports what its views / towers hold.
+func _coop_step() -> void:
+	var scene := _scene as MatchScene
+	if _dropped >= _stack_target:
+		_driving = false
+		await get_tree().create_timer(2.0).timeout
+		var info: PackedStringArray = []
+		for id: int in scene.views:
+			var v: RemoteTowerView = scene.views[id]
+			info.append("view %d: %d settled, %d falling" % [id, v.latest_pieces().size(), v.latest_falling_all().size()])
+		for id: int in scene.towers:
+			info.append("tower %d: %d settled, slots=%d" % [id, scene.towers[id].settled_count(), scene.towers[id].slot_count()])
+		_finish(0, "OK (coop, player %d slot %d) %s" % [Match.local_player_id,
+				scene.slot_of_player.get(Match.local_player_id, -1), "; ".join(info)])
+		return
+	_next = _t + STACK_INTERVAL_S
+	_dropped += 1
+	for i in randi_range(0, 4):
+		scene._on_command(PlayerInput.Cmd.MOVE_R_HALF if i % 2 == 0 else PlayerInput.Cmd.MOVE_L_HALF, 0)
+	scene._on_command(PlayerInput.Cmd.HARD_DROP, 0)
 
 
 func _stack(tower: Tower) -> void:

@@ -27,6 +27,7 @@ func connect_sync() -> void:
 	sync.stop_spawning_received.connect(_on_stop_spawning)
 	sync.hud_received.connect(_on_hud)
 	sync.player_left.connect(_on_player_left)
+	sync.slot_enabled_received.connect(_on_slot_enabled)
 
 
 ## Everybody: laser line on the remote towers. Host: HUD states to the clients.
@@ -97,3 +98,9 @@ func _on_player_left(pid: int) -> void:
 	# Outside PLAYING Match.left_players holds it; MatchScene applies the list when PLAYING starts.
 	if _scene.mode != null and Match.is_authority() and Match.phase == Match.Phase.PLAYING:
 		_scene.mode.on_player_left(pid)
+
+
+## Co-op: the host tells the tower's owner that a member left.
+func _on_slot_enabled(tid: int, slot: int, on: bool) -> void:
+	if _scene.towers.has(tid):
+		_scene.towers[tid].set_slot_enabled(slot, on)

@@ -234,7 +234,7 @@ func report_settled(pid, piece_id, top_cells); report_dropped(pid, piece_id); re
 func send_round_start(i); send_playing(); send_round_result(ranking, points, stats); send_eliminated(pid)
 func send_shift_up(pid, cells); send_remove_piece(pid, piece_id); send_stop_spawning(pid); send_hud(states)  # host -> clients
 
-# net/tower_sync.gd (TowerSync): start(tower, pid) / stop(); var views: Dictionary[int, RemoteTowerView]; build_snapshot(full)
+# net/tower_sync.gd (TowerSync): start(tower, pid, members = []) / stop(); var views: Dictionary[int, RemoteTowerView]; build_snapshot(full)
 # net/remote_tower_view.gd (RemoteTowerView, Node2D): setup(pid, map); push_snapshot(snap); get_base_y(); get_spawn_top_y();
 #   latest_pieces(); remove_piece(id); finish_row / laser_row (cells, drawn as lines); origin_x
 # net/snapshot_buffer.gd (SnapshotBuffer, pure): push(snap, now) / sample(now) (100 ms interpolation) / latest() / remove_piece(id)

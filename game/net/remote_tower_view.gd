@@ -34,6 +34,7 @@ var _width_px: float = 0.0
 var _sprites: Dictionary[int, RemotePiece] = {}
 var _falling: RemotePiece
 var _falling_id: int = -1
+var _more: Dictionary[int, RemotePiece] = {}  ## co-op: falling pieces of the other slots, by piece id
 var _material_ids: Array[String] = MaterialDB.ids()
 
 
@@ -105,6 +106,14 @@ func latest_falling() -> Dictionary:
 	return _buffer.latest().get("falling", {})
 
 
+## Every slot's falling piece (co-op), newest snapshot.
+func latest_falling_all() -> Array:
+	var latest: Dictionary = _buffer.latest()
+	var out: Array = [] if latest.get("falling", {}).is_empty() else [latest.falling]
+	out.append_array(latest.get("falling_more", []))
+	return out
+
+
 ## Drops a piece for good (host effect / reported drop).
 func remove_piece(id: int) -> void:
 	_buffer.remove_piece(id)
@@ -121,6 +130,7 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 	_sync_pieces(s.pieces)
 	_sync_falling(s.falling)
+	_sync_more(s.get("falling_more", []))
 
 
 func _sync_pieces(pieces: Dictionary) -> void:
@@ -156,6 +166,25 @@ func _sync_falling(f: Dictionary) -> void:
 		_falling_id = f.id
 		_falling.setup(f.kind, f.rot_index, Color.WHITE, f.get("variant", 0))
 	_falling.position = Vector2(f.x, f.y)
+
+
+func _sync_more(list: Array) -> void:
+	var seen: Dictionary[int, bool] = {}
+	for f: Dictionary in list:
+		var id: int = f.id
+		seen[id] = true
+		var sp: RemotePiece = _more.get(id)
+		if sp == null or sp.rot_index != f.rot_index:
+			if sp == null:
+				sp = RemotePiece.new()
+				add_child(sp)
+				_more[id] = sp
+			sp.setup(f.kind, f.rot_index, Color.WHITE, f.get("variant", 0))
+		sp.position = Vector2(f.x, f.y)
+	for id: int in _more.keys():
+		if not seen.has(id):
+			_more[id].queue_free()
+			_more.erase(id)
 
 
 func _tint(material_index: int) -> Color:

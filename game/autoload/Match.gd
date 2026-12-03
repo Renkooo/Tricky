@@ -22,6 +22,8 @@ var player_ids: Array[int] = []
 ## Online players who disconnected: stay in player_ids/standings, the mode drops them at the start
 ## of every round (MatchScene applies `on_player_left` once PLAYING begins).
 var left_players: Array[int] = []
+## Co-op towers (by first member id) the host took over after their owner left; kept for the whole match.
+var host_owned_towers: Dictionary[int, bool] = {}
 var local_player_id: int = 0
 ## Online match (cfg `online`): the host runs the rules for everybody, clients mirror its phases.
 var online: bool = false
@@ -235,6 +237,7 @@ func reset(clear_lock: bool = true) -> void:
 	disabled_spells.clear()
 	players.clear()
 	left_players.clear()
+	host_owned_towers.clear()
 	mode_id = ""
 	map_id = ""
 	round_index = 0

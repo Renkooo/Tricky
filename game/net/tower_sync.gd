@@ -41,7 +41,8 @@ func _on_platform_crumbled(pid: int, x: int, y: int) -> void:
 
 
 ## Starts sending one locally simulated `tower` as player `pid`.
-func start(tower: Tower, pid: int) -> void:
+## `members` = co-op team player ids in slot order: delivered commands of a member drive that slot.
+func start(tower: Tower, pid: int, members: Array = []) -> void:
 	_sources[pid] = tower
 	_last_pid = pid
 	_seq[pid] = 0
@@ -55,7 +56,10 @@ func start(tower: Tower, pid: int) -> void:
 		if who == pid:
 			tower.crumble_next())
 	_hook(sync.command_delivered, func(who: int, cmd: int, _arg: int) -> void:
-		if who == pid:
+		var slot: int = members.find(who)
+		if slot >= 0:
+			tower.handle_external_command(cmd, slot)
+		elif who == pid:
 			tower.handle_external_command(cmd))
 
 
@@ -124,11 +128,19 @@ func build_snapshot(full: bool, pid: int = -1) -> Dictionary:
 		if not live.has(id):
 			asleep_map.erase(id)
 			meta_map.erase(id)
-	for c in tower.get_children():
-		if c is ControlledPiece:
-			var cp: ControlledPiece = c
-			snap["falling"] = {"id": cp.id, "kind": cp.kind, "variant": cp.variant, "rot_index": cp.rot_index,
-					"x": cp.position.x, "y": cp.position.y}
+	var more: Array[Dictionary] = []  # co-op: one falling piece per slot, slot 0 in "falling"
+	for sl in tower.slot_count():
+		var cp: ControlledPiece = tower.current_piece(sl)
+		if cp == null or cp.is_queued_for_deletion():
+			continue
+		var f: Dictionary = {"id": cp.id, "kind": cp.kind, "variant": cp.variant, "rot_index": cp.rot_index,
+				"x": cp.position.x, "y": cp.position.y}
+		if snap.has("falling"):
+			more.append(f)
+		else:
+			snap["falling"] = f
+	if not more.is_empty():
+		snap["falling_more"] = more
 	return snap
 
 
@@ -140,7 +152,7 @@ func _rx_snapshot(bytes: PackedByteArray) -> void:
 		return
 	if Net.is_host():
 		var sender: int = multiplayer.get_remote_sender_id()
-		if Match.player_of_peer(sender) != int(snap.tower_id):
+		if not TeamOwner.owns(Match.player_of_peer(sender), int(snap.tower_id)):
 			return
 		for peer in Net.peers():
 			if peer != sender:
