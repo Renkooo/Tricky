@@ -11,6 +11,7 @@ var _count: Label
 var _alert: Label
 var _preview: PiecePreview
 var _spells: Label
+var _modehud: ModeHud
 var _pause: Control
 var _dev: PanelContainer
 var _resume: Button
@@ -32,6 +33,8 @@ func _ready() -> void:
 	_preview.position = Vector2(-120, 16)
 	add_child(_preview)
 	_spells = _make_label(18, Control.PRESET_TOP_RIGHT, Vector2(-250, 145))
+	_modehud = ModeHud.new()
+	add_child(_modehud)
 	_build_pause()
 	_build_dev()
 	scene.round_built.connect(_wire_modifiers)
@@ -45,8 +48,10 @@ func _process(delta: float) -> void:
 	var tower: Tower = scene.towers.get(Match.local_player_id)
 	if scene.mode == null or tower == null:
 		return
+	var state: Dictionary = scene.mode.get_hud_state(Match.local_player_id)
+	_modehud.update(state, delta)
 	_info.text = "Round %d / %d\n%s" % [Match.round_index, Match.rounds,
-			"\n".join(HudFormat.rows(scene.mode.get_hud_state(Match.local_player_id)))]
+			"\n".join(HudFormat.rows(state) + HudFormat.royale_rows(state))]
 	_preview.set_kinds(tower.next_pieces(maxi(1, tower.rules.preview_count)))
 	if scene.spells != null:
 		var bag: Dictionary = scene.spells.inventory_for(Match.local_player_id)
@@ -178,8 +183,7 @@ func _build_dev() -> void:
 	title.text = "Spells (F1)"
 	box.add_child(title)
 	var ids: Array[String] = []
-	ids.assign(Registry.spells.keys())
-	ids.sort()
+	ids = HudFormat.listed_spells(Registry.spells.keys())
 	for id in ids:
 		var button := Button.new()
 		button.text = _pretty(id)

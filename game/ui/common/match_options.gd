@@ -22,7 +22,7 @@ func _init() -> void:
 	_modes.sort()
 	_mode = _option("Mode")
 	for id in _modes:
-		_mode.add_item(SoloSetupCfg.mode_name(id))
+		_mode.add_item(HudFormat.mode_name(id))
 	_mode.item_selected.connect(func(_i: int) -> void:
 		_fill_maps()
 		_spells_on.set_pressed_no_signal(bool(Registry.modes[_modes[_i]].get("spells_default", false)))
@@ -49,8 +49,7 @@ func _init() -> void:
 	_spell_menu = MenuButton.new()
 	_spell_menu.text = "Allowed spells..."
 	add_child(_spell_menu)
-	_spell_ids.assign(Registry.spells.keys())
-	_spell_ids.sort()
+	_spell_ids = HudFormat.listed_spells(Registry.spells.keys())
 	for id in _spell_ids:
 		_spell_menu.get_popup().add_check_item(id.replace("_", " ").capitalize())
 	_spell_menu.get_popup().index_pressed.connect(_toggle_spell)
