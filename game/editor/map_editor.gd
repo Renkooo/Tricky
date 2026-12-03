@@ -47,7 +47,7 @@ func _ready() -> void:
 func _toolbar() -> Control:
 	var bar := HFlowContainer.new()
 	var group := ButtonGroup.new()
-	for i in EditorController.TOOL_NAMES.size():
+	for i: int in EditorController.TOOL_NAMES.size():
 		var b := Button.new()
 		b.text = EditorController.TOOL_NAMES[i]
 		b.toggle_mode = true
@@ -67,7 +67,7 @@ func _toolbar() -> Control:
 	nm.text = "New from preset"
 	var pop: PopupMenu = nm.get_popup()
 	pop.add_item("Empty map", 0)
-	for i in EditorPresets.names().size():
+	for i: int in EditorPresets.names().size():
 		pop.add_item(EditorPresets.names()[i], i + 1)
 	pop.id_pressed.connect(func(id: int) -> void: _guard(_new.bind(id)))
 	bar.add_child(nm)
@@ -166,7 +166,7 @@ func _on_playtest() -> void:
 		_say("Tick at least one mode first.")
 		return
 	_play_mode.clear()
-	for m in modes:
+	for m: String in modes:
 		_play_mode.add_item(m)
 	_play_diff.clear()
 	for df: String in ctrl.doc.meta.get("difficulties", ["medium"]):

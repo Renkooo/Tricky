@@ -46,7 +46,7 @@ func _rebuild() -> void:
 	var d: EditorMap = ctrl.doc
 	_sig = _signature()
 	_built_structure = _structure()
-	for c in _box.get_children():
+	for c: Node in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()
 	_text("Name", str(d.meta.get("name", "")), func(t: String) -> void: _apply(d.set_name.bind(t)))
@@ -60,7 +60,7 @@ func _rebuild() -> void:
 		_check(HudFormat.mode_name(m), m in d.meta.get("modes", []),
 				func(on: bool) -> void: _apply(d.toggle_in_list.bind("modes", m, on)))
 	_title("Difficulties")
-	for df in DIFFICULTIES:
+	for df: String in DIFFICULTIES:
 		_check(df.capitalize(), df in d.meta.get("difficulties", []),
 				func(on: bool) -> void: _apply(d.toggle_in_list.bind("difficulties", df, on)))
 	_title("Modifiers")
@@ -171,7 +171,7 @@ func _background(d: EditorMap) -> void:
 		ids.append(cur)
 	ids.sort()
 	var o := OptionButton.new()
-	for i in ids.size():
+	for i: int in ids.size():
 		o.add_item(ids[i])
 	o.select(ids.find(cur))
 	o.item_selected.connect(func(i: int) -> void: _apply(d.set_meta_value.bind("background", ids[i])))

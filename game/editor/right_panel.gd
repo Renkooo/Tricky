@@ -58,7 +58,7 @@ func selected_path() -> String:
 
 
 func refresh_validation() -> void:
-	for c in _valid.get_children():
+	for c: Node in _valid.get_children():
 		_valid.remove_child(c)
 		c.queue_free()
 	var msgs: Array[Dictionary] = ctrl.doc.validate()

@@ -47,9 +47,9 @@ func _draw() -> void:
 	var d: EditorMap = ctrl.doc
 	var field := Rect2(offset, Vector2(d.w, d.h) * zoom)
 	draw_rect(field, Color(0.16, 0.2, 0.26))  # dimmed background colour
-	for x in d.w + 1:
+	for x: int in d.w + 1:
 		draw_line(offset + Vector2(x * zoom, 0), offset + Vector2(x * zoom, d.h * zoom), Color(1, 1, 1, 0.07))
-	for y in d.h + 1:
+	for y: int in d.h + 1:
 		draw_line(offset + Vector2(0, y * zoom), offset + Vector2(d.w * zoom, y * zoom), Color(1, 1, 1, 0.07))
 	for p: Vector2i in d.cells:
 		draw_rect(_rect(p).grow(-1), CELL_COLORS.get(d.cells[p], Color.MAGENTA))
