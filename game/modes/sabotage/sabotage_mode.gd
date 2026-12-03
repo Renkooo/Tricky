@@ -89,7 +89,7 @@ func get_hud_state(player_id: int) -> Dictionary:
 	if _received.has(player_id):
 		var r: Dictionary = _received[player_id]
 		out["last_received"] = r
-		out["notice"] = "%s sent you: %s" % [HudFormat.player_name(r.from, -1, 2), r.item]
+		out["notice"] = "%s sent you: %s" % [HudFormat.player_name(r.from), r.item]
 	return out
 
 

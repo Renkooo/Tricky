@@ -29,7 +29,7 @@ static func build_cfg(lvl: Dictionary) -> Dictionary:
 	var bots: Array = lvl.get("bots", [])
 	if not bots.is_empty():
 		var ids: Array[int] = [0]
-		var players: Array[Dictionary] = [{"player_id": 0, "peer_id": 0, "name": "You", "is_bot": false}]
+		var players: Array[Dictionary] = [SoloSetupCfg.local_player()]
 		for i in bots.size():
 			ids.append(i + 1)
 			players.append({"player_id": i + 1, "peer_id": -(i + 1), "name": "Bot %d" % (i + 1),

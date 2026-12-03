@@ -110,10 +110,6 @@ RESULTS_AGAIN,Play again
 RESULTS_BACK_LOBBY,Back to lobby
 RESULTS_MATCH_OVER,Match over
 RESULTS_NEXT,Next round
-RESULTS_ROUND_RANKING,Round ranking
-RESULTS_ROW_ROUND,%d. %s  +%d pts   %s
-RESULTS_ROW_TOTAL,%d. %s  %d pts
-RESULTS_STANDINGS,Overall standings
 RESULTS_WAITING,Waiting for host…
 RESUME,Resume
 ROUNDS,Rounds
@@ -187,3 +183,8 @@ COND_PIECES,Pieces used: max %d
 COND_HEIGHT,Reach height %d
 COND_SCORE,Score at least %d
 COND_DROPPED,Pieces dropped: max %d
+RESULTS_COL_NAME,Player
+RESULTS_COL_PIECES,Pieces
+RESULTS_COL_PIECES_TOTAL,Pieces total
+RESULTS_COL_CUPS,Cups
+RESULTS_COL_CUPS_TOTAL,Cups total
