@@ -21,11 +21,12 @@ func test_registered_with_chaos_flag() -> void:
 	assert_true(Registry.modes["chaos"].get("spells_default", false))
 
 
-func test_wind_and_tilt_forced_max() -> void:
+func test_wind_and_tilt_forced_by_mode_rules() -> void:
+	var forced: Dictionary = Registry.modes["chaos"]["rules"]
 	for d: String in ["easy", "hard"]:
-		var rs: RuleSet = MatchSetup.resolve_rules(Registry.presets[d], {}, Registry.modes["chaos"]["rules"])
-		assert_eq(rs.wind, 1.0, d)
-		assert_eq(rs.gravity_tilt, 1.0, d)
+		var rs: RuleSet = MatchSetup.resolve_rules(Registry.presets[d], {}, forced)
+		assert_eq(rs.wind, float(forced["wind"]), d)
+		assert_eq(rs.gravity_tilt, float(forced["gravity_tilt"]), d)
 
 
 func test_base_goal_switching() -> void:

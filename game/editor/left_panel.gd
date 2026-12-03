@@ -1,13 +1,16 @@
 class_name EditorLeftPanel
 extends ScrollContainer
 ## Map properties: name/id/background/grid/modes/difficulties/modifiers/mode values.
-## Rebuilt whenever the document content changes (text fields commit on Enter / focus loss).
+## Rebuilt when the document changes from outside the panel (undo, load) or the mode list changes;
+## edits made in the panel itself keep the controls (and their focus). Text commits on Enter / focus loss.
 
 const DIFFICULTIES: Array[String] = ["easy", "medium", "hard"]
 
 var ctrl: EditorController
 var _box := VBoxContainer.new()
 var _sig: int = 0
+var _own_edit: bool = false  ## true while this panel applies an edit
+var _built_structure: int = 0
 
 
 func _init(c: EditorController) -> void:
@@ -21,14 +24,28 @@ func _init(c: EditorController) -> void:
 
 
 func _on_changed() -> void:
-	var s: int = hash([ctrl.doc.get_instance_id(), ctrl.doc.meta, ctrl.doc.w, ctrl.doc.h])
-	if s != _sig:
-		_rebuild.call_deferred()
+	var s: int = _signature()
+	if s == _sig:
+		return
+	if _own_edit and _structure() == _built_structure:
+		_sig = s
+		return
+	_rebuild.call_deferred()
+
+
+func _signature() -> int:
+	return hash([ctrl.doc.get_instance_id(), ctrl.doc.meta, ctrl.doc.w, ctrl.doc.h])
+
+
+## What the set of controls depends on (mode-value sections follow the checked modes).
+func _structure() -> int:
+	return hash([ctrl.doc.get_instance_id(), ctrl.doc.meta.get("modes", []), ctrl.doc.meta.get("id", "")])  # id follows the name
 
 
 func _rebuild() -> void:
 	var d: EditorMap = ctrl.doc
-	_sig = hash([d.get_instance_id(), d.meta, d.w, d.h])
+	_sig = _signature()
+	_built_structure = _structure()
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()
@@ -55,7 +72,9 @@ func _rebuild() -> void:
 
 
 func _apply(fn: Callable) -> void:
+	_own_edit = true
 	ctrl.edit("Edit properties", fn)
+	_own_edit = false
 
 
 func _mode_values(d: EditorMap, mode: String) -> void:
