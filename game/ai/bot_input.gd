@@ -16,6 +16,7 @@ const AWAY_MARGIN_HALF_COLS := 4  ## clear distance from the platform edge when 
 const SURFACE_EPS := 0.3  ## cells the surface may move before the plan is redone
 
 var tower: Tower
+var slot: int = 0  ## co-op: the tower slot (own falling piece) this bot drives
 var mode: GameMode
 var skill: String = "medium"
 var enabled: bool = false
@@ -62,7 +63,7 @@ func _process(delta: float) -> void:
 	if _cast_delay <= 0.0:
 		_try_cast()
 		_cast_delay = 2.0 + _rng.randf()
-	var piece: ControlledPiece = tower.current_piece()
+	var piece: ControlledPiece = tower.current_piece(slot)
 	if piece == null:
 		return
 	if piece.id != _piece_id:
@@ -92,7 +93,7 @@ func _plan(piece: ControlledPiece) -> bool:
 	var hints: Dictionary = _hints()
 	var next_kind: int = -1
 	if bool(_profile.lookahead) and tower.rules.preview_count > 0:
-		next_kind = tower.next_pieces(1)[0]
+		next_kind = tower.next_pieces(1, slot)[0]
 	if bool(hints.get("clear", false)):
 		plan = _away_plan(piece)
 		return true

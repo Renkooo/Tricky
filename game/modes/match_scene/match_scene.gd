@@ -19,6 +19,8 @@ var towers: Dictionary[int, Tower] = {}
 var views: Dictionary[int, RemoteTowerView] = {}  ## remote players (online)
 var runtimes: Dictionary[int, SpellRuntime] = {}
 var bots: Dictionary[int, BotInput] = {}
+## Team modes: player id -> index in the team (= tower slot); every member of a team shares one Tower.
+var slot_of_player: Dictionary[int, int] = {}
 var chaos: ChaosScheduler  ## null unless mode.json "chaos": true
 var spells: SpellSystem
 
@@ -96,9 +98,14 @@ func _build_round() -> void:
 	var width: float = float(grid.get("w", Tower.DEFAULT_GRID.x)) * Grid.CELL
 	_stride_px = width + TOWER_GAP_CELLS * Grid.CELL
 	_platform_px = _platform_width_px(ctx.map)
-	for i in ctx.player_ids.size():
-		var id: int = ctx.player_ids[i]
-		if Match.online and id != Match.local_player_id and (not Match.is_authority() or Match.bot_skill(id).is_empty()):
+	var groups: Array = ctx.teams
+	if groups.is_empty():
+		groups = ctx.player_ids.map(func(i: int) -> Array: return [i])
+	for i in groups.size():
+		var id: int = groups[i][0]
+		if not ctx.teams.is_empty():  # online co-op (views of teammates) is the net agent's task
+			_add_tower(id, i * _stride_px, ctx, groups[i])
+		elif Match.online and id != Match.local_player_id and (not Match.is_authority() or Match.bot_skill(id).is_empty()):
 			_add_view(id, i * _stride_px, ctx)
 		else:
 			_add_tower(id, i * _stride_px, ctx)
@@ -132,11 +139,11 @@ func _build_round() -> void:
 	round_built.emit()
 
 
-func _add_tower(id: int, x: float, ctx: MatchContext) -> void:
+func _add_tower(id: int, x: float, ctx: MatchContext, members: Array = []) -> void:
 	var tower: Tower = _TOWER.instantiate()
 	tower.position = Vector2(x, 0.0)
 	add_child(tower)
-	tower.setup(id, ctx.map, ctx.rules, ctx.seed_value)
+	tower.setup(id, ctx.map, ctx.rules, ctx.seed_value, maxi(members.size(), 1))
 	var runtime := SpellRuntime.new()
 	tower.add_child(runtime)
 	runtime.setup(tower)
@@ -149,19 +156,26 @@ func _add_tower(id: int, x: float, ctx: MatchContext) -> void:
 	tower.piece_removed.connect(func(pid: int) -> void: sync.send_remove_piece(id, pid))  # host: tell the clients
 	towers[id] = tower
 	_frames[id] = tower
+	for s in members.size():  # co-op: every member's entry points at the team tower
+		towers[members[s]] = tower
+		runtimes[members[s]] = runtime
+		slot_of_player[members[s]] = s
 	var lines := TowerLines.new()
 	tower.add_child(lines)
 	lines.setup(ctx, tower)
 	_lines.append(lines)
 	Net.tower_sync.start(tower, id)  # offline too: control swap + crumble messages are wired here
-	if Match.is_authority() and not Match.bot_skill(id).is_empty():
-		var bot := BotInput.new()
-		bot.setup(tower, mode, Match.bot_skill(id), ctx.seed_value + id * 7919)
-		bot.command.connect(func(cmd: int, arg: int) -> void:
-			if not Net.match_sync.route_command(id, cmd, arg):
-				tower.handle_command(cmd, arg))
-		add_child(bot)
-		bots[id] = bot
+	for s in maxi(members.size(), 1):
+		var bid: int = members[s] if not members.is_empty() else id
+		if Match.is_authority() and not Match.bot_skill(bid).is_empty():
+			var bot := BotInput.new()
+			bot.slot = s
+			bot.setup(tower, mode, Match.bot_skill(bid), ctx.seed_value + bid * 7919)
+			bot.command.connect(func(cmd: int, arg: int) -> void:
+				if not Net.match_sync.route_command(bid, cmd, arg):
+					tower.handle_command(cmd, arg, s))
+			add_child(bot)
+			bots[bid] = bot
 
 
 func _add_view(id: int, x: float, ctx: MatchContext) -> void:
@@ -267,7 +281,7 @@ func _on_command(cmd: int, arg: int) -> void:
 					spells.select_slot(arg)
 			_:
 				if not Net.match_sync.route_command(Match.local_player_id, cmd, arg):
-					towers[Match.local_player_id].handle_command(cmd, arg)
+					towers[Match.local_player_id].handle_command(cmd, arg, slot_of_player.get(Match.local_player_id, 0))
 
 
 func _on_round_finished(ranking: Array[int]) -> void:
@@ -295,6 +309,7 @@ func _clear() -> void:
 	for id in towers:
 		towers[id].queue_free()
 	towers = {}
+	slot_of_player.clear()
 	for bot: BotInput in bots.values():
 		bot.queue_free()
 	bots.clear()

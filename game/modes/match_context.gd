@@ -15,6 +15,16 @@ var towers: Dictionary = {}
 var mode_values: Dictionary = {}
 ## Piece-queue seed of this round (same for every player).
 var seed_value: int = 0
+## Team modes (mode.json "teams"): arrays of player ids in slot order; empty otherwise.
+var teams: Array = []
+
+
+## Index in `teams` of the player's team, -1 if none.
+func team_of(pid: int) -> int:
+	for i in teams.size():
+		if pid in teams[i]:
+			return i
+	return -1
 
 
 ## mode.json defaults, then `by_difficulty[difficulty_id]`, then map `mode_values` (map wins).

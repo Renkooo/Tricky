@@ -90,6 +90,7 @@ func current_piece(slot: int = 0) -> ControlledPiece
 func slot_count() -> int
 func slot_of(piece_id: int) -> int         # slot a piece id belongs to (ids unique across slots), -1 unknown
 func set_slot_enabled(slot: int, on: bool) # false = player left: frees its falling piece, no more spawns for it
+# Modes with mode.json "teams": true: MatchContext.teams (Array of Array[int]) + team_of(pid); MatchScene gives each team ONE Tower (slots = team size), ctx.towers[member] = team tower, MatchScene.slot_of_player[pid] = slot; BotInput.slot drives its slot.
 # Slot i spawns at map spawn i; if the map has fewer spawns than slots, all slots are spread evenly over the grid width.
 # Falling pieces of other slots are obstacles (FallingProxy bodies on layers 2+, mask-only for ControlledPiece.probe_mask); ghost
 # beams see them too. A piece resting on a falling teammate piece locks after the normal lock delay (whichever lands first
