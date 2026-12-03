@@ -54,7 +54,7 @@
     }
   ],
   "lines": {
-    "finish": 28,
+    "finish": 20,
     "laser": null
   },
   "spawns": [
@@ -65,7 +65,7 @@
   ],
   "mode_values": {},
   "modifiers": {
-    "wind": 0.3,
-    "gravity_tilt": 0.2
+    "wind": 0.0,
+    "gravity_tilt": 0.0
   }
 }
