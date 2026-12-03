@@ -10,8 +10,7 @@ extends Node2D
 
 signal round_built  ## towers + mode of a new round exist (the HUD re-wires its modifier warnings)
 
-const HUD_TOP_PX := 100.0  ## screen px (at 1080p) kept free under the top bar and above the TowerCards
-const HUD_BOTTOM_PX := 150.0
+const HUD_TOP_PX := 110.0  ## screen px (at 1080p) under the top bar where the tower columns start
 const TOWER_GAP_CELLS := 6  ## empty cells between neighbouring maps
 
 var mode: GameMode
@@ -29,7 +28,7 @@ var frames: Dictionary[int, Node2D] = {}  ## towers + views (camera range: get_b
 var net := MatchNet.new(self)
 var _builder := TowerBuilder.new(self)
 var _input: PlayerInput
-var _cam: TowerCamera
+var columns := ColumnViews.new()  ## one scrolling SubViewport column per tower
 var _stride_px: float = 0.0
 var _platform_px: float = 0.0
 var input_blocked: bool = false  ## the HUD's pause overlay is open (online it does not pause the tree)
@@ -48,8 +47,8 @@ func _ready() -> void:
 	fx.z_index = 10
 	add_child(fx)
 	add_child(sfx)
-	_cam = TowerCamera.new()
-	add_child(_cam)
+	columns.scene = self
+	add_child(columns)
 	_input = PlayerInput.new()
 	_input.enabled = false
 	_input.command.connect(_on_command)
@@ -69,7 +68,6 @@ func _process(delta: float) -> void:
 	if Match.phase == Match.Phase.PLAYING and Match.is_authority():
 		mode.on_tick(delta)
 	net.tick(delta)
-	TowerBuilder.frame_camera(_cam, frames, _stride_px, _platform_px, get_viewport_rect().size.y / 1080.0)
 
 
 func _exit_tree() -> void:
@@ -146,8 +144,8 @@ func _build_round() -> void:
 	mode.round_finished.connect(_on_round_finished)
 	mode.player_eliminated.connect(Net.match_sync.send_eliminated)
 	_over = false
-	_cam.position = Vector2.ZERO
-	TowerBuilder.frame_camera(_cam, frames, _stride_px, _platform_px, get_viewport_rect().size.y / 1080.0)
+	columns.stride_px = _stride_px
+	columns.rebuild()
 	round_built.emit()
 
 

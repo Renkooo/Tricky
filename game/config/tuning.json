@@ -4,12 +4,12 @@
   "_help": "Gameplay tuning values. Edit a number and restart the game. Everything is in cells (1 cell = 32 px) unless stated otherwise. Put your own changes in data/config/tuning.json instead (they override these).",
   "spawn": {
     "_help": "clearance_cells = how many cells above the tower top a new piece appears (higher = longer fall).",
-    "clearance_cells": 11
+    "clearance_cells": 14
   },
   "camera": {
-    "_help": "min/max_visible_cells = how many cells tall the camera view is (min = closest zoom). margin_cells = spare room above/below. headroom_cells = room above the piece spawn point. side_cells = room at the sides of the platform. smooth = camera catch-up speed (higher = faster).",
+    "_help": "min/max_visible_cells = how many cells tall the camera view is (min = closest zoom; max = the view never zooms out further, a taller tower makes the camera scroll up after the local tower instead). margin_cells = spare room above/below. headroom_cells = room above the piece spawn point. side_cells = room at the sides of the platform. smooth = camera catch-up speed (higher = faster).",
     "min_visible_cells": 16,
-    "max_visible_cells": 32,
+    "max_visible_cells": 28,
     "margin_cells": 1,
     "headroom_cells": 2,
     "side_cells": 4,

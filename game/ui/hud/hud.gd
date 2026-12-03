@@ -1,7 +1,7 @@
 class_name Hud
 extends Control
-## In-match HUD (mounted by MatchScene into %HudLayer): one top bar (round + global info), a card
-## under every tower (TowerCards), notices (ModeHud), countdown, pause overlay (Esc). Reads only;
+## In-match HUD (mounted by MatchScene into %HudLayer): one top bar (round + global info), the local next-pieces
+## queue (NextQueue), notices (ModeHud), countdown, pause overlay (Esc). Reads only;
 ## the one action it takes is leaving the match for "Main menu" (online: leaves the session too).
 
 var scene: MatchScene  ## set by MatchScene before add_child
@@ -20,9 +20,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	UiKit.fill(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var cards := TowerCards.new()
-	cards.scene = scene
-	add_child(cards)
+	var next := NextQueue.new()
+	next.scene = scene
+	add_child(next)
 	var bar := PanelContainer.new()
 	bar.theme_type_variation = &"HudPanel"
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -68,7 +68,12 @@ func _process(delta: float) -> void:
 		return
 	var state: Dictionary = scene.mode.get_hud_state(Match.local_player_id)
 	var parts: PackedStringArray = [tr("HUD_ROUND") % [Match.round_index, Match.rounds]]
-	parts.append_array(HudFormat.goal_rows(state))
+	var rest: Dictionary = state.duplicate()  # goal_rows already shows pieces_left / score
+	rest.erase("pieces_left")
+	rest.erase("score")
+	if not (state.has("finish") and state.has("height")):  # "Height x / goal" says it all
+		parts.append_array(HudFormat.goal_rows(state))
+	parts.append_array(HudFormat.tower_rows(rest))  # the local player's own numbers (placed N/M, team ...)
 	parts.append_array(HudFormat.global_rows(state))
 	parts.append_array(HudFormat.royale_rows(state))
 	_bar_label.text = "   ·   ".join(parts)

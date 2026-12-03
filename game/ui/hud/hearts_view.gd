@@ -8,7 +8,6 @@ extends Node2D
 const SIZE := 27.0  ## heart width in px
 const STEP := 32.0
 const POP_S := 0.6
-const EDGE_PX := 8.0  ## screen-edge margin of the row
 const FILL := Color("e8475f")
 const FILL_DARK := Color("b02a45")
 const LOST := Color(0.35, 0.3, 0.3, 0.55)
@@ -18,7 +17,6 @@ var lives: int = -1  ## -1 = not known yet (nothing drawn)
 var max_lives: int = 0
 var _lost_at: Dictionary[int, float] = {}  ## heart index -> seconds since it was lost
 var _outline: PackedVector2Array = _heart_points()
-var _base_x: float = NAN  ## the x MatchCosmetics placed us at; _keep_on_screen nudges around it
 
 
 func hearts_alive() -> int:
@@ -42,7 +40,6 @@ func _process(delta: float) -> void:
 		var scene := get_parent().get_parent() as MatchScene
 		if scene != null and scene.mode != null:
 			set_lives(int(scene.mode.get_hud_state(player_id).get("lives", -1)))
-	_keep_on_screen()
 	if _lost_at.is_empty():
 		return
 	for i: int in _lost_at.keys():
@@ -50,18 +47,6 @@ func _process(delta: float) -> void:
 		if _lost_at[i] > POP_S:
 			_lost_at.erase(i)
 	queue_redraw()
-
-
-## The camera may put the first / last character at the screen edge: slide the row inwards.
-func _keep_on_screen() -> void:
-	if is_nan(_base_x):
-		_base_x = position.x
-	var xf: Transform2D = get_viewport().get_canvas_transform()
-	var zoom: float = xf.get_scale().x
-	var half: float = (STEP * maxi(max_lives - 1, 0) + SIZE) * 0.5 * zoom + EDGE_PX
-	var sx: float = (xf * Vector2(global_position.x + _base_x - position.x, global_position.y)).x
-	var vw: float = get_viewport_rect().size.x
-	position.x = _base_x + (clampf(sx, half, vw - half) - sx) / zoom
 
 
 func _draw() -> void:

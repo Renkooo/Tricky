@@ -170,23 +170,6 @@ func take_over(pid: int) -> bool:
 	return true
 
 
-## Union of all towers' ranges: lowest base .. highest spawn, centred between the towers.
-static func frame_camera(cam: TowerCamera, frames: Dictionary[int, Node2D], stride_px: float, platform_px: float, scale_k: float) -> void:
-	if frames.is_empty():
-		return
-	var bottom: float = -INF
-	var top: float = INF
-	for id in frames:
-		var t: Node2D = frames[id]
-		bottom = maxf(bottom, t.position.y + t.get_base_y())
-		top = minf(top, t.position.y + t.get_spawn_top_y() - Tuning.camera_headroom_cells * Grid.CELL)
-	var grid_w: float = stride_px - MatchScene.TOWER_GAP_CELLS * Grid.CELL
-	var span: float = (frames.size() - 1) * stride_px + platform_px
-	var center_x: float = ((frames.size() - 1) * stride_px + grid_w) * 0.5
-	cam.frame_range(bottom, top, center_x, span + 2.0 * Tuning.camera_side_cells * Grid.CELL,
-			MatchScene.HUD_TOP_PX * scale_k, MatchScene.HUD_BOTTOM_PX * scale_k)
-
-
 static func platform_width_px(map: Dictionary) -> float:
 	var lo: int = 1000000
 	var hi: int = -1000000

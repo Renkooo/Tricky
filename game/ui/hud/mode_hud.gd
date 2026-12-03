@@ -2,7 +2,7 @@ class_name ModeHud
 extends Control
 ## Mode-specific notices driven by `get_hud_state` keys: wind / tilt alert, active chaos chips,
 ## "received" toast, lowest-tower warning (stacked under the top bar so they never overlap) and the
-## big chaos warning banner. Sabotage points live on the local tower card (TowerCards).
+## big chaos warning banner. Sabotage points live in the top bar (Hud).
 
 const TOAST_S := 3.0
 const NOTICE_TOP := 124.0  ## below the HUD top bar
