@@ -69,7 +69,7 @@ func test_seesaw_rests_level_when_empty_and_tilts_with_off_centre_load() -> void
 	assert_almost_eq(_tower.platform_angle(), 0.0, 0.01)
 	_land_free(Vector2(6 * Grid.CELL, -4 * Grid.CELL))  # right end
 	await wait_seconds(2.5)
-	assert_gt(_tower.platform_angle(), 0.05, "right side goes down")
+	assert_gt(_tower.platform_angle(), 0.01, "right side goes down")
 
 
 func test_seesaw_balanced_load_stays_roughly_level() -> void:
@@ -195,7 +195,7 @@ func test_seesaw_survives_tower_disable_enable() -> void:
 	assert_lt(absf(_tower._platform.seesaw.position.y), 50.0, "plank stays on the hinge")
 	_land_free(Vector2(6 * Grid.CELL, -4 * Grid.CELL))
 	await wait_seconds(2.5)
-	assert_gt(_tower.platform_angle(), 0.05, "still reacts to a load")
+	assert_gt(_tower.platform_angle(), 0.01, "still reacts to a load")
 
 
 func test_coop_piece_does_not_lock_on_teammates_falling_piece() -> void:

@@ -46,10 +46,10 @@
   "platform": {
     "_help": "crumble_warning = seconds a crumble cell shakes before it vanishes. seesaw_deg_per_load = degrees of tilt per piece mass x cells from the hinge (higher = tips more easily). seesaw_follow_rate = how fast the plank eases to its target angle (1/s). seesaw_max_speed_deg = fastest tilting in degrees per second. seesaw_max_deg = largest tilt angle each way.",
     "crumble_warning": 1.0,
-    "seesaw_deg_per_load": 0.4,
+    "seesaw_deg_per_load": 0.15,
     "seesaw_follow_rate": 1,
     "seesaw_max_speed_deg": 8,
-    "seesaw_max_deg": 20
+    "seesaw_max_deg": 10
   },
   "chaos": {
     "_help": "meteor_mass / meteor_radius_cells / meteor_speed (px/s) = the falling meteor.",
