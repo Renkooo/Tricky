@@ -1,7 +1,7 @@
 class_name TowerCamera
 extends Camera2D
 ## Frames a vertical world range [top_y, bottom_y] (y up is negative): zoom fits the range
-## into the viewport height (at least Tuning.camera_min_visible_cells; never crops the platform).
+## into the viewport height (between Tuning.camera_min/max_visible_cells; a taller range keeps the TOP in view and crops the bottom).
 ## Single tower: `track()`. Shared multiplayer view (M3): call `frame_range()` every frame
 ## with the union of all towers' ranges.
 
@@ -22,13 +22,35 @@ static func fit(bottom_y: float, top_y: float, viewport: Vector2, min_width: flo
 	var top: float = top_y - margin
 	var height: float = bottom_y - top_y + 2.0 * margin
 	var free: float = maxf(0.2, 1.0 - (reserve_top + reserve_bottom) / viewport.y)  # share of the screen for the range
-	# No upper clamp: platforms (and the characters / hearts on them) must stay visible at any tower height.
-	var visible: float = maxf(height / free, Tuning.camera_min_visible_cells * Grid.CELL)
+	var visible: float = clampf(height / free, Tuning.camera_min_visible_cells * Grid.CELL,
+			Tuning.camera_max_visible_cells * Grid.CELL)  # taller range: the view stays at max and the top wins (scrolls up)
 	if min_width > 0.0:
-		visible = maxf(visible, min_width * viewport.y / viewport.x)  # may exceed MAX: width wins
+		visible = maxf(visible, min_width * viewport.y / viewport.x)  # may exceed max: width wins
 	var slack: float = maxf(0.0, visible * free - height)
 	var view_top: float = top - reserve_top / viewport.y * visible - slack * 0.5
 	return {"zoom": viewport.y / visible, "center_y": view_top + visible * 0.5}
+
+
+## Pure helper for one tower column at a FIXED scale (Tuning.camera_max_visible_cells; width wins when the
+## column is too narrow for `min_width`). The view sits on the ground (base + characters below) while the
+## tower is short and scrolls up to keep `top_y` (the piece spawn) in view once it is taller.
+static func fit_fixed(bottom_y: float, top_y: float, viewport: Vector2, min_width: float = 0.0) -> Dictionary:
+	var visible: float = Tuning.camera_max_visible_cells * Grid.CELL
+	if min_width > 0.0:
+		visible = maxf(visible, min_width * viewport.y / viewport.x)
+	var view_top: float = minf(bottom_y - visible, top_y)
+	return {"zoom": viewport.y / visible, "center_y": view_top + visible * 0.5}
+
+
+## Frame one column with fit_fixed. `viewport` = size of the viewport this camera renders into.
+func frame_fixed(bottom_y: float, top_y: float, center_x: float, viewport: Vector2, min_width: float = 0.0) -> void:
+	var f: Dictionary = fit_fixed(bottom_y, top_y, viewport, min_width)
+	_target_zoom = f["zoom"]
+	_target_pos = Vector2(center_x, f["center_y"])
+	if _snap:
+		_snap = false
+		zoom = Vector2.ONE * _target_zoom
+		position = _target_pos
 
 
 ## Track one tower. `center_x` is the horizontal centre in the camera's parent space,

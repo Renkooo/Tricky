@@ -2,12 +2,12 @@ class_name MatchCosmetics
 extends RefCounted
 ## Visual-only glue between a match and the cosmetics catalog (docs/06 §3): gives a tower / remote view
 ## its owner's block skin (meta `cosmetics`, read by PieceSkin) and stands the owner's character
-## beside the platform. Cosmetics come from Match.players keys character/skin/color, else defaults.
+## under the platform. Cosmetics come from Match.players keys character/skin/color, else defaults.
 
 const CHARACTER_SCALE := 1.15
-const HEARTS_LIFT_PX := 150.0  ## from the character's feet up to the hearts row
-const HEARTS_SHIFT_PX := 0.0  ## sideways nudge of the hearts row
-const CHARACTER_GAP_PX := 48.0  ## from the platform's left edge to the character's feet
+const HEARTS_GAP_PX := 24.0  ## platform bottom -> centre of the hearts row
+const FEET_GAP_PX := 190.0  ## platform bottom -> the character's feet (hearts row + head room in between)
+const BELOW_PX := 205.0  ## world px under the platform the camera keeps in view for them
 
 
 ## Call before the host node enters the tree (pieces read the meta in _ready).
@@ -20,27 +20,32 @@ static func set_skin(host: Node, player_id: int) -> Dictionary:
 
 ## Adds the owner's character to `host` (a Tower or RemoteTowerView) and returns it.
 static func add_character(host: Node2D, cosmetics: Dictionary, map: Dictionary) -> CharacterView:
-	var left: int = 0
-	var top: int = 0
-	var first: bool = true
-	for cell: Dictionary in map.get("platform", []):
-		var x: int = int(cell["x"])
-		var y: int = int(cell["y"])
-		if first or x < left or (x == left and y > top):
-			left = x
-			top = y
-			first = false
+	var x: float = _anchor_x(map)
 	var view: CharacterView = Cosmetics.make_character(cosmetics["character"], cosmetics["color"])
 	view.scale = Vector2.ONE * CHARACTER_SCALE
-	view.position = Vector2(left * Grid.CELL - CHARACTER_GAP_PX, -(top + 1) * Grid.CELL)
+	var base_y: float = TowerSpawn.base_y(map)  # platform bottom edge, tower-local
+	view.position = Vector2(x, base_y + FEET_GAP_PX)
 	host.add_child(view)
 	host.set_meta("character", view)
 	var hearts := HeartsView.new()  # lives (modes without lives draw nothing)
 	hearts.player_id = int(host.get_meta("player_id", -1))
-	hearts.position = view.position + Vector2(HEARTS_SHIFT_PX, -HEARTS_LIFT_PX)
+	hearts.position = Vector2(x, base_y + HEARTS_GAP_PX)
 	host.add_child(hearts)
 	_react_to_net(view, int(host.get_meta("player_id", -1)))
 	return view
+
+
+## Tower-local x (px) the character hangs at: the pivot cell of a see-saw (the plank tilts, the pivot does
+## not), else the middle of the platform.
+static func _anchor_x(map: Dictionary) -> float:
+	var lo: float = INF
+	var hi: float = -INF
+	for cell: Dictionary in map.get("platform", []):
+		if str(cell.get("type", "solid")) == "pivot":
+			return (float(cell["x"]) + 0.5) * Grid.CELL
+		lo = minf(lo, float(cell["x"]))
+		hi = maxf(hi, float(cell["x"]) + 1.0)
+	return (lo + hi) * 0.5 * Grid.CELL if is_finite(lo) else 0.0
 
 
 ## The character casts when it is the caster of an applied spell (params.caster, same on every peer)

@@ -5,10 +5,10 @@ extends RefCounted
 ## JSON layout: {"section": {"key": value}}  ->  static var `<section>_<key>`.
 
 # --- spawn ---
-static var spawn_clearance_cells: float = 11.0  ## spawn this far above the tower top (capped by the map spawn row)
+static var spawn_clearance_cells: float = 14.0  ## spawn this far above the tower top (capped by the map spawn row)
 # --- camera ---
 static var camera_min_visible_cells: float = 16.0
-static var camera_max_visible_cells: float = 32.0
+static var camera_max_visible_cells: float = 28.0
 static var camera_margin_cells: float = 1.0
 static var camera_headroom_cells: float = 2.0
 static var camera_side_cells: float = 4.0
