@@ -31,11 +31,12 @@ static func fit(bottom_y: float, top_y: float, viewport: Vector2, min_width: flo
 	return {"zoom": viewport.y / visible, "center_y": view_top + visible * 0.5}
 
 
-## Pure helper for one tower column at a FIXED scale (Tuning.camera_max_visible_cells; width wins when the
+## Pure helper for one tower column at a FIXED scale (`cells` visible rows, default camera.local_visible_cells; width wins when the
 ## column is too narrow for `min_width`). The view sits on the ground (base + characters below) while the
 ## tower is short and scrolls up to keep `top_y` (the piece spawn) in view once it is taller.
-static func fit_fixed(bottom_y: float, top_y: float, viewport: Vector2, min_width: float = 0.0) -> Dictionary:
-	var visible: float = Tuning.camera_max_visible_cells * Grid.CELL
+static func fit_fixed(bottom_y: float, top_y: float, viewport: Vector2, min_width: float = 0.0,
+		cells: float = 0.0) -> Dictionary:
+	var visible: float = (cells if cells > 0.0 else Tuning.camera_local_visible_cells) * Grid.CELL
 	if min_width > 0.0:
 		visible = maxf(visible, min_width * viewport.y / viewport.x)
 	var view_top: float = minf(bottom_y - visible, top_y)
@@ -43,8 +44,9 @@ static func fit_fixed(bottom_y: float, top_y: float, viewport: Vector2, min_widt
 
 
 ## Frame one column with fit_fixed. `viewport` = size of the viewport this camera renders into.
-func frame_fixed(bottom_y: float, top_y: float, center_x: float, viewport: Vector2, min_width: float = 0.0) -> void:
-	var f: Dictionary = fit_fixed(bottom_y, top_y, viewport, min_width)
+func frame_fixed(bottom_y: float, top_y: float, center_x: float, viewport: Vector2, min_width: float = 0.0,
+		cells: float = 0.0) -> void:
+	var f: Dictionary = fit_fixed(bottom_y, top_y, viewport, min_width, cells)
 	_target_zoom = f["zoom"]
 	_target_pos = Vector2(center_x, f["center_y"])
 	if _snap:

@@ -46,7 +46,7 @@ func test_fixed_fit_keeps_scale_and_follows_the_top() -> void:
 	var short: Dictionary = TowerCamera.fit_fixed(0.0, -10.0 * C, VIEW)
 	var tall: Dictionary = TowerCamera.fit_fixed(0.0, -80.0 * C, VIEW)
 	assert_almost_eq(float(short["zoom"]), float(tall["zoom"]), 0.0001, "same scale for every column")
-	assert_almost_eq(VIEW.y / float(tall["zoom"]), Tuning.camera_max_visible_cells * C, 0.01)
+	assert_almost_eq(VIEW.y / float(tall["zoom"]), Tuning.camera_local_visible_cells * C, 0.01)
 	var view_top: float = float(tall["center_y"]) - VIEW.y / float(tall["zoom"]) * 0.5
 	assert_almost_eq(view_top, -80.0 * C, 0.01, "tall tower: the top (spawn) is at the top edge")
 	var view_bottom_short: float = float(short["center_y"]) + VIEW.y / float(short["zoom"]) * 0.5
