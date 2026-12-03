@@ -13,6 +13,7 @@ var _map: OptionButton
 var _difficulty: OptionButton
 var _rounds: HSlider
 var _rounds_label: Label
+var _extra: ModeOptionRows
 var _bots: SpinBox
 var _bot_skill: OptionButton
 var _modes: Array[String] = []
@@ -39,6 +40,7 @@ func _ready() -> void:
 	for id in _modes:
 		_mode.add_item(SoloSetupCfg.mode_name(id))
 	_mode.item_selected.connect(_fill_maps)
+	_mode.item_selected.connect(func(i: int) -> void: _extra.set_mode(Registry.modes[_modes[i]], training))
 	_map = _option(box, "Map")
 	_difficulties.assign(Registry.presets.keys())
 	_difficulties.sort_custom(func(a: String, b: String) -> bool: return _diff_order(a) < _diff_order(b))
@@ -46,6 +48,9 @@ func _ready() -> void:
 	for id in _difficulties:
 		_difficulty.add_item(SoloSetupCfg.difficulty_name(id))
 	_difficulty.select(maxi(_difficulties.find("medium"), 0))
+	_extra = ModeOptionRows.new()
+	box.add_child(_extra)
+	_extra.set_mode(Registry.modes[_modes[0]], training)
 	_rounds_label = Label.new()
 	box.add_child(_rounds_label)
 	_rounds = HSlider.new()
@@ -94,9 +99,9 @@ func current_cfg() -> Dictionary:
 	if training:
 		return SoloSetupCfg.build_training(_modes[_mode.selected], map_id,
 			_difficulties[_difficulty.selected], int(_rounds.value), int(_bots.value),
-			["easy", "medium", "hard"][_bot_skill.selected])
+			["easy", "medium", "hard"][_bot_skill.selected], _extra.values())
 	return SoloSetupCfg.build(_modes[_mode.selected], map_id,
-			_difficulties[_difficulty.selected], int(_rounds.value))
+			_difficulties[_difficulty.selected], int(_rounds.value), _extra.values())
 
 
 func _fill_maps(_idx: int = 0) -> void:

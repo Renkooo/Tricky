@@ -27,10 +27,14 @@ var _buffer := SnapshotBuffer.new()
 var _base_y: float = 0.0
 var _spawn_top_y: float = 0.0
 var _runs: Array[Rect2i] = []
+var _cells: Dictionary[Vector2i, String] = {}  ## platform map cell -> type
+var _pivot: Vector2i = Vector2i(-1, -1)  ## see-saw hinge cell, (-1, -1) = none
+var _angle: float = 0.0
 var _width_px: float = 0.0
 var _sprites: Dictionary[int, RemotePiece] = {}
 var _falling: RemotePiece
 var _falling_id: int = -1
+var _more: Dictionary[int, RemotePiece] = {}  ## co-op: falling pieces of the other slots, by piece id
 var _material_ids: Array[String] = MaterialDB.ids()
 
 
@@ -45,8 +49,33 @@ func setup(p_player_id: int, map: Dictionary) -> void:
 	_base_y = -lowest * Grid.CELL
 	_spawn_top_y = -(grid.y - 1) * Grid.CELL  # same as Tower's default spawn row until the first snapshot
 	_buffer.cull_y = _base_y + (Tuning.tower_drop_line_cells + CULL_MARGIN_CELLS) * Grid.CELL
-	_runs = PlatformBuilder.runs(map)
+	_cells.clear()
+	_pivot = Vector2i(-1, -1)
+	for cell: Dictionary in map.get("platform", []):
+		var c := Vector2i(int(cell["x"]), int(cell["y"]))
+		_cells[c] = str(cell.get("type", "solid"))
+		if _cells[c] == "pivot":
+			_pivot = c
+	_rebuild_runs()
 	position.x = origin_x
+	queue_redraw()
+
+
+## The owner's platform lost a crumble cell (Tower.platform_crumbled, relayed by MatchSync).
+func crumble_cell(x: int, y: int) -> void:
+	if _cells.erase(Vector2i(x, y)):
+		_rebuild_runs()
+
+
+## Crumble cells still on the platform (RemoteTowerProxy.crumble_cells_left()).
+func crumble_cells_left() -> int:
+	return _cells.values().count("crumble")
+
+
+func _rebuild_runs() -> void:
+	var cells: Array[Vector2i] = []
+	cells.assign(_cells.keys())
+	_runs = PlatformBuilder.runs_of(cells) if not cells.is_empty() else ([] as Array[Rect2i])
 	queue_redraw()
 
 
@@ -77,6 +106,14 @@ func latest_falling() -> Dictionary:
 	return _buffer.latest().get("falling", {})
 
 
+## Every slot's falling piece (co-op), newest snapshot.
+func latest_falling_all() -> Array:
+	var latest: Dictionary = _buffer.latest()
+	var out: Array = [] if latest.get("falling", {}).is_empty() else [latest.falling]
+	out.append_array(latest.get("falling_more", []))
+	return out
+
+
 ## Drops a piece for good (host effect / reported drop).
 func remove_piece(id: int) -> void:
 	_buffer.remove_piece(id)
@@ -88,8 +125,12 @@ func _process(_delta: float) -> void:
 	if s.is_empty():
 		return
 	position = Vector2(origin_x, -int(s.shift_cells) * Grid.CELL)
+	if _pivot.x >= 0 and not is_equal_approx(_angle, s.get("angle", 0.0)):
+		_angle = s.get("angle", 0.0)
+		queue_redraw()
 	_sync_pieces(s.pieces)
 	_sync_falling(s.falling)
+	_sync_more(s.get("falling_more", []))
 
 
 func _sync_pieces(pieces: Dictionary) -> void:
@@ -127,6 +168,25 @@ func _sync_falling(f: Dictionary) -> void:
 	_falling.position = Vector2(f.x, f.y)
 
 
+func _sync_more(list: Array) -> void:
+	var seen: Dictionary[int, bool] = {}
+	for f: Dictionary in list:
+		var id: int = f.id
+		seen[id] = true
+		var sp: RemotePiece = _more.get(id)
+		if sp == null or sp.rot_index != f.rot_index:
+			if sp == null:
+				sp = RemotePiece.new()
+				add_child(sp)
+				_more[id] = sp
+			sp.setup(f.kind, f.rot_index, Color.WHITE, f.get("variant", 0))
+		sp.position = Vector2(f.x, f.y)
+	for id: int in _more.keys():
+		if not seen.has(id):
+			_more[id].queue_free()
+			_more.erase(id)
+
+
 func _tint(material_index: int) -> Color:
 	if material_index < 0 or material_index >= _material_ids.size():
 		return Color.WHITE
@@ -134,9 +194,13 @@ func _tint(material_index: int) -> Color:
 
 
 func _draw() -> void:
+	if _pivot.x >= 0:  # see-saw: the whole platform tilts about the hinge cell centre
+		draw_set_transform(Grid.map_cell_to_px(_pivot), _angle)
+	var origin: Vector2 = Grid.map_cell_to_px(_pivot) if _pivot.x >= 0 else Vector2.ZERO
 	for r in _runs:
-		var tl: Vector2 = Grid.map_cell_to_px(r.position) - Vector2.ONE * Grid.CELL * 0.5
+		var tl: Vector2 = Grid.map_cell_to_px(r.position) - Vector2.ONE * Grid.CELL * 0.5 - origin
 		draw_rect(Rect2(tl, Vector2(r.size * Grid.CELL)), PLATFORM_COLOR)
+	draw_set_transform(Vector2.ZERO)
 	_line(finish_row, Color(0.3, 1.0, 0.4, 0.9))
 	_line(laser_row, Color(1.0, 0.2, 0.2, 0.9))
 

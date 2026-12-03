@@ -35,6 +35,16 @@ static var input_das_interval: float = 0.05
 static var tower_drop_line_cells: float = 3.0  ## below the lowest platform cell
 static var tower_stable_speed: float = 20.0  ## px/s, slower pieces count for the height
 static var tower_height_interval: float = 0.2
+# --- platform ---
+static var platform_crumble_warning: float = 1.0  ## s a crumble cell shakes before it vanishes
+static var platform_seesaw_mass: float = 20.0  ## mass of the whole see-saw plank (pieces are ~1 per cell)
+static var platform_seesaw_angular_damp: float = 3.0  ## higher = slower, calmer tilting
+static var platform_seesaw_max_deg: float = 20.0  ## largest see-saw angle each way
+static var platform_seesaw_self_right_cells: float = 4.0  ## plank centre of mass this far below the hinge; higher = returns to level harder
+# --- chaos ---
+static var chaos_meteor_mass: float = 12.0
+static var chaos_meteor_radius_cells: float = 0.8
+static var chaos_meteor_speed: float = 250.0  ## px/s downward at the start
 # --- modifiers (Hard / chaos) ---
 static var modifiers_warning_lead: float = 1.5  ## s, warning shown this long before a gust / tilt
 static var modifiers_wind_gap_min: float = 8.0  ## s between gusts (end -> next start)

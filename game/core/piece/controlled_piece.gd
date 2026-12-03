@@ -16,6 +16,9 @@ var rot_index: int = 0
 var variant: int = PieceDefs.Variant.NORMAL
 ## Horizontal speed (px/s) handed to the SettledPiece when a side bump lands this piece.
 var side_velocity: float = 0.0
+## Co-op: physics layer value of this piece's FallingProxy (0 = none) and the layers it collides with.
+var proxy_layer: int = 0
+var probe_mask: int = 1
 
 var _rules: RuleSet
 var _fall_cells: float = 0.0
@@ -26,6 +29,7 @@ var _done: bool = false
 var fall_multiplier: float = 1.0
 var _ghost_y: float = INF  # absolute y (parent space) of the hard-drop spot, INF = none
 var _ghost_timer: float = 0.0
+var _proxy: FallingProxy
 
 
 ## Configure before adding to the tree. `origin` is the top-left of the bounding box.
@@ -38,6 +42,14 @@ func setup(p_id: int, p_kind: int, rules: RuleSet, origin: Vector2, fall_cells: 
 	kind = p_kind
 	_rules = rules
 	position = origin
+
+
+func _ready() -> void:
+	if proxy_layer > 0:
+		_proxy = FallingProxy.new()
+		_proxy.collision_layer = proxy_layer
+		add_child(_proxy)
+		_proxy.set_cells(PieceDefs.cells(kind, rot_index, variant))
 
 
 ## Current fall speed in px/s.
@@ -85,13 +97,25 @@ func _physics_process(delta: float) -> void:
 
 
 func _land() -> void:
+	if probe_mask != 1 and not _world_support():  # co-op: resting only on a teammate's falling piece
+		_lock = 0.0
+		return
 	_done = true
 	landed.emit()
 
 
+## True when the world (platform / settled pieces, layer 1) is directly below, not just a proxy.
+func _world_support() -> bool:
+	var saved: int = probe_mask
+	probe_mask = 1
+	var free: float = _free_drop(Grid.HALF_CELL)
+	probe_mask = saved
+	return free < 2.0
+
+
 func _blocked(origin: Vector2, cells: Array[Vector2i], graze: float = 0.0) -> bool:
 	var shift: Vector2 = origin - position
-	return PieceProbe.blocked(get_world_2d().direct_space_state, cells, global_position + shift, graze)
+	return PieceProbe.blocked(get_world_2d().direct_space_state, cells, global_position + shift, graze, probe_mask)
 
 
 ## How far (px, <= max_px) the piece can move straight down before overlapping.
@@ -126,7 +150,7 @@ func _space() -> PhysicsDirectSpaceState2D:
 
 func _try_move(dx: float) -> void:
 	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index, variant)
-	var off: Vector2 = PieceMotion.move_offset(_space(), cells, global_position, dx)
+	var off: Vector2 = PieceMotion.move_offset(_space(), cells, global_position, dx, probe_mask)
 	if off != Vector2.ZERO:
 		position += off
 		_after_adjust()
@@ -138,12 +162,14 @@ func _try_move(dx: float) -> void:
 func _try_rotate(dir: int) -> void:
 	var new_rot: int = posmod(rot_index + dir, PieceDefs.ROTATIONS)
 	var cells: Array[Vector2i] = PieceDefs.cells(kind, new_rot, variant)
-	var base: float = PieceProbe.depth(_space(), PieceDefs.cells(kind, rot_index, variant), global_position)
+	var base: float = PieceProbe.depth(_space(), PieceDefs.cells(kind, rot_index, variant), global_position, probe_mask)
 	for k: float in Tuning.piece_rotation_kicks:
 		var shift := Vector2(k * Grid.CELL, 0.0)
-		if PieceMotion.allowed(_space(), cells, global_position + shift, base):
+		if PieceMotion.allowed(_space(), cells, global_position + shift, base, probe_mask):
 			position += shift
 			rot_index = new_rot
+			if _proxy != null:
+				_proxy.set_cells(cells)
 			_after_adjust()
 			return
 
@@ -174,6 +200,11 @@ func _draw() -> void:
 	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index, variant)
 	if _ghost_y != INF:
 		GhostBeam.draw(self, cells, _ghost_y - position.y, col)
+	if kind == PieceDefs.Kind.WHEEL:
+		var rad: float = PieceDefs.box_size(kind) * Grid.CELL * 0.5
+		draw_circle(Vector2.ONE * rad, rad, col)
+		draw_arc(Vector2.ONE * rad, rad, 0.0, TAU, 32, col.darkened(0.4), OUTLINE_WIDTH)
+		return
 	var cell_size := Vector2.ONE * Grid.CELL
 	for c in cells:
 		var r := Rect2(Vector2(c) * Grid.CELL, cell_size)

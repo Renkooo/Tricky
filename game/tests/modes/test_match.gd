@@ -83,3 +83,15 @@ func test_report_round_finished_needs_playing() -> void:
 	Match.start_match()
 	Match.report_round_finished([0, 1] as Array[int], {})
 	assert_push_error("not PLAYING")
+
+
+func test_host_mode_values_win_over_defaults() -> void:
+	assert_true(Match.configure({"mode_id": "chaos", "map_id": "chaos_storm_seesaw", "difficulty_id": "easy",
+			"mode_values": {"base_goal": "survival"}}))
+	Match.start_match()
+	assert_eq(Match.ctx.mode_values["base_goal"], "survival")
+	assert_true(Match.ctx.mode_values.has("pieces"))  # untouched default
+	assert_true(Match.configure({"mode_id": "chaos", "map_id": "chaos_storm_seesaw", "difficulty_id": "easy",
+			"mode_values": "junk"}))
+	Match.start_match()
+	assert_eq(Match.ctx.mode_values["base_goal"], "race")

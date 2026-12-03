@@ -80,15 +80,37 @@ signal piece_settled(piece_id: int)
 signal piece_dropped(piece_id: int)
 signal piece_removed(piece_id: int)    # remove_piece() done; NOT piece_dropped
 signal height_changed(height_cells: float)
-func setup(player_id: int, map: Dictionary, rules: RuleSet, piece_seed: int = -1) -> void  # map = Registry dict until MapData exists
-func handle_command(cmd: int, arg: int = 0) -> void   # PlayerInput/RemoteInput/BotInput commands
-func next_pieces(n: int) -> Array[int]
-func inject_next(kind: int) -> void     # dev panel / sabotage
+func setup(player_id: int, map: Dictionary, rules: RuleSet, piece_seed: int = -1, slots: int = 1) -> void  # map = Registry dict until MapData exists; slots > 1 = co-op (below)
+func handle_command(cmd: int, arg: int = 0, slot: int = 0) -> void   # PlayerInput/RemoteInput/BotInput commands
+func handle_external_command(cmd: int, slot: int = 0) -> void        # modifiers / control swap (no Mirror mapping)
+func next_pieces(n: int, slot: int = 0) -> Array[int]
+func inject_next(kind: int, slot: int = -1) -> void     # dev panel / sabotage; -1 = every slot's queue
+func current_piece(slot: int = 0) -> ControlledPiece
+# Co-op slots (core/tower/tower_slot.gd = TowerSlot, one per slot: falling piece, queue seeded piece_seed+slot, soft-drop flag):
+func slot_count() -> int
+func slot_of(piece_id: int) -> int         # slot a piece id belongs to (ids unique across slots), -1 unknown
+func set_slot_enabled(slot: int, on: bool) # false = player left: frees its falling piece, no more spawns for it
+# Modes with mode.json "teams": true: MatchContext.teams (Array of Array[int]) + team_of(pid); MatchScene gives each team ONE Tower (slots = team size), ctx.towers[member] = team tower, MatchScene.slot_of_player[pid] = slot; BotInput.slot drives its slot.
+# Slot i spawns at map spawn i; if the map has fewer spawns than slots, all slots are spread evenly over the grid width.
+# Falling pieces of other slots are obstacles (FallingProxy bodies on layers 2+, mask-only for ControlledPiece.probe_mask); ghost
+# beams see them too. A piece resting on a falling teammate piece locks after the normal lock delay (whichever lands first
+# settles), then falls on as a rigid body. get_spawn_top_y() = highest spawn top over all slots.
 func settled_count() -> int
 func get_settled_pieces() -> Array[SettledPiece]   # live pieces; SettledPiece.top_cells() = top in cells above row 0 (same unit as get_top_height_cells)
 var spawning_enabled: bool                 # false = no new piece spawns (set by a mode when a player's round is over)
 var shift_cells: int                       # cells the tower was moved up by shift_up()
 func shift_up(cells: int) -> void          # moves the whole Tower node up (platform, pieces, spawn); Puzzle drop penalty. Piece heights vs a shared line = top_cells() + shift_cells
+signal platform_crumbled(x: int, y: int)   # a crumble cell left the collision (map cell)
+func crumble_next() -> bool             # crumbles the next crumble cell (outermost first, alternating left/right; shakes Tuning.platform_crumble_warning s, then vanishes; pieces on it fall); false if none left
+func crumble_cells_left() -> int        # crumble cells that have not started crumbling
+func crumbling_cells() -> Array[Vector2i]  # map cells in their 1 s warning
+func slot_target(slot) -> Vector2i / set_slot_target(slot, cols: Vector2i)  # co-op: columns a slot plans to use ((-1,-1) = none); falls back to meta bot_target_<slot>
+func platform_angle() -> float          # see-saw angle in rad (0 without a `pivot` cell). Pivot map: solid cells = one RigidBody2D "Seesaw" on a PinJoint2D at the pivot cell centre (mass/damp/max angle in tuning.json "platform"); at rest same coordinates as a static platform
+func set_gravity_scale(f: float) -> void   # chaos: settled pieces' gravity_scale + falling piece's fall speed (1.0 reverts)
+func set_material_all(id: String) -> void; func restore_materials() -> void   # chaos: all settled (and newly landing) pieces take material id until restore
+func set_piece_scale(f: float) -> void  # chaos growth: scales settled pieces' collision + look about their centroid (1.0 reverts)
+func spawn_meteor(x_cells: float) -> Meteor   # heavy round RigidBody2D (not a SettledPiece), frees itself below the drop line
+# PieceDefs.Kind.WHEEL (round, 2x2 box, CircleShape2D when settled; never in the 7-bag, KIND_COUNT stays 7): only via inject_next(WHEEL); stone material; rotation no-op. Falling wheel is probed as its 2x2 square.
 func remove_piece(id: int) -> void      # removes a settled piece, wakes the rest, emits piece_removed
 var wind_visual: WindVisual             # null unless wind exists; background air streaks driven by wind signals (z_index -1)
 var material_id: String                 # applies to pieces landing afterwards
@@ -126,7 +148,7 @@ func on_tick(delta: float) -> void
 func get_hud_state(player_id: int) -> Dictionary # what HUD shows for this mode
 signal player_eliminated(player_id: int)
 signal round_finished(ranking: Array[int])        # player ids, best first
-func get_round_result() -> Dictionary            # {player_id: {stat: value}} for the results screen (Race: time/reached/height/placed; Survival: used/lives/won/eliminated/time; Puzzle: score/laser_hit/height). HUD keys: Survival lives + pieces_left; Puzzle score + laser_row (shared laser in the player's tower coordinates, i.e. minus its shift) + done. `GameMode.stop_spawning(id)`; `TowerLines.mode` (set by MatchScene) moves the laser line from `laser_row`
+func get_round_result() -> Dictionary            # {player_id: {stat: value}} for the results screen (Race: time/reached/height/placed; Survival: used/lives/won/eliminated/time; Puzzle: score/laser_hit/height). HUD keys: Survival lives + pieces_left; Sabotage (extends Race): HUD points/selected_item/item_cost/last_received{from,item}/notice, result adds points_earned/points_spent; `SpellSystem.sabotage` (mode_id == "sabotage") disables orbs and routes cast kinds "sab_next" (J) / "sab_send" (K) to `SabotageMode.cycle_item/ready_item/spend`; Puzzle score + laser_row (shared laser in the player's tower coordinates, i.e. minus its shift) + done. `GameMode.stop_spawning(id)`; `TowerLines.mode` (set by MatchScene) moves the laser line from `laser_row`
 
 # modes/match_context.gd  MatchContext (RefCounted), one per round, built by Match
 var mode_id; rules: RuleSet; map: Dictionary; player_ids: Array[int]; towers: Dictionary   # id -> Tower | RemoteTowerProxy (host)
@@ -162,6 +184,13 @@ func revert(ctx: SpellContext) -> void           # timed effects
 var id: String
 func apply(ctx: ChaosContext) -> void
 func revert(ctx: ChaosContext) -> void
+func make_params(rng, player_ids) -> Dictionary   # host-side randomness, sent to all peers
+func can_run(player_ids) -> bool
+# ChaosContext: tower, runtime (SpellRuntime), player_id, params, config, strength, duration, primary, state
+# ChaosScheduler (Node): setup(scene, ctx); tick(dt); get_hud_state() -> {next_event, countdown, active}; signal warning
+# Host/offline picks; MatchSync: send_chaos_warning(id, in_s, params) / send_chaos_start(id, params) / send_chaos_end(id);
+# every peer receives chaos_warning / chaos_started / chaos_ended and applies to ITS towers. Control swap calls
+# Net.match_sync.set_control_swap(a, b) / clear_control_swap() on the host.
 ```
 
 ### Net / Lobby API (M3-N1)
@@ -207,13 +236,14 @@ func report_settled(pid, piece_id, top_cells); report_dropped(pid, piece_id); re
 func send_round_start(i); send_playing(); send_round_result(ranking, points, stats); send_eliminated(pid)
 func send_shift_up(pid, cells); send_remove_piece(pid, piece_id); send_stop_spawning(pid); send_hud(states)  # host -> clients
 
-# net/tower_sync.gd (TowerSync): start(tower, pid) / stop(); var views: Dictionary[int, RemoteTowerView]; build_snapshot(full)
+# net/tower_sync.gd (TowerSync): start(tower, pid, members = []) / stop(); var views: Dictionary[int, RemoteTowerView]; build_snapshot(full)
 # net/remote_tower_view.gd (RemoteTowerView, Node2D): setup(pid, map); push_snapshot(snap); get_base_y(); get_spawn_top_y();
 #   latest_pieces(); remove_piece(id); finish_row / laser_row (cells, drawn as lines); origin_x
 # net/snapshot_buffer.gd (SnapshotBuffer, pure): push(snap, now) / sample(now) (100 ms interpolation) / latest() / remove_piece(id)
 # net/remote_tower_proxy.gd (RemoteTowerProxy, HOST ONLY) - what modes see instead of a Tower for a remote player:
 #   get_top_height_cells(); get_settled_pieces() -> Array[RemotePieceInfo{id, top_cells()}]; shift_up(n); remove_piece(id);
-#   spawning_enabled (setter forwards); shift_cells; signals piece_settled / piece_dropped / height_changed
+#   spawning_enabled (setter forwards); shift_cells; signals piece_settled / piece_dropped / height_changed; crumble_next() -> bool; crumble_cells_left() -> int (M6)
+# net/match_sync.gd M6: chaos_warning/started/ended (host: send_chaos_*), set_control_swap(a, b) / clear_control_swap(), route_command(src, cmd, arg) -> bool; see docs/04 §9
 # net/hud_mirror_mode.gd (HudMirrorMode): client-side stand-in for the mode node; get_hud_state(pid) = host's last states
 ```
 Modes may only use on `ctx.towers[id]`: `get_top_height_cells, get_settled_pieces (items with id + top_cells()), shift_up, remove_piece, spawning_enabled, shift_cells`. `GameMode.on_player_left(pid)` is called on the host when a client disconnects.

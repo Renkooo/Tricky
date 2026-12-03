@@ -8,7 +8,7 @@ extends RefCounted
 ##
 ## `view`: anything with `latest_pieces() -> Dictionary`, `remove_piece(id)`, `version: int`
 ## (RemoteTowerView). `sync`: anything with send_shift_up(pid, cells), send_remove_piece(pid, id),
-## send_stop_spawning(pid). Both are duck-typed so tests can use fakes.
+## send_stop_spawning(pid), send_crumble(pid); view also crumble_cells_left(). Both are duck-typed so tests can use fakes.
 
 const CACHE_KEY_STRIDE := 100003  ## prime: view.version * stride + revision stays unique
 
@@ -32,6 +32,7 @@ var _reported: Dictionary[int, float] = {}  ## settled by report, not (yet) in t
 var _cache: Array[RemotePieceInfo] = []
 var _cache_key: int = -1
 var _revision: int = 0
+var _crumble_left: int = -1  ## -1 = not asked yet (taken from the view)
 
 
 func _init(p_player_id: int, p_view: Object, p_sync: Object) -> void:
@@ -70,12 +71,32 @@ func shift_up(cells: int) -> void:
 	_sync.send_shift_up(player_id, cells)
 
 
+## Co-op (CoopMode.on_player_left): the owner disables a departed member's slot.
+func set_slot_enabled(slot: int, on: bool) -> void:
+	_sync.send_slot_enabled(player_id, slot, on)
+
+
 ## Effect: the owning client removes a settled piece; every peer drops it from its view.
 func remove_piece(id: int) -> void:
 	_reported.erase(id)
 	_view.remove_piece(id)
 	_revision += 1
 	_sync.send_remove_piece(player_id, id)
+
+
+## Effect: the owner crumbles its next platform cell. False when none is left (best guess from the view).
+func crumble_next() -> bool:
+	if crumble_cells_left() <= 0:
+		return false
+	_crumble_left -= 1
+	_sync.send_crumble(player_id)
+	return true
+
+
+func crumble_cells_left() -> int:
+	if _crumble_left < 0:
+		_crumble_left = _view.crumble_cells_left()
+	return _crumble_left
 
 
 ## Client report: a piece landed (`top` = SettledPiece.top_cells()).

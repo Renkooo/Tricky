@@ -59,3 +59,29 @@ static func top(surface: Array[float]) -> float:
 	for h in surface:
 		out = maxf(out, h)
 	return out
+
+
+## Half-cell column of the see-saw pivot centre, -1.0 on maps without one.
+static func pivot_col(map: Dictionary) -> float:
+	for cell: Dictionary in map.get("platform", []):
+		if String(cell.get("type", "")) == "pivot":
+			return float(cell.x) * 2.0 + 1.0
+	return -1.0
+
+
+## Half-cell columns above crumble cells of the (live) map: pieces there fall when the cell goes.
+static func crumble_cols(map: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for cell: Dictionary in map.get("platform", []):
+		if String(cell.get("type", "")) == "crumble":
+			out[int(cell.x) * 2] = true
+			out[int(cell.x) * 2 + 1] = true
+	return out
+
+
+## Copy of `map` without the platform cell (x, y): a crumbled cell is void.
+static func without_cell(map: Dictionary, x: int, y: int) -> Dictionary:
+	var out: Dictionary = map.duplicate()
+	out["platform"] = (map.get("platform", []) as Array).filter(
+			func(c: Dictionary) -> bool: return int(c.x) != x or int(c.y) != y)
+	return out

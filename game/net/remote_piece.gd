@@ -25,6 +25,8 @@ func setup(p_kind: int, p_rot_index: int, tint: Color = Color.WHITE,
 static func top_cells(p_kind: int, p_rot_index: int, x: float, y: float, rot: float,
 		p_variant: int = PieceDefs.Variant.NORMAL) -> float:
 	var xf := Transform2D(rot, Vector2(x, y))
+	if p_kind == PieceDefs.Kind.WHEEL:  # round: centre minus radius
+		return -((xf * (Vector2.ONE * Grid.CELL)).y - Grid.CELL) / Grid.CELL - 1.0
 	var half: float = Grid.CELL * 0.5
 	var top: float = INF
 	for c in PieceDefs.cells(p_kind, p_rot_index, p_variant):
@@ -36,6 +38,12 @@ static func top_cells(p_kind: int, p_rot_index: int, x: float, y: float, rot: fl
 
 func _draw() -> void:
 	var col: Color = PieceDefs.color(kind) * _tint
+	if kind == PieceDefs.Kind.WHEEL:
+		var rad: float = PieceDefs.box_size(kind) * Grid.CELL * 0.5
+		draw_circle(Vector2.ONE * rad, rad, col)
+		draw_arc(Vector2.ONE * rad, rad, 0.0, TAU, 32, col.darkened(OUTLINE_DARKEN), OUTLINE_WIDTH)
+		draw_line(Vector2.ONE * rad, Vector2(rad * 2.0, rad), col.darkened(OUTLINE_DARKEN), OUTLINE_WIDTH)
+		return
 	for c in PieceDefs.cells(kind, rot_index, variant):
 		var r := Rect2(Vector2(c) * Grid.CELL, Vector2.ONE * Grid.CELL)
 		draw_rect(r, col)

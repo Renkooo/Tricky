@@ -11,6 +11,7 @@ var _diff: OptionButton
 var _rounds: SpinBox
 var _spells_on: CheckButton
 var _spell_menu: MenuButton
+var _extra: ModeOptionRows
 var _spell_ids: Array[String] = []
 var _modes: Array[String] = []
 var _maps: Array[String] = []  ## parallel to map options after "Random"
@@ -22,9 +23,10 @@ func _init() -> void:
 	_modes.sort()
 	_mode = _option("Mode")
 	for id in _modes:
-		_mode.add_item(SoloSetupCfg.mode_name(id))
+		_mode.add_item(HudFormat.mode_name(id))
 	_mode.item_selected.connect(func(_i: int) -> void:
 		_fill_maps()
+		_extra.set_mode(Registry.modes[_modes[_i]])
 		_spells_on.set_pressed_no_signal(bool(Registry.modes[_modes[_i]].get("spells_default", false)))
 		changed.emit())
 	_map = _option("Map")
@@ -33,6 +35,10 @@ func _init() -> void:
 	_diff = _option("Difficulty")
 	for id in _diffs:
 		_diff.add_item(SoloSetupCfg.difficulty_name(id))
+	_extra = ModeOptionRows.new()
+	_extra.changed.connect(changed.emit)
+	add_child(_extra)
+	_extra.set_mode(Registry.modes[_modes[0]])
 	var l := Label.new()
 	l.text = "Rounds"
 	add_child(l)
@@ -49,8 +55,7 @@ func _init() -> void:
 	_spell_menu = MenuButton.new()
 	_spell_menu.text = "Allowed spells..."
 	add_child(_spell_menu)
-	_spell_ids.assign(Registry.spells.keys())
-	_spell_ids.sort()
+	_spell_ids = HudFormat.listed_spells(Registry.spells.keys())
 	for id in _spell_ids:
 		_spell_menu.get_popup().add_check_item(id.replace("_", " ").capitalize())
 	_spell_menu.get_popup().index_pressed.connect(_toggle_spell)
@@ -61,15 +66,18 @@ func _init() -> void:
 
 func settings() -> Dictionary:
 	var m: int = _map.selected
-	return LobbyFormat.settings(_modes[maxi(_mode.selected, 0)],
+	var d: Dictionary = LobbyFormat.settings(_modes[maxi(_mode.selected, 0)],
 			Match.RANDOM_MAP if m <= 0 else _maps[m - 1], _diffs[maxi(_diff.selected, 0)],
-			int(_rounds.value), _spells_on.button_pressed, _disabled_spells())
+			int(_rounds.value), _spells_on.button_pressed, _disabled_spells(), _extra.values())
+	return d
 
 
 ## Shows `d` (LobbyState.settings) without emitting `changed`.
 func show_settings(d: Dictionary) -> void:
 	_mode.select(maxi(_modes.find(d.get("mode_id", "")), 0))
 	_fill_maps()
+	_extra.set_mode(Registry.modes[_modes[_mode.selected]])
+	_extra.show_values(d)
 	_map.select(_maps.find(d.get("map_id", "")) + 1)  # not found -> 0 = Random
 	_diff.select(maxi(_diffs.find(d.get("difficulty_id", "")), 0))
 	_rounds.set_value_no_signal(d.get("rounds", SoloSetupCfg.DEFAULT_ROUNDS))
@@ -86,6 +94,7 @@ func set_readonly(v: bool) -> void:
 	_rounds.editable = not v
 	_spells_on.disabled = v
 	_spell_menu.disabled = v
+	_extra.set_readonly(v)
 
 
 func first_focus() -> Control:

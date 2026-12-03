@@ -4,13 +4,37 @@ extends RefCounted
 
 
 ## The lower on screen of: the map spawn row, or `clearance` cells above the tower top.
-static func origin(map: Dictionary, grid: Vector2i, size: int, height_cells: float, clearance: float) -> Vector2:
+## Co-op: `slot` of `slots` uses map spawn `slot`; if the map has fewer spawns than slots, all
+## slots are spread evenly over the grid width (on the first spawn's row).
+static func origin(map: Dictionary, grid: Vector2i, size: int, height_cells: float, clearance: float,
+		slot: int = 0, slots: int = 1) -> Vector2:
 	var spawn: Vector2i = Vector2i(grid.x / 2, grid.y - 2)
 	var spawns: Array = map.get("spawns", [])
 	if not spawns.is_empty():
 		spawn = Vector2i(int(spawns[0]["x"]), int(spawns[0]["y"]))
+		if slots > 1 and spawns.size() >= slots:
+			spawn = Vector2i(int(spawns[slot]["x"]), int(spawns[slot]["y"]))
+	if slots > 1 and spawns.size() < slots:
+		spawn.x = int(grid.x * (slot + 0.5) / slots)
 	var x: float = Grid.snap_half((spawn.x + 0.5 - size / 2.0) * Grid.CELL)
 	x = clampf(x, 0.0, (grid.x - size) * Grid.CELL)
 	var spawn_y: float = -(spawn.y + 1) * Grid.CELL
 	var above_tower: float = -(height_cells + clearance + size) * Grid.CELL
 	return Vector2(x, maxf(spawn_y, above_tower))
+
+
+## Local y (px) of the bottom of the map's lowest platform cell.
+static func base_y(map: Dictionary) -> float:
+	var lowest: int = 0
+	for cell: Dictionary in map.get("platform", []):
+		lowest = mini(lowest, int(cell["y"]))
+	return -lowest * Grid.CELL
+
+
+## Highest edge (cells above platform row 0) among settled pieces that are nearly at rest.
+static func stable_top_cells(settled: Array[SettledPiece]) -> float:
+	var top: float = 0.0
+	for p in settled:
+		if p.linear_velocity.length() < Tuning.tower_stable_speed:
+			top = maxf(top, -p.top_y() / Grid.CELL - 1.0)
+	return top

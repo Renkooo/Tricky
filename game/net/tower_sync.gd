@@ -22,10 +22,27 @@ var _since_full: Dictionary[int, float] = {}
 var _asleep: Dictionary[int, Dictionary] = {}
 var _meta_sent: Dictionary[int, Dictionary] = {}
 var _materials: Array[String] = MaterialDB.ids()
+var _hooks: Array[Array] = []  ## [signal, callable] connections made in start(), undone in stop()
+
+
+func _ready() -> void:
+	if Net.match_sync != null:
+		Net.match_sync.platform_crumbled.connect(_on_platform_crumbled)
+
+
+func _hook(sig: Signal, c: Callable) -> void:
+	sig.connect(c)
+	_hooks.append([sig, c])
+
+
+func _on_platform_crumbled(pid: int, x: int, y: int) -> void:
+	if views.has(pid):
+		views[pid].crumble_cell(x, y)
 
 
 ## Starts sending one locally simulated `tower` as player `pid`.
-func start(tower: Tower, pid: int) -> void:
+## `members` = co-op team player ids in slot order: delivered commands of a member drive that slot.
+func start(tower: Tower, pid: int, members: Array = []) -> void:
 	_sources[pid] = tower
 	_last_pid = pid
 	_seq[pid] = 0
@@ -33,9 +50,25 @@ func start(tower: Tower, pid: int) -> void:
 	_since_full[pid] = FULL_INTERVAL_S  # first snapshot is full
 	_asleep[pid] = {}
 	_meta_sent[pid] = {}
+	var sync: MatchSync = Net.match_sync
+	_hook(tower.platform_crumbled, func(x: int, y: int) -> void: sync.report_crumbled(pid, x, y))
+	_hook(sync.crumble_requested, func(who: int) -> void:
+		if who == pid:
+			tower.crumble_next())
+	_hook(sync.command_delivered, func(who: int, cmd: int, _arg: int) -> void:
+		var slot: int = members.find(who)
+		if slot >= 0:
+			tower.handle_external_command(cmd, slot)
+		elif who == pid:
+			tower.handle_external_command(cmd))
 
 
 func stop() -> void:
+	for h in _hooks:
+		var sig: Signal = h[0]
+		if sig.is_connected(h[1]):
+			sig.disconnect(h[1])
+	_hooks.clear()
 	_sources.clear()
 	_last_pid = -1
 	_seq.clear()
@@ -70,7 +103,8 @@ func build_snapshot(full: bool, pid: int = -1) -> Dictionary:
 	var asleep_map: Dictionary = _asleep[pid]
 	var meta_map: Dictionary = _meta_sent[pid]
 	var snap: Dictionary = {"tower_id": pid, "seq": _seq[pid], "base_y": tower.get_base_y(),
-			"spawn_top_y": tower.get_spawn_top_y(), "shift_cells": tower.shift_cells, "full": full}
+			"spawn_top_y": tower.get_spawn_top_y(), "shift_cells": tower.shift_cells, "full": full,
+			"angle": tower.platform_angle()}
 	var pieces: Array[Dictionary] = []
 	var live: Dictionary[int, bool] = {}
 	for p in tower.get_settled_pieces():
@@ -94,11 +128,19 @@ func build_snapshot(full: bool, pid: int = -1) -> Dictionary:
 		if not live.has(id):
 			asleep_map.erase(id)
 			meta_map.erase(id)
-	for c in tower.get_children():
-		if c is ControlledPiece:
-			var cp: ControlledPiece = c
-			snap["falling"] = {"id": cp.id, "kind": cp.kind, "variant": cp.variant, "rot_index": cp.rot_index,
-					"x": cp.position.x, "y": cp.position.y}
+	var more: Array[Dictionary] = []  # co-op: one falling piece per slot, slot 0 in "falling"
+	for sl in tower.slot_count():
+		var cp: ControlledPiece = tower.current_piece(sl)
+		if cp == null or cp.is_queued_for_deletion():
+			continue
+		var f: Dictionary = {"id": cp.id, "kind": cp.kind, "variant": cp.variant, "rot_index": cp.rot_index,
+				"x": cp.position.x, "y": cp.position.y}
+		if snap.has("falling"):
+			more.append(f)
+		else:
+			snap["falling"] = f
+	if not more.is_empty():
+		snap["falling_more"] = more
 	return snap
 
 
@@ -110,7 +152,7 @@ func _rx_snapshot(bytes: PackedByteArray) -> void:
 		return
 	if Net.is_host():
 		var sender: int = multiplayer.get_remote_sender_id()
-		if Match.player_of_peer(sender) != int(snap.tower_id):
+		if not TeamOwner.owns(Match.player_of_peer(sender), int(snap.tower_id)):
 			return
 		for peer in Net.peers():
 			if peer != sender:

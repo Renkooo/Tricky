@@ -7,9 +7,12 @@ const _MODIFIER_KEYS: Array[String] = ["wind", "gravity_tilt"]
 
 
 ## Resolves rules for a preset with custom overrides (flat RuleSet field names, wind and
-## gravity_tilt allowed).
-static func resolve_rules(preset: Dictionary, overrides: Dictionary = {}) -> RuleSet:
+## gravity_tilt allowed). `mode_rules` = mode.json "rules": forced over the preset, under `overrides`.
+static func resolve_rules(preset: Dictionary, overrides: Dictionary = {}, mode_rules: Dictionary = {}) -> RuleSet:
 	var d: Dictionary = preset.duplicate(true)
+	var all: Dictionary = mode_rules.duplicate()
+	all.merge(overrides, true)
+	overrides = all
 	var mods: Dictionary = d.get("modifiers", {})
 	for k: String in overrides:
 		if k in _MODIFIER_KEYS:
@@ -18,6 +21,12 @@ static func resolve_rules(preset: Dictionary, overrides: Dictionary = {}) -> Rul
 			d[k] = overrides[k]
 	d["modifiers"] = mods
 	return RuleSet.from_dict(d)
+
+
+## cfg `mode_values` as a Dictionary ({} when missing / malformed).
+static func host_values(cfg: Dictionary) -> Dictionary:
+	var v: Variant = cfg.get("mode_values", {})
+	return (v as Dictionary).duplicate() if v is Dictionary else {}
 
 
 ## Map id for `wanted` ("random" = seeded pick among maps of the mode). "" + push_error if invalid.
@@ -47,4 +56,15 @@ static func standings(player_ids: Array[int], scores: Dictionary[int, int]) -> A
 		if i > 0 and scores.get(ids[i], 0) == out[i - 1]["score"]:
 			rank = out[i - 1]["rank"]
 		out.append({"player_id": ids[i], "score": scores.get(ids[i], 0), "rank": rank})
+	return out
+
+
+## Players in order chunked into teams of `size` (the last team may be smaller): Array of Array[int].
+static func make_teams(player_ids: Array[int], size: int) -> Array:
+	var out: Array = []
+	var n: int = maxi(size, 1)
+	for i in range(0, player_ids.size(), n):
+		var team: Array[int] = []
+		team.assign(player_ids.slice(i, i + n))
+		out.append(team)
 	return out

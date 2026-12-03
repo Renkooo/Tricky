@@ -8,6 +8,8 @@ signal piece_requested(kind: int)
 signal restart_requested
 signal wind_toggled(on: bool)  ## force wind at strength 1
 signal tilt_toggled(on: bool)  ## force gravity tilt at strength 1
+signal map_selected(id: String)
+signal action_requested(name: String)  ## crumble / low_gravity / ice / grow / meteor / revert
 
 var _info: Label
 var _box: VBoxContainer
@@ -27,7 +29,18 @@ func _ready() -> void:
 	for k: String in Registry.presets:
 		diffs.append(k)
 	_add_options("Difficulty", diffs, difficulty_selected, diffs.find("medium"))
+	var maps: Array[String] = []
+	for k: String in Registry.maps:
+		maps.append(k)
+	_add_options("Map", maps, map_selected, maps.find("race_meadow_narrow"))
 	_add_pieces()
+	var acts := HBoxContainer.new()
+	for a in ["crumble", "low_gravity", "ice", "grow", "meteor", "revert"]:
+		var b := Button.new()
+		b.text = a
+		b.pressed.connect(action_requested.emit.bind(a))
+		acts.add_child(b)
+	_box.add_child(acts)
 	_add_toggle("Wind", wind_toggled)
 	_add_toggle("Gravity tilt", tilt_toggled)
 	var restart := Button.new()
