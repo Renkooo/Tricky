@@ -4,7 +4,7 @@
   "_help": "think_s = delay before a piece is planned, action_s = seconds between commands, random_chance/random_top = chance to pick a random stable placement among the best N, safe_margin_cells = stop moving sideways this close above the tower. weights = placement scoring per mode objective (see placement_search.gd); a skill may hold its own weights {objective: {...}} merged over them (Easy plays Puzzle sloppily: ignores holes and the laser).",
   "easy": {"think_s": 0.8, "action_s": 0.2, "random_top": 5, "random_chance": 0.35, "lookahead": false, "hard_drop": false, "soft_drop": false, "cast_chance": 0.05, "sab_chance": 0.12, "safe_margin_cells": 1.5,
     "weights": {"puzzle": {"holes": 0.5, "overhang": 1.0, "bump": 0.1, "outside": 1.0, "tip": 6.0, "ceiling": 1.0, "rise": 0.0}}},
-  "medium": {"think_s": 0.35, "action_s": 0.11, "random_top": 5, "random_chance": 0.10, "lookahead": false, "hard_drop": true, "soft_drop": false, "cast_chance": 0.55, "sab_chance": 0.6, "safe_margin_cells": 1.5},
+  "medium": {"think_s": 0.35, "action_s": 0.11, "random_top": 5, "random_chance": 0.10, "lookahead": false, "hard_drop": false, "soft_drop": false, "cast_chance": 0.55, "sab_chance": 0.6, "safe_margin_cells": 1.5},
   "hard": {"think_s": 0.15, "action_s": 0.065, "random_top": 1, "random_chance": 0.0, "lookahead": true, "hard_drop": true, "soft_drop": true, "cast_chance": 0.9, "sab_chance": 0.9, "wheel_dump_score": -25.0, "safe_margin_cells": 1.5},
   "weights": {
     "race": {"rise": 0.2, "top": 0.0, "holes": 2.0, "overhang": 1.5, "bump": 0.4, "center": 0.3, "outside": 1.5, "tip": 10.0},
