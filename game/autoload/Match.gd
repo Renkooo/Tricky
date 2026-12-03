@@ -131,7 +131,7 @@ func configure(cfg: Dictionary) -> bool:
 	player_ids = ids
 	local_player_id = int(cfg.get("local_player_id", ids[0]))
 	match_seed = seed_value
-	rules = MatchSetup.resolve_rules(preset, cfg.get("rule_overrides", {}))
+	rules = MatchSetup.resolve_rules(preset, cfg.get("rule_overrides", {}), mdef.get("rules", {}))
 	point_table.assign(cfg.get("points", RoundScorer.DEFAULT_POINTS))
 	return true
 

@@ -7,9 +7,12 @@ const _MODIFIER_KEYS: Array[String] = ["wind", "gravity_tilt"]
 
 
 ## Resolves rules for a preset with custom overrides (flat RuleSet field names, wind and
-## gravity_tilt allowed).
-static func resolve_rules(preset: Dictionary, overrides: Dictionary = {}) -> RuleSet:
+## gravity_tilt allowed). `mode_rules` = mode.json "rules": forced over the preset, under `overrides`.
+static func resolve_rules(preset: Dictionary, overrides: Dictionary = {}, mode_rules: Dictionary = {}) -> RuleSet:
 	var d: Dictionary = preset.duplicate(true)
+	var all: Dictionary = mode_rules.duplicate()
+	all.merge(overrides, true)
+	overrides = all
 	var mods: Dictionary = d.get("modifiers", {})
 	for k: String in overrides:
 		if k in _MODIFIER_KEYS:
