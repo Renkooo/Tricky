@@ -102,6 +102,7 @@ func _set_screen(node: Node) -> void:
 	screen = node
 	add_child(node)
 	if node.has_signal("solo_requested"):
+		CampaignRunner.clear()  # every way back to the main menu leaves the campaign
 		node.solo_requested.connect(show_solo_setup)
 		node.online_requested.connect(show_online)
 		node.training_requested.connect(show_training_setup)
@@ -160,7 +161,6 @@ func _on_results_chosen(action: String) -> void:
 			else:
 				_go_lobby()
 		"menu":
-			CampaignRunner.clear()
 			Net.leave()
 			Match.reset()
 			if screen is Results:  # reset() was a no-op (already LOBBY)

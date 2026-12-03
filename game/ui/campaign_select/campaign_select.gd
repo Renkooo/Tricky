@@ -24,7 +24,7 @@ func _ready() -> void:
 		progress.load()
 	levels = progress.levels()
 	UiKit.fill(self)
-	var frame := ScreenFrame.new(tr("MENU_CAMPAIGN"), 1180.0, false, false, false)
+	var frame := ScreenFrame.new(tr("MENU_CAMPAIGN"), 1740.0, false, false, false)
 	add_child(frame)
 	_total = UiKit.label("", &"HeaderLabel")
 	_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

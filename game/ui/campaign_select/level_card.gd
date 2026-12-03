@@ -8,7 +8,7 @@ var info: Dictionary
 
 func _init(level_info: Dictionary) -> void:
 	info = level_info
-	custom_minimum_size = Vector2(132, 124)
+	custom_minimum_size = Vector2(200, 150)
 	focus_mode = Control.FOCUS_ALL
 	toggle_mode = false
 	var box := VBoxContainer.new()
@@ -27,11 +27,13 @@ func _init(level_info: Dictionary) -> void:
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nm.clip_text = true
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	nm.add_theme_font_size_override("font_size", 15)
+	nm.add_theme_font_size_override("font_size", 24)
+	for l: Label in [num, nm]:  # dark theme text is unreadable on the wood card
+		l.add_theme_color_override("font_color", Color(0.98, 0.93, 0.82))
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(nm)
 	if info.unlocked:
-		var row := StarRow.new(20.0)
+		var row := StarRow.new(28.0)
 		row.filled = int(info.stars)
 		row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		box.add_child(row)
