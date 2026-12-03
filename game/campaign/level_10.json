@@ -1,0 +1,31 @@
+{
+  "format_version": 1,
+  "id": "level_10",
+  "order": 10,
+  "name": "First Rival",
+  "intro": "CAMPAIGN_L10_INTRO",
+  "map": "race_meadow_narrow",
+  "mode": "race",
+  "difficulty": "medium",
+  "goal": {
+    "finish_line": 16,
+    "hold_time_s": 1.5
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "dropped": 6
+    },
+    "3": {
+      "dropped": 3
+    }
+  },
+  "bots": [
+    {
+      "skill": "easy"
+    }
+  ],
+  "spells": true
+}

@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "id": "level_13",
+  "order": 13,
+  "name": "Falling Ground",
+  "intro": "CAMPAIGN_L13_INTRO",
+  "map": "campaign_crumble_wide",
+  "mode": "battle_royale",
+  "difficulty": "medium",
+  "goal": {
+    "lives": 5,
+    "crumble_interval_s": 90,
+    "lowest_interval_s": 12
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "lives_left": 3
+    },
+    "3": {
+      "lives_left": 5
+    }
+  },
+  "bots": [
+    {
+      "skill": "easy"
+    },
+    {
+      "skill": "easy"
+    }
+  ],
+  "spells": true
+}

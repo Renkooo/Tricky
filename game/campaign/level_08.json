@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "id": "level_08",
+  "order": 8,
+  "name": "Breezy Isles",
+  "intro": "CAMPAIGN_L08_INTRO",
+  "map": "campaign_islands",
+  "mode": "race",
+  "difficulty": "medium",
+  "goal": {
+    "finish_line": 16,
+    "hold_time_s": 1.5
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "dropped": 4
+    },
+    "3": {
+      "dropped": 1,
+      "pieces_used": 19
+    }
+  },
+  "rule_overrides": {
+    "wind": 0.4
+  },
+  "spells": false
+}

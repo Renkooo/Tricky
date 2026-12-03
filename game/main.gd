@@ -43,6 +43,19 @@ func show_solo_setup() -> void:
 	_set_screen(s)
 
 
+func show_campaign_select() -> void:
+	CampaignRunner.clear()
+	var s := CampaignSelect.new()
+	s.play_requested.connect(start_campaign_level)
+	s.back_requested.connect(show_screen.bind(MAIN_MENU))
+	_set_screen(s)
+
+
+func start_campaign_level(id: String) -> void:
+	Match.reset()  # from a results card: configure() would reset (-> main menu -> clear the campaign) after begin()
+	start_match(CampaignRunner.begin(id))
+
+
 func show_training_setup() -> void:
 	var s: SoloSetup = SOLO_SETUP.instantiate()
 	s.training = true
@@ -90,9 +103,11 @@ func _set_screen(node: Node) -> void:
 	screen = node
 	add_child(node)
 	if node.has_signal("solo_requested"):
+		CampaignRunner.clear()  # every way back to the main menu leaves the campaign
 		node.solo_requested.connect(show_solo_setup)
 		node.online_requested.connect(show_online)
 		node.training_requested.connect(show_training_setup)
+		node.campaign_requested.connect(show_campaign_select)
 
 
 func _on_phase(phase: int) -> void:
@@ -101,6 +116,8 @@ func _on_phase(phase: int) -> void:
 			_clear_overlay()
 			if not screen is MatchScene:
 				_set_screen(MATCH_SCENE.instantiate())
+			if CampaignRunner.is_campaign_round() and Match.round_index == 1:
+				_overlay.add_child(LevelIntro.new(CampaignRunner.current_level_id))
 		Match.Phase.ROUND_END:
 			_show_results(false)
 		Match.Phase.MATCH_END:
@@ -128,6 +145,13 @@ func _make_results(final: bool) -> Results:
 
 func _on_results_chosen(action: String) -> void:
 	match action:
+		"next_level":
+			start_campaign_level(CampaignRunner.next_level_id(CampaignRunner.current_level_id))
+		"retry":
+			start_campaign_level(CampaignRunner.current_level_id)
+		"level_select":
+			Match.reset()
+			show_campaign_select()
 		"next":
 			Match.start_next_round()
 		"again":

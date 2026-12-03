@@ -127,6 +127,6 @@ func test_wheel_is_planned_and_only_hard_dumps_it() -> void:
 	var opts: Array[Dictionary] = PlacementSearch.search(PieceDefs.Kind.WHEEL, PieceDefs.Variant.NORMAL, surface,
 			{"weights": {"rise": 1.0}, "span": BotHeightmap.platform_span(map)})
 	assert_false(opts.is_empty(), "wheel is planned like a 2x2 block")
-	var data: Dictionary = Registry.load_json("res://ai/bot_profiles.json")
+	var data: Dictionary = Registry.load_json("res://config/bot_profiles.json")
 	assert_lt(float(data.hard.wheel_dump_score), 0.0)
 	assert_false(data.easy.has("wheel_dump_score"), "only Hard dumps wheels")

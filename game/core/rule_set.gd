@@ -15,6 +15,7 @@ extends Resource
 @export var dark_spell_strength: float = 1.0
 @export var orb_interval_s: float = 14.0
 @export var orb_height_step_cells: float = 6.0
+@export var spell_lines: int = 0  ## spell milestone lines per goal: lines at k/N (N = this, 0 = off)
 @export var lives: int = 3
 @export var platform_variant: String = "normal"
 @export var wind: float = 0.0
@@ -23,7 +24,7 @@ extends Resource
 const _FIELDS: Array[String] = [
 	"id", "fall_speed", "fall_speed_ramp", "soft_drop", "hard_drop", "ghost", "friction",
 	"bounce", "angular_damp", "preview_count", "dark_spell_strength",
-	"orb_interval_s", "orb_height_step_cells", "lives",
+	"orb_interval_s", "orb_height_step_cells", "spell_lines", "lives",
 	"platform_variant",
 ]
 const _MODIFIERS: Array[String] = ["wind", "gravity_tilt"]

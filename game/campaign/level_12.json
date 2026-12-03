@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "id": "level_12",
+  "order": 12,
+  "name": "Dirty Tricks",
+  "intro": "CAMPAIGN_L12_INTRO",
+  "map": "sabotage_pillars",
+  "mode": "sabotage",
+  "difficulty": "medium",
+  "goal": {
+    "finish_line": 16,
+    "hold_time_s": 1.5
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "dropped": 5
+    },
+    "3": {
+      "dropped": 2
+    }
+  },
+  "bots": [
+    {
+      "skill": "easy"
+    }
+  ]
+}

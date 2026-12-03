@@ -46,7 +46,7 @@ game/
   net/
     lobby.gd  tower_sync.gd  snapshot.gd  match_sync.gd  match_sync_srv.gd  match_sync_cl.gd
   ai/
-    bot_brain.gd  placement_search.gd  bot_profiles.json
+    bot_brain.gd  placement_search.gd  (profiles: config/bot_profiles.json)
   ui/
     main_menu/  lobby/  hud/  settings/  results/  campaign_select/  common/
   editor/              # map editor: map_doc.gd (EditorMap), command_stack.gd, map_library.gd, presets.gd/.json + UI: map_editor.tscn/.gd (MapEditor screen), editor_controller.gd (tool->edit, drag groups, guard, play-test cfg), editor_canvas.gd, left_panel.gd, right_panel.gd, editor_session.gd (parks the doc during play-test; Main menu button/F12 opens it)
@@ -206,6 +206,11 @@ func can_run(player_ids) -> bool
 ### Cosmetics API (M8-T1, visual only)
 - `Cosmetics` (static, `game/assets/cosmetics.gd`): `characters()` / `skins()` -> [{id,name}] (c1..c6, s1..s6), `colors()` (8), `make_character(id, color) -> CharacterView`, `skin_material(id, color, material_id)`, `preview_skin(id, color)`, `of_player(Match.players, pid) -> {character, skin, color}` (keys from the lobby, else index defaults). Unknown ids fall back to c1 / s1.
 - Pieces: `PieceSkin.apply(node, material_id)` reads meta `cosmetics` {skin, color} on the node's parent (set by `MatchCosmetics.set_skin` in TowerBuilder). `MatchCosmetics.add_character` stands the character beside the platform; `celebrate(frames, ranking)` plays win/lose. Casters play `cast` (and victims `react`) via `MatchSync.spell_applied` with `params.caster` (set by `SpellSystem`, which also emits `spell_cast(caster_id, spell_id)` on every peer); other players' dropped pieces make them `react` on host / offline only.
+
+### Campaign API (M10-T1, `game/campaign/`)
+- `CampaignProgress.new(path = "user://campaign.cfg")`: `load()`, `save()`, `stars(id)`, `total_stars()`, `record(id, stars) -> improved`, `is_unlocked(id)`, `levels() -> [{id, name, order, stars, unlocked, level}]` ordered.
+- `CampaignRunner.begin(id) -> cfg` (sets `CampaignRunner.current_level_id`; give cfg to `main.start_match`), `is_campaign_round()`, `finish_round(progress) -> {level_id, stars, best, improved, details, next_level_id, next_unlocked, result}` (call at MATCH_END; records + saves), `next_level_id(id)`, `clear()`.
+- `CampaignStars.evaluate(level, result) -> 0..3`, `details(level, result)`; pure. Dev tool: `res://campaign/dev/level_eval.tscn -- level=all skill=hard runs=4`.
 
 ### Net / Lobby API (M3-N1)
 ```gdscript

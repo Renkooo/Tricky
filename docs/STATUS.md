@@ -18,7 +18,7 @@ _Last update: 2026-12-03_
 | M7 map editor | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
 | M8 UI, settings, cosmetics | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
 | M8.1 UI overhaul + M9 art & audio | ✅ merged to `main` 2026-12-03, René approved the layout; audio still to be listened to |
-| M10 | not started |
+| M10 campaign + release 1.0.0 | 🟡 code done + QA on branch `m10-campaign` (not merged to main); **waiting for René's playtest**, Windows .exe and Mac↔Windows match |
 
 ## Environment
 - Godot 4.7.2 (`/opt/homebrew/bin/godot`, Homebrew cask), export templates 4.7.2 installed on René's Mac.
@@ -48,6 +48,7 @@ _Last update: 2026-12-03_
 - Physics fine-tuning postponed ("doladíme potom").
 
 ## Open items / known issues
+- M10: bots slower by René's drop rule (`config/bot_profiles.json`): Race finishes (runs=3) easy 1, medium 0, hard 0; Survival 0/0/1. Campaign with a hard bot as player: L18 1/4, L9 2/4, L16 2/4 (318 s). `_cl_hud` message ~1.4 KB > MTU with 5+ players in sabotage. Perf (M5, 6 players, vsync off): race 125 avg / 66 1% low, chaos 118 / 66; tool `res://ai/dev/perf_match.tscn`.
 - M9: per-column cameras (SubViewport per tower, fixed scale `camera.max_visible_cells` 28, spawn clearance 14) — René to judge zoom. Next-piece panel can sit over a neighbour column with 4+ players. Remote painted platforms only test-verified. Font: waiting for René (OFL Nunito/Fredoka?).
 - M8: on clients a remote player's character does not play `react` when their piece drops (host/offline only). Screen-shake setting is stored but no camera shake exists yet. Characters/skins are procedural placeholders (ART_REQUESTS.md lists painted replacements for M9).
 - M7/M6: Chaos with René's settings (wind/tilt 0.5 + events) — Hard bot rarely holds the finish (noisy, 0–2/3); see-saw now 0.15 deg/load, max 10°. Needs René's human playtest. Stale user-data copies were shadowing repo maps/presets until 2026-12-03 (fixed; backup in ~/Library/Application Support/Tricky/stale_defaults_backup_2026-12-03) — earlier M5/M6 bot numbers were measured with stale presets.

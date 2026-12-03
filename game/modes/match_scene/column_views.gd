@@ -68,7 +68,7 @@ func local_rect() -> Rect2:
 
 
 func _process(_delta: float) -> void:
-	if scene.mode != null and not _cols.is_empty():
+	if scene.mode != null and Match.ctx != null and not _cols.is_empty():
 		_layout()
 
 

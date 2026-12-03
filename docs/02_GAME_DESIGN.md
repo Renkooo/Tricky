@@ -104,13 +104,15 @@ Every mode = a `GameMode` script + default rules JSON. Every mode works with any
 
 ### Solo campaign
 - Sequence of levels defined in `campaign/*.json`: each level = map + mode + rules + goal (+ optional AI opponents) + star thresholds.
-- Unlocks linearly; progress saved locally.
+- Unlocks linearly (>= 1 star opens the next level); best stars per level saved locally (`user://campaign.cfg`). 19 levels: race basics, survival lives, puzzle, ledges/ice/wind/tilt, spells vs a bot, sabotage, crumbling ground vs bots, see-saw, chaos, two boss levels. Format and star conditions: `05_DATA_FORMATS.md` §5.
 
 ### Training
 - Any mode vs 1–5 AI bots, any difficulty. No network needed.
 
 ## 6. Spells (`spells/`)
 Pickup: like the original — a **spell orb** appears at certain heights/intervals; the piece that touches it grants a random spell of that type. Each player holds max 1 light + 1 dark spell.
+
+**Spell milestone lines** (Medium/Hard, RuleSet `spell_lines` = 4, Easy 0 = off): thin purple lines at every 1/N of the goal (25/50/75 %, none at 100 %). The first time a player reaches one (once per line per round) the host grants one random light AND one random dark spell, each only into an EMPTY slot. Race/Chaos(race base): tower height vs. finish line (lines drawn in the tower); Survival/Chaos(survival base): pieces used vs. piece limit (purple ◆◇ ticks under the top bar); Puzzle: light spell only, height vs. the initial laser line. Sabotage, Battle Royale, Co-op: none. Off when spells are disabled in the lobby; `disabled_spells` respected. HUD shows "+ Spell: <name>".
 
 **Light (self, key J):**
 - Anchor — your last placed piece is frozen in place permanently.

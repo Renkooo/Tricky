@@ -5,6 +5,7 @@ extends Control
 signal solo_requested
 signal online_requested
 signal training_requested
+signal campaign_requested
 
 const SANDBOX_PATH := "res://core/sandbox/sandbox.tscn"
 
@@ -23,8 +24,10 @@ func _ready() -> void:
 	%EditorButton.visible = OS.is_debug_build() or "--editor" in OS.get_cmdline_args() \
 			or "--editor" in OS.get_cmdline_user_args()  # dev tool
 	%EditorButton.pressed.connect(EditorSession.open_from.bind(self))
-	%CampaignButton.disabled = true  # no campaign levels yet
-	%CampaignButton.tooltip_text = tr("MENU_COMING_SOON")
+	%CampaignButton.pressed.connect(campaign_requested.emit)
+	var progress := CampaignProgress.new()
+	progress.load()
+	%CampaignButton.text = "%s   ★ %d/%d" % [tr("MENU_CAMPAIGN"), progress.total_stars(), Registry.campaign.size() * 3]
 	%SettingsButton.pressed.connect(open_settings)
 	%QuitButton.pressed.connect(get_tree().quit)
 	%SoloButton.grab_focus()

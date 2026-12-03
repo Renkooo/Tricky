@@ -76,6 +76,9 @@ One file with every gameplay tuning value (René edits it). Loaded by `Registry.
 
 Not runtime-tunable: physics ticks and solver iterations (project.godot only).
 
+## 2d. Bot profiles (`game/config/bot_profiles.json`)
+Per skill (`easy|medium|hard`): think_s, action_s, random_chance/random_top, lookahead, `soft_drop` (bool), `hard_drop_every` (int, 0 never, 3 every third piece of the round; unstable plan -> soft drop instead), cast_chance, sab_chance, safe_margin_cells, wheel_dump_score; plus `common` (cast_interval_s, cast_jitter_s, away_margin_cols, coop_watch_cols, surface_eps, lookahead_top, lookahead_slice, search_per_frame), `weights`, `modifiers`. Loaded by `BotProfiles.load_data()`: res:// then `<data_dir>/config/bot_profiles.json` deep-merged (user keys win; invalid -> push_error, shipped values). `_help` explains every key.
+
 ## 3. Mode definition (`game/modes/<id>/mode.json`)
 ```json
 { "format_version": 1, "id": "race", "name_key": "MODE_RACE",
@@ -108,6 +111,7 @@ refreshes its duration without stacking.
 `chaos/chaos_list.json` (M6): top-level `interval_min_s`, `interval_max_s` (mode_values `chaos_interval_min_s/max_s` override), `warning_s`, and `events[]` of
 `{id, script, duration_s, weight, enabled, params, strength_by_difficulty}` (validated by `ChaosCatalog`, loaded into `Registry.chaos`).
 Event scripts extend `ChaosEvent`; `weight` is the pick chance, `params` is event config (e.g. gravity scale).
+`spell_lines` (int, 0 = off) is the milestone-line count N (see 02 §6). mode.json key `"spell_lines": {"by": "height"|"pieces"|"base_goal", "goal": "finish"|"laser", "types": ["light","dark"]}` enables it per mode (`base_goal` = Chaos: height if base is race, else pieces). Modes without the key get none.
 `orb_interval_s` and `orb_height_step_cells` live in each difficulty preset's RuleSet; the
 `orb` object here controls lifetime and visual/contact placement.
 Each spell's `effect` object holds its tuning (such as duration-independent force, drift,
@@ -115,11 +119,15 @@ opacity, material and piece count). Its script interprets those values.
 
 ## 5. Campaign level (`game/campaign/level_<nn>.json`)
 ```json
-{ "format_version": 1, "id": "level_01", "name": "Prvé kroky",
+{ "format_version": 1, "id": "level_03", "order": 3, "name": "Lives", "intro": "CAMPAIGN_L03_INTRO",
   "map": "campaign_stairs_01", "mode": "survival", "difficulty": "easy",
-  "rule_overrides": { "lives": 5 }, "goal": { "pieces": 15 },
-  "bots": [], "stars": { "1": "finish", "2": "lives>=3", "3": "lives==5" } }
+  "goal": { "pieces": 12, "lives": 5 }, "rule_overrides": { "friction": 0.2 },
+  "bots": [ { "skill": "easy" } ], "spells": false,
+  "stars": { "1": { "finish": true }, "2": { "lives_left": 3 }, "3": { "lives_left": 5, "dropped": 0 } } }
 ```
+`order` sorts the campaign (unique, > 0); level N+1 is unlocked once N has >= 1 star. `goal` is passed as host `mode_values` (survival `pieces`/`lives`, race `hold_time_s`, chaos `base_goal`, ...) plus `finish_line` / `laser_line` (heights in cells; override the map's `lines`; must stay below the spawn). Puzzle: `goal.score` = pieces below the laser needed to count as "finish". `rule_overrides` = flat RuleSet fields (wind, gravity_tilt, friction, ...). `bots` = opponents (player 0 is always the human); `spells` omitted = the mode default. `intro` = tr key in `ui/strings.csv`. One round per level.
+**Stars:** each star lists conditions; star k needs the conditions of stars 1..k (cumulative); star 1 failed = 0 stars (level failed). Vocabulary: `finish` (bool: reached the line / won the round / puzzle score reached), `lives_left` >=, `time_s` <=, `pieces_used` <= (placed + dropped), `height` >=, `score` >=, `dropped` <=. Progress: `user://campaign.cfg` `[stars] level_id = 0..3` (best only).
+Round stats used by the stars: `GameMode.full_round_result()` = mode `get_round_result()` + `placed`, `dropped`, `time_s`, `height` per player.
 
 ## 6. Settings (`user://settings.cfg`, Godot ConfigFile)
 Sections: `[player]` name, character ("c1".."c6"), skin ("s1".."s6"), color (hex "rrggbb", one of `Cosmetics.colors()`; set only once the player picks) · `[input]` per action an Array of up to 2 physical keycodes, plus `das`/`arr` (s, override Tuning) · `[audio]` master/music/sfx (0..1), mute · `[video]` fullscreen, vsync, ui_scale (0.75-1.5), screen_shake · `[net]` last_ip, port · `[dev]` latency_ms, loss_pct.

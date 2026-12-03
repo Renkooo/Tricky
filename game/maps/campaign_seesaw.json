@@ -1,0 +1,74 @@
+{
+  "format_version": 1,
+  "id": "campaign_seesaw",
+  "name": "Seesaw Rock",
+  "author": "Tricky",
+  "background": "storm_cliff",
+  "grid": {
+    "w": 10,
+    "h": 40
+  },
+  "modes": [
+    "race",
+    "survival",
+    "chaos",
+    "sabotage"
+  ],
+  "difficulties": [
+    "easy",
+    "medium",
+    "hard"
+  ],
+  "platform": [
+    {
+      "x": 4,
+      "y": 0,
+      "type": "pivot"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "type": "solid"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "type": "solid"
+    }
+  ],
+  "lines": {
+    "finish": 20,
+    "laser": null
+  },
+  "spawns": [
+    {
+      "x": 5,
+      "y": 38
+    }
+  ],
+  "mode_values": {},
+  "modifiers": {
+    "wind": 0.0,
+    "gravity_tilt": 0.0
+  }
+}

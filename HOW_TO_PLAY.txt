@@ -1,35 +1,77 @@
-TRICKY — how to run
-===================
+TRICKY v1.0.0 - how to play and run
+===================================
 
-Windows
--------
-1. Unzip and run Tricky.exe.
-2. SmartScreen: "More info" -> "Run anyway".
-3. When hosting for the first time, allow the firewall on private networks.
-Maps: the data\ folder next to Tricky.exe (add your own maps there).
-Map editor: "Tricky Editor.bat".
+Tricky is a physics Tetris-like party game: stack falling pieces into a stable tower, up to 6 players.
 
-macOS
------
-1. Unzip, move Tricky.app wherever you like.
-2. First launch: right click -> Open -> Open.
-3. If macOS says the app is damaged, run this once in Terminal:
-     xattr -dr com.apple.quarantine /path/to/Tricky.app
-4. When hosting, allow incoming connections.
-Maps: ~/Library/Application Support/Tricky/data/ (Settings has an "Open maps folder" button).
-Map editor: in Terminal  open Tricky.app --args --editor
+Controls (default, rebind in Settings -> Controls)
+--------------------------------------------------
+A / D        move half a cell left / right
+U / I        move a full cell left / right
+S            soft drop (fall faster)
+W            hard drop
+Space or M   rotate clockwise        N  rotate counter-clockwise
+J            cast your light spell   K  cast your dark spell
+1-6          choose the target of a targeted dark spell
+Esc          pause menu (Resume, Settings, Main menu)
+Holding a move key repeats it (DAS / ARR can be tuned in Settings).
+
+Game modes
+----------
+Race (reach the finish line), Survival (3 lives, limited pieces), Puzzle (shared laser, stack above it),
+Co-op (teams share a tower), Sabotage (buy bad pieces for opponents), Battle royale (last tower standing),
+Chaos (wind, tilt and random events).
+Main menu: Play solo, Campaign, Training vs bots, Play online, Settings, Map editor.
+
+Campaign
+--------
+19 solo levels, played in order. Every level has up to 3 stars: star 1 = finish the level, stars 2 and 3
+add goals (drop fewer pieces, keep lives, use fewer pieces ...). The level card lists the goals;
+the results card shows a check mark or cross for each. A level unlocks when the previous one has 1 star.
+Failing a level gives 0 stars; use "Try again". Progress is saved automatically (campaign.cfg in the data folder).
+Leaving to the main menu from the pause menu ends the campaign round.
+
+Spells
+------
+Touch a gold (light) or purple (dark) orb with your falling piece to collect a spell, and cast it with J / K.
+Some modes also show purple spell lines on your tower: reach a line and you get a free spell.
+A spell goes into a slot only when the slot is empty. The HUD shows your spells and the selected target.
+The host chooses in the lobby whether spells are on and which are allowed.
+
+Settings
+--------
+Controls (rebinding, DAS / ARR), Audio, Video (fullscreen, UI scale), Profile (name, character, block style, colour).
 
 Multiplayer
 -----------
-Everyone on the same network (e.g. Tailscale). Host: "Host game". Others: "Join" + the host's IP. UDP port 7777.
-The host can add 0-5 Easy, Medium or Hard bots in the lobby. A joining friend takes a bot slot if the lobby is full.
-If a player disconnects during a match, a Medium bot takes over their tower from its last received snapshot.
-The host can enable spells and choose which spells are allowed in the lobby.
-Touch a gold or purple orb with your falling piece to collect a light or dark spell.
-J casts your light spell; K casts your dark spell. Keys 1-6 choose a target for targeted dark spells.
-The match HUD shows your spells and selected target. In debug builds, F1 opens spell triggers.
+1. Everyone needs the same version of the game and a network path to the host: the same LAN, or a VPN such as Tailscale.
+2. Host: "Play online" -> "Host game". The host's machine must accept UDP port 7777 (allow it in the firewall;
+   on a home router with no VPN you would also have to forward UDP 7777 - using Tailscale or a LAN is simpler).
+3. Others: "Play online" -> "Join", type the host's IP address (LAN address, or the Tailscale 100.x.x.x address).
+4. In the lobby everyone clicks Ready; the host picks mode, map, difficulty, rounds and bots (0-5, Easy / Medium / Hard).
+A joining friend takes a bot slot if the lobby is full. If a player disconnects during a match, a Medium bot takes over.
+Mac and Windows players can play together.
 
 Training
 --------
-Choose "Training vs bots" in the main menu. Pick a mode, map, difficulty, rounds, 1-5 bots and their skill.
-Easy bots take their time; Hard bots use safe hard drops and spells. Training runs locally, without a network connection.
+"Training vs bots": pick mode, map, difficulty, rounds, 1-5 bots and their skill. Runs locally, no network needed.
+Easy bots take their time; only Hard bots use hard drops.
+
+Windows
+-------
+1. Unzip the whole folder and run Tricky.exe.
+2. SmartScreen ("Windows protected your PC"): click "More info" -> "Run anyway". The game is not signed.
+3. When hosting for the first time, allow it through the firewall on private networks.
+Maps, presets and campaign levels: the data\ folder next to Tricky.exe (add your own maps there).
+Map editor: run "Tricky Editor.bat".
+
+macOS
+-----
+The app is not notarized, so Gatekeeper blocks the first launch.
+1. Unzip and move Tricky.app wherever you like (e.g. Applications).
+2. Right click Tricky.app -> Open -> Open. If you only double clicked and macOS refused, open
+   System Settings -> Privacy & Security, scroll down to the message about Tricky and click "Open Anyway".
+3. If macOS says the app is damaged or cannot be opened, remove the quarantine flag once in Terminal:
+     xattr -dr com.apple.quarantine /path/to/Tricky.app
+4. When hosting, allow incoming connections in the macOS firewall prompt.
+Your own maps and settings: ~/Library/Application Support/Tricky/data/ (Settings has an "Open maps folder" button).
+Map editor: in Terminal  open Tricky.app --args --editor

@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "id": "level_01",
+  "order": 1,
+  "name": "First Steps",
+  "intro": "CAMPAIGN_L01_INTRO",
+  "map": "campaign_stairs_01",
+  "mode": "race",
+  "difficulty": "easy",
+  "goal": {
+    "finish_line": 10,
+    "hold_time_s": 1.0
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "dropped": 3
+    },
+    "3": {
+      "dropped": 1,
+      "pieces_used": 13
+    }
+  },
+  "spells": false
+}

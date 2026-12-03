@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "id": "level_16",
+  "order": 16,
+  "name": "Underhand",
+  "intro": "CAMPAIGN_L16_INTRO",
+  "map": "race_meadow_narrow",
+  "mode": "sabotage",
+  "difficulty": "hard",
+  "goal": {
+    "finish_line": 18,
+    "hold_time_s": 1.5
+  },
+  "stars": {
+    "1": {
+      "finish": true
+    },
+    "2": {
+      "dropped": 5
+    },
+    "3": {
+      "dropped": 2
+    }
+  },
+  "bots": [
+    {
+      "skill": "medium"
+    }
+  ]
+}
