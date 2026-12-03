@@ -15,8 +15,16 @@ func _ready() -> void:
 	%TrainingButton.pressed.connect(training_requested.emit)
 	%SandboxButton.visible = OS.is_debug_build()  # dev tool
 	%SandboxButton.pressed.connect(_on_sandbox)
+	%EditorButton.visible = OS.is_debug_build() or "--editor" in OS.get_cmdline_args() \
+			or "--editor" in OS.get_cmdline_user_args()  # dev tool
+	%EditorButton.pressed.connect(EditorSession.open_from.bind(self))
 	%QuitButton.pressed.connect(get_tree().quit)
 	%SoloButton.grab_focus()
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if OS.is_debug_build() and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F12:
+		EditorSession.open_from(self)
 
 
 func _on_sandbox() -> void:
