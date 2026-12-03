@@ -1,0 +1,10 @@
+{
+ "format_version": 1,
+ "id": "s1",
+ "name": "Painted wood",
+ "style": "wood",
+ "shader_skin": 0,
+ "tint_mode": "blend",
+ "tint_amount": 0.25,
+ "outline_color": "3d291f"
+}

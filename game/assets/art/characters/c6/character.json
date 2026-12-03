@@ -1,0 +1,20 @@
+{
+ "format_version": 1,
+ "id": "c6",
+ "name": "Mushroom witch",
+ "description": "Spotted cap and a ladle",
+ "drawer": "drawer.gd",
+ "palette": {
+  "main": "c8473f",
+  "second": "f6ead2",
+  "skin": "e0c9a0",
+  "extra": "7b4a8a"
+ },
+ "frames": {
+  "idle": 1,
+  "cast": 1,
+  "react": 1,
+  "win": 1,
+  "lose": 1
+ }
+}

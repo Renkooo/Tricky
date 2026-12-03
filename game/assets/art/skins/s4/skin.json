@@ -1,0 +1,10 @@
+{
+ "format_version": 1,
+ "id": "s4",
+ "name": "Origami paper",
+ "style": "paper",
+ "shader_skin": 3,
+ "tint_mode": "blend",
+ "tint_amount": 0.35,
+ "outline_color": "3d291f"
+}

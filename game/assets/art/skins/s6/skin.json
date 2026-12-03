@@ -1,0 +1,10 @@
+{
+ "format_version": 1,
+ "id": "s6",
+ "name": "Candy stripes",
+ "style": "candy",
+ "shader_skin": 5,
+ "tint_mode": "blend",
+ "tint_amount": 0.3,
+ "outline_color": "3d291f"
+}

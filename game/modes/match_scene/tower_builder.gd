@@ -38,6 +38,7 @@ func add_tower(id: int, x: float, ctx: MatchContext, members: Array = []) -> voi
 	var s: MatchScene = _scene
 	var tower: Tower = _TOWER.instantiate()
 	tower.position = Vector2(x, 0.0)
+	var look: Dictionary = MatchCosmetics.set_skin(tower, id)
 	s.add_child(tower)
 	tower.setup(id, ctx.map, ctx.rules, ctx.seed_value, maxi(members.size(), 1))
 	var runtime := SpellRuntime.new()
@@ -52,6 +53,8 @@ func add_tower(id: int, x: float, ctx: MatchContext, members: Array = []) -> voi
 	tower.piece_removed.connect(func(pid: int) -> void: sync.send_remove_piece(id, pid))  # host: tell the clients
 	s.towers[id] = tower
 	s.frames[id] = tower
+	var hero: CharacterView = MatchCosmetics.add_character(tower, look, ctx.map)
+	tower.piece_dropped.connect(func(_pid: int) -> void: hero.play(&"react"))
 	for i in members.size():  # co-op: every member's entry points at the team tower
 		s.towers[members[i]] = tower
 		s.runtimes[members[i]] = runtime
@@ -78,9 +81,11 @@ func add_tower(id: int, x: float, ctx: MatchContext, members: Array = []) -> voi
 func add_view(id: int, x: float, ctx: MatchContext) -> void:
 	var view := RemoteTowerView.new()
 	view.origin_x = x
+	var look: Dictionary = MatchCosmetics.set_skin(view, id)
 	_scene.add_child(view)
 	view.setup(id, ctx.map)
 	view.finish_row = ctx.line("finish")
+	MatchCosmetics.add_character(view, look, ctx.map)
 	_scene.views[id] = view
 	_scene.frames[id] = view
 	Net.tower_sync.views[id] = view
