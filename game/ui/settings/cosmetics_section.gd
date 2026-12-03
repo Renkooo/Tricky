@@ -116,7 +116,7 @@ func _color_index() -> int:
 
 
 func _refresh() -> void:
-	var col := Color.html(color_hex)
+	var col := Cosmetics.valid_color(color_hex)
 	if _view != null:
 		_stage.remove_child(_view)
 		_view.queue_free()

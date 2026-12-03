@@ -33,7 +33,7 @@ func _ready() -> void:
 func _add_hero() -> void:
 	var id: String = Cosmetics.valid_character(str(Settings.get_value("player", "character", Cosmetics.DEFAULT_CHARACTER)))
 	var hex: String = str(Settings.get_value("player", "color", Cosmetics.colors()[0].to_html(false)))
-	var hero: CharacterView = Cosmetics.make_character(id, Color.html(hex))
+	var hero: CharacterView = Cosmetics.make_character(id, Cosmetics.valid_color(hex))
 	hero.scale = Vector2.ONE * 4.5
 	hero.position = Vector2(%Stage.custom_minimum_size.x * 0.5, %Stage.custom_minimum_size.y - 30.0)
 	%Stage.add_child(hero)

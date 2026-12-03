@@ -27,7 +27,7 @@ const DEFAULT_KEYS: Dictionary[String, Array] = {
 const MAX_KEYS_PER_ACTION := 2
 const DEFAULT_CHARACTER := "c1"
 const DEFAULT_SKIN := "s1"
-const DEFAULT_COLOR := "col1"  ## first entry of the colour catalog (Cosmetics)
+const DEFAULT_COLOR := "e8665d"  ## first entry of the colour catalog (Cosmetics)
 const UI_SCALE_MIN := 0.75
 const UI_SCALE_MAX := 1.5
 

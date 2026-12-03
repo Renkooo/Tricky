@@ -98,7 +98,7 @@ func _rebuild(look: Dictionary, filled: bool) -> void:
 	_chip.visible = filled
 	if not filled:
 		return
-	var col := Color.html(look.color)
+	var col := Cosmetics.valid_color(look.color)
 	_chip.color = col
 	_char = Cosmetics.make_character(look.character, col)
 	_char.scale = Vector2.ONE * 0.9

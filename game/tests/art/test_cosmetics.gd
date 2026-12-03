@@ -89,3 +89,10 @@ func test_piece_without_cosmetics_meta_stays_plain() -> void:
 	host.set_meta("cosmetics", {"skin": "s3", "color": Color.CORAL})
 	piece.setup(0, 0, Color.WHITE, 0, "ice")
 	assert_not_null(piece.material)
+
+
+func test_valid_color_falls_back_on_empty_or_invalid() -> void:
+	assert_eq(Cosmetics.valid_color(""), Cosmetics.colors()[0])
+	assert_eq(Cosmetics.valid_color("col1"), Cosmetics.colors()[0])
+	assert_eq(Cosmetics.valid_color("00ff00"), Color(0, 1, 0))
+	assert_eq(Cosmetics.of_player([{"player_id": 0, "color": ""}], 0)["color"], Cosmetics.colors()[0])
