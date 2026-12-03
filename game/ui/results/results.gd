@@ -9,38 +9,31 @@ var final: bool = false
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.7)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size.x = 560.0
-	center.add_child(box)
-	_label(box, tr("RESULTS_MATCH_OVER") if final else tr("ROUND_OF") % [Match.round_index, Match.rounds], 48)
+	UiKit.fill(self)
+	var frame := ScreenFrame.new(tr("RESULTS_MATCH_OVER") if final else tr("ROUND_OF") % [Match.round_index, Match.rounds],
+			1100.0, false, true)
+	add_child(frame)
+	var box: VBoxContainer = frame.body
 	if not Match.round_results.is_empty():
-		_label(box, tr("RESULTS_ROUND_RANKING"), 24)
-		_label(box, "\n".join(round_lines()), 20)
-	_label(box, tr("RESULTS_STANDINGS"), 24)
-	_label(box, "\n".join(standing_lines()), 20)
+		box.add_child(UiKit.label(tr("RESULTS_ROUND_RANKING"), &"HeaderLabel"))
+		box.add_child(UiKit.label("\n".join(round_lines())))
+	box.add_child(UiKit.label(tr("RESULTS_STANDINGS"), &"HeaderLabel"))
+	box.add_child(UiKit.label("\n".join(standing_lines())))
 	var first: Button
 	var online: bool = Net.is_online()
 	if not final:
 		if not online or Net.is_host():
-			first = _button(box, tr("RESULTS_NEXT"), "next")
+			first = _button(frame.footer, tr("RESULTS_NEXT"), "next", true)
 		else:
-			_label(box, tr("RESULTS_WAITING"), 24)
+			box.add_child(UiKit.label(tr("RESULTS_WAITING")))
 	elif online:
-		first = _button(box, tr("RESULTS_BACK_LOBBY"), "lobby")
+		first = _button(frame.footer, tr("RESULTS_BACK_LOBBY"), "lobby", true)
 	else:
-		first = _button(box, tr("RESULTS_AGAIN"), "again")
+		first = _button(frame.footer, tr("RESULTS_AGAIN"), "again", true)
 	if first == null:
-		_button(box, tr("LEAVE"), "menu").grab_focus()
+		_button(frame.footer, tr("LEAVE"), "menu").grab_focus()
 		return
-	_button(box, tr("LEAVE") if online else tr("MAIN_MENU"), "menu")
+	_button(frame.footer, tr("LEAVE") if online else tr("MAIN_MENU"), "menu")
 	first.grab_focus()
 
 
@@ -67,16 +60,7 @@ func _name(id: int) -> String:
 	return HudFormat.player_name(id, Match.local_player_id, Match.player_ids.size())
 
 
-func _label(box: VBoxContainer, text: String, size: int) -> void:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	box.add_child(l)
-
-
-func _button(box: VBoxContainer, text: String, action: String) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.pressed.connect(func() -> void: chosen.emit(action))
-	box.add_child(b)
+func _button(parent: Control, text: String, action: String, primary: bool = false) -> Button:
+	var b := UiKit.button(text, func() -> void: chosen.emit(action), primary)
+	parent.add_child(b)
 	return b

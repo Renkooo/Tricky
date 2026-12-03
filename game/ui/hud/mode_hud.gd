@@ -1,36 +1,52 @@
 class_name ModeHud
 extends Control
-## Mode-specific HUD pieces driven by `get_hud_state` keys: sabotage panel + "received" toast,
-## battle-royale lowest-tower warning, chaos warning banner + active-event chips.
+## Mode-specific notices driven by `get_hud_state` keys: wind / tilt alert, active chaos chips,
+## "received" toast, lowest-tower warning (stacked under the top bar so they never overlap) and the
+## big chaos warning banner. Sabotage points live on the local tower card (TowerCards).
 
 const TOAST_S := 3.0
+const NOTICE_TOP := 124.0  ## below the HUD top bar
 
-var _panel: Label
-var _toast: Label
-var _banner: Label
+var _notices := VBoxContainer.new()
+var _alert: Label
 var _chips: Label
+var _toast: Label
 var _warn: Label
+var _banner: Label
 var _list: Dictionary = {}
 var _last_seq: int = -1  ## seq of the last received item shown (-1 = none)
 var _toast_left: float = 0.0
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	UiKit.fill(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel = _label(20, Control.PRESET_CENTER_BOTTOM, Vector2(-260, -48), Color(1, 0.9, 0.5))
-	_toast = _label(32, Control.PRESET_CENTER_TOP, Vector2(-220, 90), Color(1, 0.5, 0.4))
-	_banner = _label(72, Control.PRESET_CENTER, Vector2(-330, -200), Color(1, 0.3, 0.2))
-	_chips = _label(22, Control.PRESET_CENTER_BOTTOM, Vector2(-260, -80), Color(0.6, 0.9, 1))
-	_warn = _label(36, Control.PRESET_CENTER_TOP, Vector2(-250, 150), Color(1, 0.2, 0.2))
+	add_child(_notices)
+	_notices.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 0)
+	_notices.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_notices.position.y = NOTICE_TOP
+	_notices.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notices.add_theme_constant_override("separation", 4)
+	_alert = _notice(Color("ffd35a"), 36)
+	_chips = _notice(Color("a8e6ff"), 30)
+	_toast = _notice(Color("ff8f7a"), 36)
+	_warn = _notice(Color("ff5a4d"), 38)
+	_banner = UiKit.label("", &"HudLabel")
+	_banner.add_theme_font_size_override("font_size", 80)
+	_banner.add_theme_color_override("font_color", Color("ff5a4d"))
+	_banner.add_theme_constant_override("outline_size", 16)
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_banner)
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE)
+	_banner.position.y = 300.0
 	var f := FileAccess.open("res://chaos/chaos_list.json", FileAccess.READ)
 	if f != null:
 		var j: Variant = JSON.parse_string(f.get_as_text())
 		_list = j if j is Dictionary else {}
 
 
-func update(state: Dictionary, delta: float) -> void:
-	_panel.text = HudFormat.sabotage_text(state)
+func update(state: Dictionary, delta: float, alert: String = "") -> void:
 	var r: Variant = state.get("last_received")
 	var seq: int = int((r as Dictionary).get("seq", 0)) if r is Dictionary else -1
 	if seq != _last_seq:
@@ -38,10 +54,14 @@ func update(state: Dictionary, delta: float) -> void:
 		_toast.text = HudFormat.received_text(state, _name_of)
 		_toast_left = TOAST_S if r != null else 0.0
 	_toast_left -= delta
-	_toast.visible = _toast_left > 0.0
+	if _toast_left <= 0.0:
+		_toast.text = ""
+	_alert.text = alert
 	_warn.text = tr("HUD_LOWEST_WARN") if state.get("is_lowest", false) else ""
-	_banner.text = HudFormat.chaos_banner(state, _list)
 	_chips.text = HudFormat.chaos_chips(state, _list)
+	_banner.text = HudFormat.chaos_banner(state, _list)
+	for l: Label in [_alert, _chips, _toast, _warn]:
+		l.visible = l.text != ""
 
 
 func _name_of(id: int) -> String:
@@ -51,14 +71,12 @@ func _name_of(id: int) -> String:
 	return tr("PLAYER_N") % (id + 1)
 
 
-func _label(size: int, preset: Control.LayoutPreset, pos: Vector2, color: Color) -> Label:
-	var l := Label.new()
+func _notice(color: Color, size: int) -> Label:
+	var l := UiKit.label("", &"HudLabel")
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 6)
-	l.set_anchors_preset(preset)
-	l.position = pos
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
+	l.visible = false
+	_notices.add_child(l)
 	return l

@@ -42,6 +42,7 @@ func _init(compact: bool = false, training: bool = false) -> void:
 	_map = _option(tr("MAP"))
 	_thumb = MapThumbnail.new()
 	_thumb.visible = not _compact
+	_thumb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	add_child(_thumb)
 	_diffs.assign(Registry.presets.keys())
 	_diffs.sort_custom(func(a: String, b: String) -> bool: return _order(a) < _order(b))
@@ -53,6 +54,7 @@ func _init(compact: bool = false, training: bool = false) -> void:
 	_diff.select(maxi(_diffs.find(_base), 0))
 	_custom_btn = Button.new()
 	_custom_btn.text = tr("CUSTOM_RULES_EDIT")
+	_custom_btn.custom_minimum_size.y = UiKit.BUTTON_H
 	_custom_btn.visible = false
 	_custom_btn.pressed.connect(func() -> void: _editor.open_with(_overrides))
 	add_child(_custom_btn)
@@ -65,23 +67,23 @@ func _init(compact: bool = false, training: bool = false) -> void:
 	_extra.changed.connect(changed.emit)
 	add_child(_extra)
 	_extra.set_mode(Registry.modes[_modes[0]], _teams)
-	var l := Label.new()
-	l.text = tr("ROUNDS")
-	add_child(l)
 	_rounds = SpinBox.new()
 	_rounds.min_value = SoloSetupCfg.MIN_ROUNDS
 	_rounds.max_value = SoloSetupCfg.MAX_ROUNDS
 	_rounds.value = SoloSetupCfg.DEFAULT_ROUNDS
 	_rounds.value_changed.connect(func(_v: float) -> void: changed.emit())
-	add_child(_rounds)
+	add_child(UiKit.row(tr("ROUNDS"), _rounds))
 	_spells_on = CheckButton.new()
 	_spells_on.visible = not _compact
 	_spells_on.text = tr("SPELLS_ENABLED")
+	_spells_on.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_spells_on.toggled.connect(func(_v: bool) -> void: changed.emit())
 	add_child(_spells_on)
 	_spell_menu = MenuButton.new()
 	_spell_menu.visible = not _compact
 	_spell_menu.text = tr("SPELLS_ALLOWED")
+	_spell_menu.flat = false
+	_spell_menu.custom_minimum_size.y = UiKit.BUTTON_H
 	add_child(_spell_menu)
 	_spell_ids = HudFormat.listed_spells(Registry.spells.keys())
 	for id in _spell_ids:
@@ -147,11 +149,8 @@ func _fill_maps() -> void:
 
 
 func _option(caption: String) -> OptionButton:
-	var l := Label.new()
-	l.text = caption
-	add_child(l)
 	var o := OptionButton.new()
-	add_child(o)
+	add_child(UiKit.row(caption, o))
 	return o
 
 
@@ -171,6 +170,7 @@ func _diff_picked(i: int) -> void:
 func _show_thumb() -> void:
 	var m: int = _map.selected
 	_thumb.show_map({} if m <= 0 else Registry.maps[_maps[m - 1]])
+	_thumb.visible = not _compact and m > 0
 
 
 func _order(id: String) -> int:

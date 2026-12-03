@@ -16,28 +16,24 @@ var _joining: bool = false
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var root := VBoxContainer.new()
-	root.custom_minimum_size.x = 420.0
-	center.add_child(root)
-	_label(root, tr("ONLINE_TITLE"), 48).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiKit.fill(self)
+	var frame := ScreenFrame.new(tr("ONLINE_TITLE"), 900.0, true)
+	add_child(frame)
+	var root: VBoxContainer = frame.body
 	_box = VBoxContainer.new()
 	root.add_child(_box)
 	var cfg: ConfigFile = Settings.config
-	_label(_box, tr("ONLINE_PLAYING_AS") % Net.player_name)  # edited in Settings > Profile
-	_label(_box, tr("PORT"))
-	_port = _line(str(cfg.get_value("net", "port", Net.PORT)), 5)
-	_host_btn = _button(_box, tr("ONLINE_HOST"), _on_host)
-	_label(_box, tr("ONLINE_JOIN_IP"))
-	_ip = _line(String(cfg.get_value("net", "last_ip", "")), 64)
+	_box.add_child(UiKit.label(tr("ONLINE_PLAYING_AS") % Net.player_name))  # edited in Settings > Profile
+	_port = _line(str(cfg.get_value("net", "port", Net.PORT)), 5, tr("PORT"))
+	_host_btn = _button(_box, tr("ONLINE_HOST"), _on_host, true)
+	_box.add_child(HSeparator.new())
+	_ip = _line(String(cfg.get_value("net", "last_ip", "")), 64, tr("ONLINE_JOIN_IP"))
 	_ip.text_submitted.connect(func(_t: String) -> void: _on_join())
 	_button(_box, tr("ONLINE_JOIN"), _on_join)
 	_button(_box, tr("BACK"), back_requested.emit)
-	_status = _label(root, "")
+	_status = UiKit.label("")
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	root.add_child(_status)
 	_cancel = _button(root, tr("CANCEL"), _on_cancel)
 	_cancel.visible = false
 	Net.connected.connect(_on_connected)
@@ -120,26 +116,15 @@ func _port_value() -> int:
 	return int(_port.text)
 
 
-func _line(text: String, max_len: int) -> LineEdit:
+func _line(text: String, max_len: int, caption: String) -> LineEdit:
 	var e := LineEdit.new()
 	e.text = text
 	e.max_length = max_len
-	_box.add_child(e)
+	_box.add_child(UiKit.row(caption, e, 200.0))
 	return e
 
 
-func _label(parent: Control, text: String, size: int = 0) -> Label:
-	var l := Label.new()
-	l.text = text
-	if size > 0:
-		l.add_theme_font_size_override("font_size", size)
-	parent.add_child(l)
-	return l
-
-
-func _button(parent: Control, text: String, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.pressed.connect(cb)
+func _button(parent: Control, text: String, cb: Callable, primary: bool = false) -> Button:
+	var b := UiKit.button(text, cb, primary)
 	parent.add_child(b)
 	return b

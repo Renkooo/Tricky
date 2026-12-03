@@ -16,14 +16,10 @@ var _bot_skill: OptionButton
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size.x = 520.0
-	center.add_child(box)
-	_build_controls(box)
+	UiKit.fill(self)
+	var frame := ScreenFrame.new(tr("LOBBY_TITLE"), 1760.0)
+	add_child(frame)
+	_build_controls(frame)
 	Net.lobby.lobby_changed.connect(_refresh)
 	_options.set_readonly(not Net.is_host())
 	_presets.set_readonly(not Net.is_host())
@@ -38,20 +34,29 @@ func _ready() -> void:
 	(_options.first_focus() if Net.is_host() else _ready_btn).grab_focus()
 
 
-func _build_controls(box: VBoxContainer) -> void:
-	var title := Label.new()
-	title.text = tr("LOBBY_TITLE")
-	title.add_theme_font_size_override("font_size", 48)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+func _build_controls(frame: ScreenFrame) -> void:
+	var cols := HBoxContainer.new()  # left: players, right: match settings
+	cols.add_theme_constant_override("separation", 40)
+	frame.body.add_child(cols)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_stretch_ratio = 0.8
+	cols.add_child(left)
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(box)
 	for i in LobbyState.MAX_SLOTS:
 		var l := LobbySlotRow.new()
-		box.add_child(l)
+		left.add_child(l)
 		_rows.append(l)
 	_ready_btn = CheckButton.new()
 	_ready_btn.text = tr("LOBBY_READY")
+	_ready_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_ready_btn.toggled.connect(Net.lobby.set_ready)
-	box.add_child(_ready_btn)
+	left.add_child(_ready_btn)
+	_hint = Label.new()
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left.add_child(_hint)
 	_presets = PresetBar.new()
 	_presets.save_requested.connect(_save_preset)
 	_presets.load_requested.connect(_load_preset)
@@ -59,31 +64,20 @@ func _build_controls(box: VBoxContainer) -> void:
 	_options = MatchOptions.new()
 	_options.changed.connect(func() -> void: Net.lobby.set_settings(_options.settings()))
 	box.add_child(_options)
-	var bot_label := Label.new()
-	bot_label.text = tr("BOTS")
-	box.add_child(bot_label)
 	_bot_count = SpinBox.new()
 	_bot_count.min_value = 0
 	_bot_count.max_value = 5
 	_bot_count.value_changed.connect(_bots_changed)
-	box.add_child(_bot_count)
+	box.add_child(UiKit.row(tr("BOTS"), _bot_count))
 	_bot_skill = OptionButton.new()
 	for label: String in [tr("DIFF_EASY"), tr("DIFF_MEDIUM"), tr("DIFF_HARD")]:
 		_bot_skill.add_item(label)
 	_bot_skill.select(1)
 	_bot_skill.item_selected.connect(func(_i: int) -> void: _bots_changed(0.0))
-	box.add_child(_bot_skill)
-	_start = Button.new()
-	_start.text = tr("START")
-	_start.pressed.connect(Net.lobby.start)
-	box.add_child(_start)
-	var leave := Button.new()
-	leave.text = tr("LEAVE")
-	leave.pressed.connect(leave_requested.emit)
-	box.add_child(leave)
-	_hint = Label.new()
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_hint)
+	box.add_child(UiKit.row(tr("BOT_SKILL"), _bot_skill))
+	_start = UiKit.button(tr("START"), Net.lobby.start, true)
+	frame.footer.add_child(_start)
+	frame.footer.add_child(UiKit.button(tr("LEAVE"), leave_requested.emit))
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -43,6 +43,32 @@ static func rows(state: Dictionary) -> Array[String]:
 	return out
 
 
+## Keys shown once in the HUD's top bar; everything else (except lives = hearts) goes on tower cards.
+const GLOBAL_KEYS: Array[String] = ["time", "laser_row", "laser", "holding", "hold_left"]
+
+
+## Rows for the top bar (timer, laser, hold) of a player's state.
+static func global_rows(state: Dictionary) -> Array[String]:
+	return rows(_pick(state, true))
+
+
+## Rows for a tower card: the state without top-bar keys and without lives (hearts show those).
+static func tower_rows(state: Dictionary) -> Array[String]:
+	return rows(_pick(state, false))
+
+
+static func _pick(state: Dictionary, global: bool) -> Dictionary:
+	var out: Dictionary = {}
+	for k: String in state:
+		if (k in GLOBAL_KEYS) == global and k != "lives":
+			out[k] = state[k]
+		elif not global and k == "target":
+			out[k] = state[k]  # partner key of "placed"
+		elif not global and k == "finish":
+			out[k] = state[k]  # partner key of "height"
+	return out
+
+
 ## One-line summary of a round-result stat dictionary of one player.
 static func stats_text(stats: Dictionary) -> String:
 	var parts: PackedStringArray = []
