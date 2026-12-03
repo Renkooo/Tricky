@@ -45,7 +45,7 @@ game/
     bot_brain.gd  placement_search.gd  bot_profiles.json
   ui/
     main_menu/  lobby/  hud/  settings/  results/  campaign_select/  common/
-  editor/              # map editor scenes + scripts
+  editor/              # map editor: map_doc.gd (EditorMap), command_stack.gd, map_library.gd, presets.gd/.json (+ UI scenes in M7-T2)
   maps/                # *.json
   presets/             # difficulty_*.json, match presets
   campaign/            # level_*.json
@@ -135,6 +135,11 @@ static func fit(bottom_y: float, top_y: float, viewport: Vector2, min_width := 0
 func frame_range(bottom_y: float, top_y: float, center_x: float, min_width := 0.0) -> void  # M3: call per frame with the UNION of towers
 func track(tower: Tower, center_x: float, platform_width_px := 0.0) -> void  # single tower: derives the range itself
 
+# core/map_validator.gd  (class_name MapValidator, pure)  static validate(map, modes = Registry.modes) -> Array[{level: "error"|"warning", msg}]
+#   errors(items), has_errors(items). Registry skips maps with errors (push_warning), prints warnings. Same rules in the editor (docs/05 §1).
+# editor/ (pure, no nodes): EditorMap (from_dict/to_dict/to_json, paint/erase/set_line/toggle_line/toggle_spawn/set_name/set_id/set_grid/
+#   mirror/shift/clear, dirty), EditorCommandStack(doc) (edit(label, callable), begin_group/end_group, undo/redo), MapLibrary (list/load_map/save/
+#   duplicate/delete + Registry.reload()), EditorPresets (names()/make(i)).
 # core/tuning.gd  (class_name Tuning, static vars `<section>_<key>`; defaults in code, overridden from config/tuning.json)
 static func apply(d: Dictionary) -> void        # Registry calls it at startup (res:// then user data folder)
 # core/piece/piece_motion.gd  PieceMotion (pure): allowed() / move_offset() for ControlledPiece

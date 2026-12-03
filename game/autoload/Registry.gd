@@ -26,7 +26,7 @@ func _ready() -> void:
 ## (Re)loads all data folders.
 func reload() -> void:
 	modes = load_modes("res://modes")
-	maps = load_json_dir_set(_dirs("maps"))
+	maps = load_json_dir_set(_dirs("maps"), _map_ok)
 	presets = load_json_dir_set(_dirs("presets"))
 	campaign = load_json_dir_set(_dirs("campaign"))
 	spells = SpellCatalog.load_spells()
@@ -60,13 +60,24 @@ func maps_for_mode(mode_id: String) -> Array[String]:
 	return out
 
 
+## Map filter: errors skip the map (push_warning), warnings are only printed.
+func _map_ok(map: Dictionary, path: String) -> bool:
+	var items: Array[Dictionary] = MapValidator.validate(map, modes)
+	for i: Dictionary in items:
+		print("Map %s: %s: %s" % [path, i["level"], i["msg"]])
+	if MapValidator.has_errors(items):
+		push_warning("Registry: map %s skipped (invalid)" % path)
+		return false
+	return true
+
+
 func _dirs(sub: String) -> Array[String]:
 	return ["res://".path_join(sub), Paths.data_dir().path_join(sub)]
 
 
 ## Loads every *.json in the given dirs, keyed by "id". Later dirs override earlier ones.
 ## Invalid files are reported with push_error and skipped — never crashes.
-static func load_json_dir_set(dirs: Array[String]) -> Dictionary[String, Dictionary]:
+static func load_json_dir_set(dirs: Array[String], accept: Callable = Callable()) -> Dictionary[String, Dictionary]:
 	var out: Dictionary[String, Dictionary] = {}
 	for dir: String in dirs:
 		if not DirAccess.dir_exists_absolute(dir):
@@ -75,7 +86,7 @@ static func load_json_dir_set(dirs: Array[String]) -> Dictionary[String, Diction
 			if not file.ends_with(".json"):
 				continue
 			var data: Dictionary = load_json(dir.path_join(file))
-			if not data.is_empty():
+			if not data.is_empty() and (accept.is_null() or accept.call(data, dir.path_join(file))):
 				out[data["id"]] = data
 	return out
 
