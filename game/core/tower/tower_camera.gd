@@ -1,8 +1,7 @@
 class_name TowerCamera
 extends Camera2D
 ## Frames a vertical world range [top_y, bottom_y] (y up is negative): zoom fits the range
-## into the viewport height, clamped to Tuning.camera_min/max_visible_cells. A range taller
-## than the maximum keeps the TOP (spawn area + upper tower) and crops the bottom.
+## into the viewport height (at least Tuning.camera_min_visible_cells; never crops the platform).
 ## Single tower: `track()`. Shared multiplayer view (M3): call `frame_range()` every frame
 ## with the union of all towers' ranges.
 
@@ -16,16 +15,20 @@ var _snap: bool = true
 
 ## Pure helper. Returns {"zoom": float, "center_y": float} for a range (px, bottom_y >= top_y)
 ## in a viewport of `viewport` px; the visible width is at least `min_width` px (0 = ignore).
-static func fit(bottom_y: float, top_y: float, viewport: Vector2, min_width: float = 0.0) -> Dictionary:
+## `reserve_top` / `reserve_bottom` are screen px kept free of the range for HUD bars / cards.
+static func fit(bottom_y: float, top_y: float, viewport: Vector2, min_width: float = 0.0,
+		reserve_top: float = 0.0, reserve_bottom: float = 0.0) -> Dictionary:
 	var margin: float = Tuning.camera_margin_cells * Grid.CELL
 	var top: float = top_y - margin
 	var height: float = bottom_y - top_y + 2.0 * margin
-	var visible: float = clampf(height, Tuning.camera_min_visible_cells * Grid.CELL,
-			Tuning.camera_max_visible_cells * Grid.CELL)
+	var free: float = maxf(0.2, 1.0 - (reserve_top + reserve_bottom) / viewport.y)  # share of the screen for the range
+	# No upper clamp: platforms (and the characters / hearts on them) must stay visible at any tower height.
+	var visible: float = maxf(height / free, Tuning.camera_min_visible_cells * Grid.CELL)
 	if min_width > 0.0:
 		visible = maxf(visible, min_width * viewport.y / viewport.x)  # may exceed MAX: width wins
-	var center_y: float = top + visible * 0.5 if height > visible else (top + bottom_y + margin) * 0.5
-	return {"zoom": viewport.y / visible, "center_y": center_y}
+	var slack: float = maxf(0.0, visible * free - height)
+	var view_top: float = top - reserve_top / viewport.y * visible - slack * 0.5
+	return {"zoom": viewport.y / visible, "center_y": view_top + visible * 0.5}
 
 
 ## Track one tower. `center_x` is the horizontal centre in the camera's parent space,
@@ -39,8 +42,9 @@ func track(tower: Tower, center_x: float, platform_width_px: float = 0.0) -> voi
 
 
 ## Frame a range given in the camera's parent space. Smoothed over the next frames.
-func frame_range(bottom_y: float, top_y: float, center_x: float, min_width: float = 0.0) -> void:
-	var f: Dictionary = fit(bottom_y, top_y, get_viewport_rect().size, min_width)
+func frame_range(bottom_y: float, top_y: float, center_x: float, min_width: float = 0.0,
+		reserve_top: float = 0.0, reserve_bottom: float = 0.0) -> void:
+	var f: Dictionary = fit(bottom_y, top_y, get_viewport_rect().size, min_width, reserve_top, reserve_bottom)
 	_target_zoom = f["zoom"]
 	_target_pos = Vector2(center_x, f["center_y"])
 	if _snap:

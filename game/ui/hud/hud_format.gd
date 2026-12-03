@@ -123,11 +123,37 @@ static func listed_spells(ids: Array) -> Array[String]:
 
 
 ## "Points: 3 · [Wheel] 2 pt (J cycle, K send)" or "" when the state has no sabotage keys.
-static func sabotage_text(state: Dictionary) -> String:
+static func sabotage_text(state: Dictionary, cycle_key: String = "J", send_key: String = "K") -> String:
 	if not state.has("points"):
 		return ""
 	return TranslationServer.translate("HUD_SAB_POINTS") % [int(state["points"]),
-			state.get("selected_item", "-"), int(state.get("item_cost", 0))]
+			state.get("selected_item", "-"), int(state.get("item_cost", 0)), cycle_key, send_key]
+
+
+## Current key (first binding) of an input action, e.g. "J".
+static func key_name(action: String) -> String:
+	var keys: Array = Settings.keys_of(action)
+	return OS.get_keycode_string(keys[0] as Key) if not keys.is_empty() else "-"
+
+
+## Display name of a player: lobby name, else "Player N".
+static func name_of(id: int) -> String:
+	for p in Match.players:
+		if int(p.get("player_id", -1)) == id and str(p.get("name", "")) != "":
+			return str(p["name"])
+	return TranslationServer.translate("PLAYER_N") % (id + 1)
+
+
+## The mode's goal / progress for the top bar: race + co-op height goal, survival pieces left, puzzle score.
+static func goal_rows(state: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	if state.has("finish"):
+		out.append(TranslationServer.translate("HUD_GOAL") % float(state["finish"]))
+	if state.has("pieces_left"):
+		out.append(TranslationServer.translate("HUD_PIECES_LEFT") % int(state["pieces_left"]))
+	if state.has("score"):
+		out.append(TranslationServer.translate("HUD_SCORE") % int(state["score"]))
+	return out
 
 
 ## "<name> sent you a Wheel!" or "" when nothing was received.

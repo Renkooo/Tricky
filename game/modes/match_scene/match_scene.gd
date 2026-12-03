@@ -10,6 +10,8 @@ extends Node2D
 
 signal round_built  ## towers + mode of a new round exist (the HUD re-wires its modifier warnings)
 
+const HUD_TOP_PX := 100.0  ## screen px (at 1080p) kept free under the top bar and above the TowerCards
+const HUD_BOTTOM_PX := 150.0
 const TOWER_GAP_CELLS := 6  ## empty cells between neighbouring maps
 
 var mode: GameMode
@@ -243,10 +245,12 @@ func _frame_camera() -> void:
 		var t: Node2D = frames[id]
 		bottom = maxf(bottom, t.position.y + t.get_base_y())
 		top = minf(top, t.position.y + t.get_spawn_top_y() - Tuning.camera_headroom_cells * Grid.CELL)
+	var scale_k: float = get_viewport_rect().size.y / 1080.0  # HUD design size
 	var grid_w: float = _stride_px - TOWER_GAP_CELLS * Grid.CELL
 	var span: float = (frames.size() - 1) * _stride_px + _platform_px
 	var center_x: float = ((frames.size() - 1) * _stride_px + grid_w) * 0.5
-	_cam.frame_range(bottom, top, center_x, span + 2.0 * Tuning.camera_side_cells * Grid.CELL)
+	_cam.frame_range(bottom, top, center_x, span + 2.0 * Tuning.camera_side_cells * Grid.CELL,
+			HUD_TOP_PX * scale_k, HUD_BOTTOM_PX * scale_k)
 
 
 func _platform_width_px(map: Dictionary) -> float:
