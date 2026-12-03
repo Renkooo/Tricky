@@ -21,7 +21,7 @@ var _cfg: Dictionary = {}
 var _sched := OrbScheduler.new()
 var _next_orb_id: int = 1
 var milestones := SpellMilestones.new()
-var _overlays: Dictionary[int, SpellLineOverlay] = {}
+var _overlays := SpellLineOverlays.new()
 
 
 ## Configure for one round, after MatchScene has added towers and views.
@@ -36,7 +36,7 @@ func setup(p_scene: MatchScene, ctx: MatchContext) -> void:
 	selected_target = SpellRules.first_opponent()
 	milestones = SpellMilestones.create(Registry.modes[ctx.mode_id], ctx, Match.spells_enabled)
 	if milestones.by == "height":
-		_add_overlays(ctx)
+		_overlays.add(scene, ctx, milestones.rows)
 	var sync: MatchSync = Net.match_sync
 	sync.orb_spawned.connect(_show_orb)
 	sync.orb_removed.connect(_remove_orb)
@@ -168,18 +168,6 @@ func _claim_orb(pid: int, id: int) -> void:
 	inventory_changed.emit()
 
 
-func _add_overlays(ctx: MatchContext) -> void:
-	var width_px: float = float(ctx.map.get("grid", {}).get("w", Tower.DEFAULT_GRID.x)) * Grid.CELL
-	for pid in ctx.player_ids:
-		var frame: Node2D = scene.towers.get(pid, scene.views.get(pid))
-		if frame == null or _overlays.has(pid):
-			continue
-		var ov := SpellLineOverlay.new()
-		frame.add_child(ov)
-		ov.setup(milestones.rows, width_px)
-		_overlays[pid] = ov
-
-
 ## Host: grant spells to players whose progress crossed a milestone line.
 func _check_lines() -> void:
 	if not milestones.active() or Match.phase != Match.Phase.PLAYING:
@@ -206,8 +194,7 @@ func _progress(pid: int) -> float:
 
 func _on_line_claimed(pid: int, index: int, granted: Dictionary) -> void:
 	milestones.advance(pid, milestones.rows[index])  # clients: keep tick state in step
-	if _overlays.has(pid):
-		_overlays[pid].claim(index)
+	_overlays.claim(pid, index)
 	line_claimed.emit(pid, index, granted)
 
 

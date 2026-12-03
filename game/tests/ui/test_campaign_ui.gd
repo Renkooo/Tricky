@@ -78,3 +78,16 @@ func test_failed_round_has_no_next() -> void:
 	var card: CampaignResultCard = r.find_children("*", "CampaignResultCard", true, false)[0]
 	assert_false(card.buttons.has("next_level"))
 	assert_eq(card.buttons["retry"].text, "Try again")
+
+
+## Regression (QA): "Next level" / "Retry" run from a finished round (MATCH_END); the configure() reset used to
+## send Main to the main menu and clear the campaign, so the next level was not a campaign round.
+func test_next_level_from_finished_round_stays_a_campaign_round() -> void:
+	var m: Node = (load("res://main.tscn") as PackedScene).instantiate()
+	add_child_autofree(m)
+	m.start_campaign_level("level_01")
+	Match._set_phase(Match.Phase.MATCH_END)
+	m.start_campaign_level("level_02")
+	assert_eq(CampaignRunner.current_level_id, "level_02")
+	assert_true(CampaignRunner.is_campaign_round())
+	assert_eq(Match.phase, Match.Phase.COUNTDOWN)

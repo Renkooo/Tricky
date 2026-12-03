@@ -8,6 +8,8 @@ extends Node
 ## the host must register that and end the round. Both print the round result, exit 0 = ok.
 ## `mode=race pieces=40` (bandwidth run): the client hard-drops 40 pieces onto its platform (some fall off),
 ## waits 5 s and prints Net.stats().
+## `full=1 rounds=2 matches=2` (host + clients): plays whole matches over the network: ROUND_END -> next round ->
+## MATCH_END -> back to lobby -> next match; milestone lines on, nobody leaves early; exit 0 = all matches finished.
 
 const TIMEOUT_S := 60.0
 const FLUSH_S := 0.7
@@ -38,6 +40,9 @@ var _orb_spawned_smoke: bool = false
 var _orb_claimed_smoke: bool = false
 var _cast_requested_smoke: bool = false
 var _all_cast_smoke: bool = false
+var _full: bool = false
+var _matches_total: int = 1
+var _matches_done: int = 0
 const SPELL_ORDER: Array[String] = ["slow_time", "scaffold", "glue", "shrink", "ice",
 		"mirror", "wind", "earthquake", "giant", "darkness", "curse", "anchor", "lightning"]
 
@@ -49,6 +54,8 @@ func _ready() -> void:
 	_role = _args.get("role", "host")
 	_mode = _args.get("mode", "survival")
 	_spell_check = _args.get("spells", "0") == "1"
+	_full = _args.get("full", "0") == "1"
+	_matches_total = int(_args.get("matches", 1))
 	_stack_target = int(_args.get("pieces", 40))
 	_clients = maxi(int(_args.get("clients", 1)), 1)
 	_bots = clampi(int(_args.get("bots", 0)), 0, LobbyState.MAX_SLOTS - 1 - _clients)
@@ -64,7 +71,8 @@ func _ready() -> void:
 		if _spell_check and victim == Match.local_player_id:
 			_spell_received += 1
 			print("[%s] SPELL APPLIED %s to %d" % [_role, id, victim]))
-	get_tree().create_timer(TIMEOUT_S).timeout.connect(_finish.bind(1, "TIMEOUT"))
+	get_tree().create_timer(TIMEOUT_S * (6.0 if _full else 1.0)).timeout.connect(_finish.bind(1, "TIMEOUT"))
+	Net.lobby.returned_to_lobby.connect(_on_back_in_lobby)
 	var port: int = int(_args.get("port", 7790))
 	if _role == "host":
 		_check(Net.host(port), "host")
@@ -73,13 +81,27 @@ func _ready() -> void:
 		Net.lobby.lobby_changed.connect(_host_check)
 		Net.peer_left.connect(func(id: int) -> void:
 			print("[host] peer_left ", id)
-			if _mode != "survival":
+			if _mode != "survival" and not _full:
 				_finish(0, "OK (client left)"))
 	else:
 		Net.connected.connect(func() -> void: Net.lobby.set_ready(true))
 		Net.connection_failed.connect(func(r: String) -> void: _finish(1, "connection_failed: " + r))
-		Net.server_lost.connect(func(r: String) -> void: _finish(1, "server_lost: " + r))
+		Net.server_lost.connect(func(r: String) -> void:
+			_finish(0 if _full and _matches_done >= _matches_total else 1, "server_lost: " + r))
 		_check(Net.join(_args.get("ip", "127.0.0.1"), port), "join")
+
+
+## QA evidence: milestone lines and casts on every peer (the SpellSystem is rebuilt each round).
+func _watch_spells() -> void:
+	var sp: SpellSystem = (_scene as MatchScene).spells
+	if sp == null or sp.has_meta("qa"):
+		return
+	sp.set_meta("qa", true)
+	print("[%s] spell lines: rows=%s by=%s" % [_role, sp.milestones.rows, sp.milestones.by])
+	sp.line_claimed.connect(func(pid: int, idx: int, g: Dictionary) -> void:
+		print("[%s] LINE_CLAIMED player=%d line=%d granted=%s" % [_role, pid, idx, g]))
+	sp.spell_cast.connect(func(caster: int, id: String) -> void:
+		print("[%s] CAST caster=%d (bot=%s) spell=%s" % [_role, caster, not Match.bot_skill(caster).is_empty(), id]))
 
 
 func _check(err: Error, what: String) -> void:
@@ -99,8 +121,8 @@ func _host_check() -> void:
 		Net.lobby.set_ready(true)
 	elif Net.lobby.can_start():
 		_started = true
-		Net.lobby.set_settings({"mode_id": _mode, "map_id": "random", "difficulty_id": "medium", "rounds": 1,
-				"spells_enabled": _spell_check})
+		Net.lobby.set_settings({"mode_id": _mode, "map_id": "random", "difficulty_id": _args.get("difficulty", "medium"),
+				"rounds": int(_args.get("rounds", 1)), "spells_enabled": _spell_check or _full})
 		Net.lobby.start()
 
 
@@ -117,12 +139,15 @@ func _on_match_starting(cfg: Dictionary) -> void:
 func _on_phase(phase: int) -> void:
 	print("[%s] phase -> %s" % [_role, Match.Phase.keys()[phase]])
 	if phase == Match.Phase.PLAYING:
+		_watch_spells()
 		print("[%s] LOOKS %s" % [_role, Match.players.map(func(p: Dictionary) -> String:
 				return "%s/%s/%s" % [p.get("character"), p.get("skin"), p.get("color")])])
 	if phase == Match.Phase.PLAYING and _role == "client":
 		_driving = true
 	elif phase == Match.Phase.PLAYING and _role == "host" and _spell_check:
 		_next_spell_time = _t + 2.0
+	elif _full and phase in [Match.Phase.ROUND_END, Match.Phase.MATCH_END]:
+		_on_full_phase(phase)
 	elif phase == Match.Phase.MATCH_END:
 		_result_seen = true
 		print("[%s] ROUND RESULT ranking=%s scores=%s stats=%s" % [_role, Match.round_results[0].ranking,
@@ -134,6 +159,42 @@ func _on_phase(phase: int) -> void:
 				else _spell_received >= 1)
 		await get_tree().create_timer(FLUSH_S).timeout
 		_finish(0 if ok else 1, "OK" if ok else "unexpected ranking")
+
+
+## `full=1`: the real Results buttons are replaced by the calls they make (main.gd `_on_results_chosen`).
+func _on_full_phase(phase: int) -> void:
+	var r: Dictionary = Match.round_results[-1]
+	print("[%s] %s match=%d round=%d ranking=%s scores=%s" % [_role, Match.Phase.keys()[phase], _matches_done + 1,
+			Match.round_index, r.ranking, Match.scores])
+	if phase == Match.Phase.MATCH_END:
+		_matches_done += 1
+	if _role != "host":
+		return
+	await get_tree().create_timer(2.0).timeout
+	if phase == Match.Phase.ROUND_END:
+		Match.start_next_round()
+	elif _matches_done >= _matches_total:
+		print("[host] ALL MATCHES DONE (%d)" % _matches_done)
+		await get_tree().create_timer(FLUSH_S).timeout
+		_finish(0, "OK (full: %d matches)" % _matches_done)
+	else:
+		Net.lobby.return_to_lobby()
+		_on_back_in_lobby()
+
+
+## Lobby again (host: after return_to_lobby; clients: via the RPC): free the scene, ready up for the next match.
+func _on_back_in_lobby() -> void:
+	if not _full or Match.phase == Match.Phase.LOBBY:
+		return
+	print("[%s] back in lobby (matches done %d)" % [_role, _matches_done])
+	if _scene != null:
+		_scene.queue_free()
+		_scene = null
+	_driving = false
+	Match.reset()
+	_started = false
+	if _role == "client":
+		Net.lobby.set_ready(true)
 
 
 func _process(delta: float) -> void:
@@ -217,7 +278,7 @@ func _coop_step() -> void:
 
 
 func _stack(tower: Tower) -> void:
-	if _dropped >= _stack_target:
+	if _dropped >= _stack_target and not _full:
 		_driving = false
 		await get_tree().create_timer(SETTLE_WAIT_S).timeout
 		var s: Dictionary = Net.stats()

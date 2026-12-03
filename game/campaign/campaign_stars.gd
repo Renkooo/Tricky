@@ -6,10 +6,12 @@ extends RefCounted
 ## `result` is the flat player result from `player_result()`.
 
 
-## Flat result of one player: that player's round stats + `won` (ranked first).
+## Flat result of one player: that player's round stats + `won` (the mode's own flag; else ranked first).
+## A solo survival loss ranks the player first but the mode reports won=false.
 static func player_result(ranking: Array, stats: Dictionary, pid: int) -> Dictionary:
 	var out: Dictionary = (stats.get(pid, {}) as Dictionary).duplicate()
-	out["won"] = not ranking.is_empty() and int(ranking[0]) == pid
+	if not out.has("won"):
+		out["won"] = not ranking.is_empty() and int(ranking[0]) == pid
 	return out
 
 

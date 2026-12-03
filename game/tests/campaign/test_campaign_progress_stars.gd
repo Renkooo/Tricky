@@ -71,6 +71,8 @@ func test_player_result_and_details() -> void:
 	assert_false(r.won)
 	assert_eq(r.dropped, 2)
 	assert_true(CampaignStars.player_result([0], {}, 0).won)
+	# QA: solo survival loss ranks the player first, the mode says won=false -> level failed
+	assert_false(CampaignStars.player_result([0], {0: {"won": false, "lives": 0}}, 0).won)
 	var d: Array[Dictionary] = CampaignStars.details({"stars": {"1": {"finish": true}, "2": {"dropped": 1}}}, r)
 	assert_eq(d.size(), 2)
 	assert_false(d[0].met)

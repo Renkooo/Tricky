@@ -52,6 +52,7 @@ func show_campaign_select() -> void:
 
 
 func start_campaign_level(id: String) -> void:
+	Match.reset()  # from a results card: configure() would reset (-> main menu -> clear the campaign) after begin()
 	start_match(CampaignRunner.begin(id))
 
 

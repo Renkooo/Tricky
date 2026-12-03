@@ -3,12 +3,14 @@ extends RefCounted
 ## Best stars per level, saved to user://campaign.cfg ([stars] level_id = 0..3).
 ## Unlocked: the first level and every level after one with >= 1 star.
 
-var path: String = "user://campaign.cfg"
+static var default_path: String = "user://campaign.cfg"  ## dev / QA can point it at a temp file
+
+var path: String = ""
 var _stars: Dictionary[String, int] = {}
 
 
-func _init(save_path: String = "user://campaign.cfg") -> void:
-	path = save_path
+func _init(save_path: String = "") -> void:
+	path = save_path if not save_path.is_empty() else default_path
 
 
 func load() -> void:
