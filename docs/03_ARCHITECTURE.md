@@ -86,6 +86,7 @@ func handle_external_command(cmd: int, slot: int = 0) -> void        # modifiers
 func next_pieces(n: int, slot: int = 0) -> Array[int]
 func inject_next(kind: int, slot: int = -1) -> void     # dev panel / sabotage; -1 = every slot's queue
 func current_piece(slot: int = 0) -> ControlledPiece
+# Tower internals (no public API): TowerSlot (per-slot falling piece), TowerDrops (drop-line checks, removal, spawn top, slot enable, meteor), TowerSpawn, TowerForces, TowerModifiers, TowerChaos, TowerPlatform.
 # Co-op slots (core/tower/tower_slot.gd = TowerSlot, one per slot: falling piece, queue seeded piece_seed+slot, soft-drop flag):
 func slot_count() -> int
 func slot_of(piece_id: int) -> int         # slot a piece id belongs to (ids unique across slots), -1 unknown
