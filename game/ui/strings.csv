@@ -56,6 +56,7 @@ HUD_SECONDS,%.1f s
 HUD_SPELL_LINE,Spell 1 [%s]: %s  ·  Spell 2 [%s]: %s  ·  Target: %s
 HUD_GOAL,Goal: height %.0f
 HUD_PIECES_LEFT,Pieces left: %d
+HUD_SPELL_GRANT,+ Spell: %s
 HUD_SCORE,Score: %d
 HUD_TEAM,Team %d
 HUD_TILT,TILT %s %.0f° %.1f s

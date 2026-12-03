@@ -108,6 +108,7 @@ refreshes its duration without stacking.
 `chaos/chaos_list.json` (M6): top-level `interval_min_s`, `interval_max_s` (mode_values `chaos_interval_min_s/max_s` override), `warning_s`, and `events[]` of
 `{id, script, duration_s, weight, enabled, params, strength_by_difficulty}` (validated by `ChaosCatalog`, loaded into `Registry.chaos`).
 Event scripts extend `ChaosEvent`; `weight` is the pick chance, `params` is event config (e.g. gravity scale).
+`spell_lines` (int, 0 = off) is the milestone-line count N (see 02 §6). mode.json key `"spell_lines": {"by": "height"|"pieces"|"base_goal", "goal": "finish"|"laser", "types": ["light","dark"]}` enables it per mode (`base_goal` = Chaos: height if base is race, else pieces). Modes without the key get none.
 `orb_interval_s` and `orb_height_step_cells` live in each difficulty preset's RuleSet; the
 `orb` object here controls lifetime and visual/contact placement.
 Each spell's `effect` object holds its tuning (such as duration-independent force, drift,

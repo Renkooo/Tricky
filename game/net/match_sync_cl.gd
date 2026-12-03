@@ -100,6 +100,11 @@ func _cl_inventory(pid: int, light: String, dark: String) -> void:
 
 
 @rpc("authority", "reliable")
+func _cl_spell_line(pid: int, index: int, granted: Dictionary) -> void:
+	sync.spell_line_claimed.emit(pid, index, granted)
+
+
+@rpc("authority", "reliable")
 func _cl_spell_effect(id: String, target: int, params: Dictionary, strength: float) -> void:
 	sync.spell_applied.emit(id, target, params, strength)
 
