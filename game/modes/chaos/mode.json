@@ -9,6 +9,6 @@
   "teams": false,
   "spells_default": true,
   "chaos": true,
-  "rules": { "wind": 1.0, "gravity_tilt": 1.0 },
+  "rules": { "wind": 0.5, "gravity_tilt": 0.5 },
   "defaults": { "base_goal": "race", "hold_time_s": 3.0, "pieces": 30, "lives": 3 }
 }

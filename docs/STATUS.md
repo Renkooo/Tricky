@@ -15,7 +15,8 @@ _Last update: 2026-12-03_
 | M4 spells & orbs | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
 | M5 bots + Training | 🟡 code done + automated QA; waiting for René's playtest of bot feel and disconnect takeover |
 | M6 more modes (Co-op, Sabotage, Battle royale, Chaos) | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
-| M7–M10 | not started |
+| M7 map editor | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
+| M8–M10 | not started |
 
 ## Environment
 - Godot 4.7.2 (`/opt/homebrew/bin/godot`, Homebrew cask), export templates 4.7.2 installed on René's Mac.
@@ -30,6 +31,7 @@ _Last update: 2026-12-03_
 - Network smoke (headless): host `res://net/dev/match_smoke.tscn -- role=host port=7790 clients=2`, clients `-- role=client port=7790` (+ `latency=100 loss=5`).
 - M4 smoke: add `mode=race spells=1 latency=100 loss=5` on host and 2 clients; clients add `pieces=50`. It injects an orb pickup/cast and exercises all 13 effects. F1 in a debug match opens spell triggers.
 - M5 smoke: host `res://net/dev/match_smoke.tscn -- role=host clients=1 bots=1 bot_skill=hard mode=race port=7799`, client `-- role=client mode=race pieces=20 port=7799`.
+- Map editor: main menu -> Map editor (debug builds or `--editor`; F12 in debug), or `godot --path game res://editor/map_editor.tscn`. Play-test saves the map, runs a solo match, returns to the editor afterwards.
 - M6 manual: Training vs bots → mode Sabotage / Battle royale / Chaos / Co-op (Team size + Base goal options). Online lobby: host picks mode, team size (co-op), base goal (chaos). Sandbox F1: map picker + crumble / low gravity / ice / grow / meteor buttons.
 - M5 manual: main menu → Training vs bots → choose 1–5 bots and Easy/Medium/Hard. Online host adjusts bot count/skill in lobby. A joining human takes one bot slot if full; a player who disconnects during a match is replaced by a Medium bot.
 - M4 manual: lobby host toggles spells/individual allowed spells; touch a gold or purple orb with the falling piece, press J/K to cast, 1–6 to select a targeted opponent. HUD shows inventory and target.
@@ -43,6 +45,7 @@ _Last update: 2026-12-03_
 - Physics fine-tuning postponed ("doladíme potom").
 
 ## Open items / known issues
+- M7/M6: Chaos with René's settings (wind/tilt 0.5 + events) — Hard bot rarely holds the finish (noisy, 0–2/3); see-saw now 0.15 deg/load, max 10°. Needs René's human playtest. Stale user-data copies were shadowing repo maps/presets until 2026-12-03 (fixed; backup in ~/Library/Application Support/Tricky/stale_defaults_backup_2026-12-03) — earlier M5/M6 bot numbers were measured with stale presets.
 - M6: Chaos is not winnable for Hard bots (max wind+tilt+events beat friction; works with them off) — René to decide (lower finish / soften). Network smokes (5 players) passed for all new modes but no full round was played to the end over the network. Two bots on one co-op tower still drop pieces. Meteors not in snapshots; remote views show crumble without the 1 s shake; non-owner co-op teammates have relay latency; Mirror spell does not affect relayed co-op teammates. Files over 250 lines: net/match_sync.gd 403, core/tower/tower.gd 333, spells/spell_system.gd 267, autoload/Match.gd 260 (split in M8).
 - M3 not yet tested by humans over a real network (Tailscale) or Mac↔Windows.
 - M4 needs visual/feel testing of all effects and orb placement; headless 3-player race with 100 ms / 5 % loss passed.
@@ -54,4 +57,4 @@ _Last update: 2026-12-03_
 - `MatchOptions` duplicates SoloSetup option logic (refactor in M8).
 
 ## Next step
-After René tests M6 (and M3–M5 over Tailscale), take feedback; then **M7 map editor**.
+After René tests M7 (and M6, M3–M5 over Tailscale), take feedback; then **M8 UI, settings, cosmetics**.

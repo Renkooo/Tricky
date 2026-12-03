@@ -45,7 +45,7 @@ game/
     bot_brain.gd  placement_search.gd  bot_profiles.json
   ui/
     main_menu/  lobby/  hud/  settings/  results/  campaign_select/  common/
-  editor/              # map editor scenes + scripts
+  editor/              # map editor: map_doc.gd (EditorMap), command_stack.gd, map_library.gd, presets.gd/.json + UI: map_editor.tscn/.gd (MapEditor screen), editor_controller.gd (tool->edit, drag groups, guard, play-test cfg), editor_canvas.gd, left_panel.gd, right_panel.gd, editor_session.gd (parks the doc during play-test; Main menu button/F12 opens it)
   maps/                # *.json
   presets/             # difficulty_*.json, match presets
   campaign/            # level_*.json
@@ -105,7 +105,7 @@ func crumble_next() -> bool             # crumbles the next crumble cell (outerm
 func crumble_cells_left() -> int        # crumble cells that have not started crumbling
 func crumbling_cells() -> Array[Vector2i]  # map cells in their 1 s warning
 func slot_target(slot) -> Vector2i / set_slot_target(slot, cols: Vector2i)  # co-op: columns a slot plans to use ((-1,-1) = none); falls back to meta bot_target_<slot>
-func platform_angle() -> float          # see-saw angle in rad (0 without a `pivot` cell). Pivot map: solid cells = one RigidBody2D "Seesaw" on a PinJoint2D at the pivot cell centre (mass/damp/max angle in tuning.json "platform"); at rest same coordinates as a static platform
+func platform_angle() -> float          # see-saw angle in rad (0 without a `pivot` cell). Pivot map: solid cells = one kinematic AnimatableBody2D "Seesaw" turning about the pivot cell centre; its angle eases towards the load moment (piece mass x plank-frame offset) x `seesaw_deg_per_load`, clamped to `seesaw_max_deg` (tuning.json "platform"); at rest same coordinates as a static platform
 func set_gravity_scale(f: float) -> void   # chaos: settled pieces' gravity_scale + falling piece's fall speed (1.0 reverts)
 func set_material_all(id: String) -> void; func restore_materials() -> void   # chaos: all settled (and newly landing) pieces take material id until restore
 func set_piece_scale(f: float) -> void  # chaos growth: scales settled pieces' collision + look about their centroid (1.0 reverts)
@@ -135,6 +135,11 @@ static func fit(bottom_y: float, top_y: float, viewport: Vector2, min_width := 0
 func frame_range(bottom_y: float, top_y: float, center_x: float, min_width := 0.0) -> void  # M3: call per frame with the UNION of towers
 func track(tower: Tower, center_x: float, platform_width_px := 0.0) -> void  # single tower: derives the range itself
 
+# core/map_validator.gd  (class_name MapValidator, pure)  static validate(map, modes = Registry.modes) -> Array[{level: "error"|"warning", msg}]
+#   errors(items), has_errors(items). Registry skips maps with errors (push_warning), prints warnings. Same rules in the editor (docs/05 §1).
+# editor/ (pure, no nodes): EditorMap (from_dict/to_dict/to_json, paint/erase/set_line/toggle_line/toggle_spawn/set_name/set_id/set_grid/
+#   mirror/shift/clear, dirty), EditorCommandStack(doc) (edit(label, callable), begin_group/end_group, undo/redo), MapLibrary (list/load_map/save/
+#   duplicate/delete + Registry.reload()), EditorPresets (names()/make(i)).
 # core/tuning.gd  (class_name Tuning, static vars `<section>_<key>`; defaults in code, overridden from config/tuning.json)
 static func apply(d: Dictionary) -> void        # Registry calls it at startup (res:// then user data folder)
 # core/piece/piece_motion.gd  PieceMotion (pure): allowed() / move_offset() for ControlledPiece

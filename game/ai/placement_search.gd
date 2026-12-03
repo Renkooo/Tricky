@@ -9,7 +9,7 @@ const LOST_PIECE_PENALTY := 50.0  ## lookahead score when the next piece has now
 const SUPPORT_EPS := 0.12  ## cells: a column this close to the surface counts as resting on it
 const DEFAULT_WEIGHTS := {"rise": 1.0, "top": 0.0, "holes": 1.5, "overhang": 1.0, "bump": 0.3,
 		"center": 0.2, "balance": 0.5, "land": 0.0, "wedge": 0.0, "step2": 0.0, "range": 0.0, "ahead": 0.6, "odd": 0.0, "outside": 1.0, "tip": 8.0, "ceiling": 6.0, "com_margin": 0.5,
-		"crumble": 0.0, "zone": 0.0, "reserved": 0.0}
+		"torque": 0.0, "crumble": 0.0, "zone": 0.0, "reserved": 0.0}
 
 
 ## All legal placements, best first. Candidate: {rot, half_x, x (px), score, stable, holes, top}.
@@ -84,6 +84,8 @@ static func _score(cand: Dictionary, fit: Dictionary, surface: Array[float], com
 			- float(w.wedge) * float(fit.wedge) - float(w.range) * _range(fit.projected, span) - float(w.step2) * _bumpiness(fit.projected, true) \
 			- float(w.balance) * _lean(cells, int(cand.half_x), float(cand.land), float(cand.top), hints, middle)
 	score -= _region_penalty(cells, int(cand.half_x), hints, w)
+	if hints.has("pivot"):
+		score -= float(w.torque) * _torque(cells, int(cand.half_x), hints)
 	if int(cand.half_x) % 2 != 0:
 		score -= float(w.odd)  # half-cell offsets rest on less and wobble more
 	if not cand.stable:
@@ -145,6 +147,17 @@ static func _lean(cells: Array[Vector2i], half_x: int, landing: float, top: floa
 			top_sum += p.x
 			top_n += 1.0
 	return (absf(all_sum / all_n - middle) + absf(top_sum / maxf(top_n, 1.0) - middle)) * 0.5
+
+
+# See-saw: |sum of cell offsets from the hinge| in cells once the piece is added (the plank tilts with this
+# absolute load moment, so a tall stack must stay balanced, not just its average). hints.pivot = half-cell column.
+static func _torque(cells: Array[Vector2i], half_x: int, hints: Dictionary) -> float:
+	var sum: float = 0.0
+	for p: Vector2 in hints.get("mass", []):
+		sum += p.x - float(hints.pivot)
+	for c in cells:
+		sum += float(half_x + c.x * 2 + 1) - float(hints.pivot)
+	return absf(sum) * 0.5
 
 
 # col -> Vector2i(top row, bottom row) of the piece cells in that half-cell column.
