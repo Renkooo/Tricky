@@ -6,7 +6,7 @@ extends RefCounted
 ##   tower_id: int (u8), seq: int (u16, wraps), base_y: float px, spawn_top_y: float px, shift_cells: int,
 ##   angle: float rad (optional, see-saw platform; 0 = absent on the wire),
 ##   full: bool (lists EVERY piece of the tower: receivers drop the ones not listed),
-##   falling: {id, kind, rot_index, x, y} (optional),
+##   falling: {id, kind, rot_index, x, y} (optional; co-op slot 0), falling_more: Array of the same (other slots),
 ##   pieces: Array[{id, x, y, rot (radians), asleep: bool, has_meta: bool, kind: int, rot_index: int, material: int}]
 ## `kind` / `rot_index` (cells at landing) / `material` (index in MaterialDB.ids()) are only on the wire
 ## when `has_meta` is true.
@@ -17,6 +17,7 @@ const ROT_SCALE := 32767.0 / PI
 const FLAG_FALLING := 1
 const FLAG_FULL := 2
 const FLAG_ANGLE := 4  ## see-saw angle (i16, ROT_SCALE) follows the flags; absent = 0
+const FLAG_MORE := 8  ## co-op: u8 count + more falling pieces (one per extra slot) follow the first
 const PIECE_ASLEEP := 1
 const PIECE_META := 2
 const MIN_BYTES := 12  ## header (10) + piece count (2)
@@ -55,16 +56,17 @@ static func encode(s: Dictionary) -> PackedByteArray:
 	buf.put_16(clampi(int(s.get("shift_cells", 0)), -32768, 32767))
 	var angle: float = float(s.get("angle", 0.0))
 	var has_angle: bool = _rot_q(angle) != 0
+	var more: Array = s.get("falling_more", []) if not falling.is_empty() else []
 	buf.put_u8((FLAG_FALLING if not falling.is_empty() else 0) | (FLAG_FULL if s.get("full", false) else 0)
-			| (FLAG_ANGLE if has_angle else 0))
+			| (FLAG_ANGLE if has_angle else 0) | (FLAG_MORE if not more.is_empty() else 0))
 	if has_angle:
 		buf.put_16(_rot_q(angle))
 	if not falling.is_empty():
-		buf.put_u16(int(falling.id))
-		buf.put_u8(int(falling.kind) | (int(falling.get("variant", 0)) << 3))
-		buf.put_u8(int(falling.rot_index))
-		buf.put_16(_fx(float(falling.x)))
-		buf.put_16(_fx(float(falling.y)))
+		_put_falling(buf, falling)
+	if not more.is_empty():
+		buf.put_u8(more.size())
+		for f: Dictionary in more:
+			_put_falling(buf, f)
 	var pieces: Array = s.get("pieces", [])
 	buf.put_u16(pieces.size())
 	for p: Dictionary in pieces:
@@ -79,6 +81,21 @@ static func encode(s: Dictionary) -> PackedByteArray:
 			buf.put_u8(int(p.get("rot_index", 0)))
 			buf.put_u8(int(p.material))
 	return buf.data_array
+
+
+static func _put_falling(buf: StreamPeerBuffer, f: Dictionary) -> void:
+	buf.put_u16(int(f.id))
+	buf.put_u8(int(f.kind) | (int(f.get("variant", 0)) << 3))
+	buf.put_u8(int(f.rot_index))
+	buf.put_16(_fx(float(f.x)))
+	buf.put_16(_fx(float(f.y)))
+
+
+static func _get_falling(buf: StreamPeerBuffer) -> Dictionary:
+	var fid: int = buf.get_u16()
+	var fkind: int = buf.get_u8()
+	return {"id": fid, "kind": fkind & 7, "variant": fkind >> 3, "rot_index": buf.get_u8(),
+			"x": buf.get_16() / FIXED_SCALE, "y": buf.get_16() / FIXED_SCALE}
 
 
 ## Returns {} when the data is malformed or truncated.
@@ -100,10 +117,15 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 	if (flags & FLAG_FALLING) != 0:
 		if buf.get_available_bytes() < FALLING_BYTES + 2:
 			return {}
-		var fid: int = buf.get_u16()
-		var fkind: int = buf.get_u8()
-		out["falling"] = {"id": fid, "kind": fkind & 7, "variant": fkind >> 3, "rot_index": buf.get_u8(),
-				"x": buf.get_16() / FIXED_SCALE, "y": buf.get_16() / FIXED_SCALE}
+		out["falling"] = _get_falling(buf)
+		if (flags & FLAG_MORE) != 0:
+			var n: int = buf.get_u8()
+			if buf.get_available_bytes() < n * FALLING_BYTES + 2:
+				return {}
+			var more: Array[Dictionary] = []
+			for i in n:
+				more.append(_get_falling(buf))
+			out["falling_more"] = more
 	var count: int = buf.get_u16()
 	var pieces: Array[Dictionary] = []
 	for i in count:

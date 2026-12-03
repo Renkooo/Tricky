@@ -71,6 +71,11 @@ func shift_up(cells: int) -> void:
 	_sync.send_shift_up(player_id, cells)
 
 
+## Co-op (CoopMode.on_player_left): the owner disables a departed member's slot.
+func set_slot_enabled(slot: int, on: bool) -> void:
+	_sync.send_slot_enabled(player_id, slot, on)
+
+
 ## Effect: the owning client removes a settled piece; every peer drops it from its view.
 func remove_piece(id: int) -> void:
 	_reported.erase(id)

@@ -4,13 +4,12 @@ extends Node2D
 ## framing the union of their ranges, the mode node, and the local player's input.
 ## The HUD (ui/hud/hud.gd) is mounted into %HudLayer and reads `mode`, `towers` and Match.
 ## Online (Match.online): the local player's tower and host-owned bots are real Towers (`towers`);
-## the others are RemoteTowerViews (`views`). The host runs the mode for everybody (remote towers via
+## the others are RemoteTowerViews (`views`). Co-op: a team tower is real on its owner only (TeamOwner). The host runs the mode for everybody (remote towers via
 ## RemoteTowerProxy); a client runs a HudMirrorMode that shows the host's HUD states. Gameplay events
 ## travel through Net.match_sync (offline it just calls back locally).
 
 signal round_built  ## towers + mode of a new round exist (the HUD re-wires its modifier warnings)
 
-const _TOWER: PackedScene = preload("res://core/tower/tower.tscn")
 const TOWER_GAP_CELLS := 6  ## empty cells between neighbouring maps
 
 var mode: GameMode
@@ -24,15 +23,16 @@ var slot_of_player: Dictionary[int, int] = {}
 var chaos: ChaosScheduler  ## null unless mode.json "chaos": true
 var spells: SpellSystem
 
-var _frames: Dictionary[int, Node2D] = {}  ## towers + views (camera range: get_base_y / get_spawn_top_y)
-var _net := MatchNet.new(self)
+var frames: Dictionary[int, Node2D] = {}  ## towers + views (camera range: get_base_y / get_spawn_top_y)
+var net := MatchNet.new(self)
+var _builder := TowerBuilder.new(self)
 var _input: PlayerInput
 var _cam: TowerCamera
 var _stride_px: float = 0.0
 var _platform_px: float = 0.0
 var input_blocked: bool = false  ## the HUD's pause overlay is open (online it does not pause the tree)
 var _over: bool = false
-var _lines: Array[TowerLines] = []
+var lines: Array[TowerLines] = []
 
 
 func _ready() -> void:
@@ -43,7 +43,7 @@ func _ready() -> void:
 	_input.command.connect(_on_command)
 	add_child(_input)
 	Match.phase_changed.connect(_on_phase)
-	_net.connect_sync()
+	net.connect_sync()
 	var hud := Hud.new()
 	hud.scene = self
 	%HudLayer.add_child(hud)
@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 		return
 	if Match.phase == Match.Phase.PLAYING and Match.is_authority():
 		mode.on_tick(delta)
-	_net.tick(delta)
+	net.tick(delta)
 	_frame_camera()
 
 
@@ -102,16 +102,10 @@ func _build_round() -> void:
 	if groups.is_empty():
 		groups = ctx.player_ids.map(func(i: int) -> Array: return [i])
 	for i in groups.size():
-		var id: int = groups[i][0]
-		if not ctx.teams.is_empty():  # online co-op (views of teammates) is the net agent's task
-			_add_tower(id, i * _stride_px, ctx, groups[i])
-		elif Match.online and id != Match.local_player_id and (not Match.is_authority() or Match.bot_skill(id).is_empty()):
-			_add_view(id, i * _stride_px, ctx)
-		else:
-			_add_tower(id, i * _stride_px, ctx)
+		_builder.build(groups[i], i * _stride_px, ctx)
 	if Match.is_authority():
 		for id in ctx.player_ids:
-			ctx.towers[id] = towers[id] if towers.has(id) else _net.proxies[id]
+			ctx.towers[id] = towers[id] if towers.has(id) else net.proxies[TowerBuilder.tower_id(ctx, id)]
 		var script: GDScript = load(Registry.modes[ctx.mode_id]["script"])
 		mode = script.new()
 	else:
@@ -129,7 +123,7 @@ func _build_round() -> void:
 		chaos = ChaosScheduler.new()
 		add_child(chaos)
 		chaos.setup(self, ctx)
-	for l in _lines:
+	for l in lines:
 		l.mode = mode
 	mode.round_finished.connect(_on_round_finished)
 	mode.player_eliminated.connect(Net.match_sync.send_eliminated)
@@ -139,119 +133,12 @@ func _build_round() -> void:
 	round_built.emit()
 
 
-func _add_tower(id: int, x: float, ctx: MatchContext, members: Array = []) -> void:
-	var tower: Tower = _TOWER.instantiate()
-	tower.position = Vector2(x, 0.0)
-	add_child(tower)
-	tower.setup(id, ctx.map, ctx.rules, ctx.seed_value, maxi(members.size(), 1))
-	var runtime := SpellRuntime.new()
-	tower.add_child(runtime)
-	runtime.setup(tower)
-	runtimes[id] = runtime
-	tower.process_mode = Node.PROCESS_MODE_DISABLED  # frozen during the countdown
-	var sync: MatchSync = Net.match_sync
-	tower.piece_settled.connect(func(pid: int) -> void: sync.report_settled(id, pid, _top_of(tower, pid)))
-	tower.piece_dropped.connect(func(pid: int) -> void: sync.report_dropped(id, pid))
-	tower.height_changed.connect(func(h: float) -> void: sync.report_height(id, h))
-	tower.piece_removed.connect(func(pid: int) -> void: sync.send_remove_piece(id, pid))  # host: tell the clients
-	towers[id] = tower
-	_frames[id] = tower
-	for s in members.size():  # co-op: every member's entry points at the team tower
-		towers[members[s]] = tower
-		runtimes[members[s]] = runtime
-		slot_of_player[members[s]] = s
-	var lines := TowerLines.new()
-	tower.add_child(lines)
-	lines.setup(ctx, tower)
-	_lines.append(lines)
-	Net.tower_sync.start(tower, id)  # offline too: control swap + crumble messages are wired here
-	for s in maxi(members.size(), 1):
-		var bid: int = members[s] if not members.is_empty() else id
-		if Match.is_authority() and not Match.bot_skill(bid).is_empty():
-			var bot := BotInput.new()
-			bot.slot = s
-			bot.setup(tower, mode, Match.bot_skill(bid), ctx.seed_value + bid * 7919)
-			bot.command.connect(func(cmd: int, arg: int) -> void:
-				if not Net.match_sync.route_command(bid, cmd, arg):
-					tower.handle_command(cmd, arg, s))
-			add_child(bot)
-			bots[bid] = bot
-
-
-func _add_view(id: int, x: float, ctx: MatchContext) -> void:
-	var view := RemoteTowerView.new()
-	view.origin_x = x
-	add_child(view)
-	view.setup(id, ctx.map)
-	view.finish_row = ctx.line("finish")
-	views[id] = view
-	_frames[id] = view
-	Net.tower_sync.views[id] = view
-	if Match.is_authority():
-		_net.proxies[id] = RemoteTowerProxy.new(id, view, Net.match_sync)
-
-
-## The host turns a disconnected player's last settled snapshot into a live bot tower.
+## The host turns a disconnected owner's last snapshot into a live bot tower (see TowerBuilder).
 func take_over(pid: int) -> bool:
-	if not Match.online or not Match.is_authority() or not views.has(pid):
-		return false
-	var view: RemoteTowerView = views[pid]
-	var pieces: Dictionary = view.latest_pieces()
-	var falling: Dictionary = view.latest_falling()
-	var x: float = view.origin_x
-	var y: float = view.position.y
-	var old_shift: int = int(roundf(-y / Grid.CELL))
-	var material_ids: Array[String] = MaterialDB.ids()
-	for player in Match.players:
-		if int(player.player_id) == pid:
-			player.peer_id = -pid - 1
-			player.name = "Medium Bot"
-			player.is_bot = true
-			player.bot_skill = "medium"
-	view.queue_free()
-	views.erase(pid)
-	_frames.erase(pid)
-	Net.tower_sync.views.erase(pid)
-	_net.proxies.erase(pid)
-	_add_tower(pid, x, Match.ctx)
-	var tower: Tower = towers[pid]
-	tower.position.y = y
-	tower.shift_cells = old_shift
-	if tower.current_piece() != null:
-		tower.current_piece().queue_free()
-		tower._current = null
-	var top: float = 0.0
-	var next_id: int = 0
-	for id: int in pieces:
-		var data: Dictionary = pieces[id]
-		if int(data.kind) < 0:
-			continue
-		var material: String = material_ids[clampi(int(data.material), 0, material_ids.size() - 1)]
-		var settled: SettledPiece = (load("res://core/piece/settled_piece.tscn") as PackedScene).instantiate()
-		settled.setup(id, int(data.kind), int(data.rot_index), Match.rules,
-				Transform2D(float(data.rot), Vector2(float(data.x), float(data.y))),
-				Vector2.ZERO, material, int(data.variant))
-		tower.add_child(settled)
-		tower._settled.append(settled)
-		top = maxf(top, float(data.top))
-		next_id = maxi(next_id, id + 1)
-	if not falling.is_empty():
-		next_id = maxi(next_id, int(falling.id) + 1)
-	tower._height = top
-	tower._queue = PieceQueue.new(Match.ctx.seed_value)
-	for i in next_id:
-		tower._queue.pop()
-	tower._next_id = next_id
-	tower._spawn_next()
-	Match.ctx.towers[pid] = tower
-	Match.left_players.erase(pid)
-	if Match.phase == Match.Phase.PLAYING:
-		tower.process_mode = Node.PROCESS_MODE_INHERIT
-		bots[pid].enabled = true
-	return true
+	return _builder.take_over(pid)
 
 
-func _top_of(tower: Tower, piece_id: int) -> float:
+func top_of(tower: Tower, piece_id: int) -> float:
 	for p in tower.get_settled_pieces():
 		if p.id == piece_id:
 			return p.top_cells()
@@ -268,7 +155,8 @@ func forward(player_id: int, piece_id: int, settled: bool) -> void:
 
 
 func _on_command(cmd: int, arg: int) -> void:
-	if Match.phase == Match.Phase.PLAYING and not input_blocked and towers.has(Match.local_player_id):
+	var lp: int = Match.local_player_id
+	if Match.phase == Match.Phase.PLAYING and not input_blocked and (towers.has(lp) or Match.ctx.team_of(lp) >= 0):
 		match cmd:
 			PlayerInput.Cmd.CAST_LIGHT:
 				if spells != null:
@@ -280,8 +168,8 @@ func _on_command(cmd: int, arg: int) -> void:
 				if spells != null:
 					spells.select_slot(arg)
 			_:
-				if not Net.match_sync.route_command(Match.local_player_id, cmd, arg):
-					towers[Match.local_player_id].handle_command(cmd, arg, slot_of_player.get(Match.local_player_id, 0))
+				if not Net.match_sync.route_command(lp, cmd, arg) and towers.has(lp):
+					towers[lp].handle_command(cmd, arg, slot_of_player.get(lp, 0))
 
 
 func _on_round_finished(ranking: Array[int]) -> void:
@@ -317,9 +205,9 @@ func _clear() -> void:
 	for id in views:
 		views[id].queue_free()
 	views = {}
-	_frames = {}
-	_net.proxies.clear()
-	_lines.clear()
+	frames = {}
+	net.proxies.clear()
+	lines.clear()
 	Net.tower_sync.stop()
 	if mode != null:
 		mode.queue_free()
@@ -328,17 +216,17 @@ func _clear() -> void:
 
 ## Union of all towers' ranges: lowest base .. highest spawn, centred between the towers.
 func _frame_camera() -> void:
-	if _frames.is_empty():
+	if frames.is_empty():
 		return
 	var bottom: float = -INF
 	var top: float = INF
-	for id in _frames:
-		var t: Node2D = _frames[id]
+	for id in frames:
+		var t: Node2D = frames[id]
 		bottom = maxf(bottom, t.position.y + t.get_base_y())
 		top = minf(top, t.position.y + t.get_spawn_top_y() - Tuning.camera_headroom_cells * Grid.CELL)
 	var grid_w: float = _stride_px - TOWER_GAP_CELLS * Grid.CELL
-	var span: float = (_frames.size() - 1) * _stride_px + _platform_px
-	var center_x: float = ((_frames.size() - 1) * _stride_px + grid_w) * 0.5
+	var span: float = (frames.size() - 1) * _stride_px + _platform_px
+	var center_x: float = ((frames.size() - 1) * _stride_px + grid_w) * 0.5
 	_cam.frame_range(bottom, top, center_x, span + 2.0 * Tuning.camera_side_cells * Grid.CELL)
 
 

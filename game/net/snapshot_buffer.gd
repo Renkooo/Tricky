@@ -35,7 +35,8 @@ func push(snap: Dictionary, now: float) -> bool:
 			continue
 		pieces[id] = _merge(p, prev.get(id, {}))
 	_entries.append({"t": now, "base_y": snap.base_y, "spawn_top_y": snap.spawn_top_y,
-			"shift_cells": snap.shift_cells, "angle": snap.get("angle", 0.0), "falling": snap.get("falling", {}), "pieces": pieces})
+			"shift_cells": snap.shift_cells, "angle": snap.get("angle", 0.0), "falling": snap.get("falling", {}),
+			"falling_more": snap.get("falling_more", []), "pieces": pieces})
 	if _entries.size() > MAX_ENTRIES:
 		_entries.pop_front()
 	return true
