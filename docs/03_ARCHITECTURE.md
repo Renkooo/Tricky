@@ -40,7 +40,7 @@ game/
   chaos/
     chaos_event.gd  chaos_scheduler.gd  chaos_list.json  events/
   net/
-    lobby.gd  tower_sync.gd  snapshot.gd  match_sync.gd
+    lobby.gd  tower_sync.gd  snapshot.gd  match_sync.gd  match_sync_srv.gd  match_sync_cl.gd
   ai/
     bot_brain.gd  placement_search.gd  bot_profiles.json
   ui/
