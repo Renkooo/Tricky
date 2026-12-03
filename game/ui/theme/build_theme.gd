@@ -165,12 +165,12 @@ func _panels(t: Theme) -> void:
 		t.set_constant("margin_" + side, "MarginContainer", 24)
 	for side: String in ["top", "bottom"]:
 		t.set_constant("margin_" + side, "MarginContainer", 16)
-	var scroll := _box(Color(0.5, 0.35, 0.2, 0.15), 8, NONE, 0, Vector2.ZERO)
+	var scroll := _box(Color(0.5, 0.35, 0.2, 0.25), 8, NONE, 0, Vector2(8, 8))  # padding = bar width 16
 	for type: String in ["VScrollBar", "HScrollBar"]:
 		t.set_stylebox("scroll", type, scroll)
-		t.set_stylebox("grabber", type, _box(WOOD, 8, NONE, 0, Vector2.ZERO))
-		t.set_stylebox("grabber_highlight", type, _box(GREEN, 8, NONE, 0, Vector2.ZERO))
-		t.set_stylebox("grabber_pressed", type, _box(GREEN_DARK, 8, NONE, 0, Vector2.ZERO))
+		t.set_stylebox("grabber", type, _box(WOOD, 8, NONE, 0, Vector2(8, 8)))
+		t.set_stylebox("grabber_highlight", type, _box(GREEN, 8, NONE, 0, Vector2(8, 8)))
+		t.set_stylebox("grabber_pressed", type, _box(GREEN_DARK, 8, NONE, 0, Vector2(8, 8)))
 
 
 func _inputs(t: Theme) -> void:
@@ -186,7 +186,7 @@ func _inputs(t: Theme) -> void:
 	line.content_margin_top = 8
 	line.content_margin_bottom = 8
 	t.set_stylebox("slider", "HSlider", line)
-	t.set_stylebox("grabber_area", "HSlider", _box(GREEN, 8, NONE, 0, Vector2.ZERO))
+	t.set_stylebox("grabber_area", "HSlider", _box(GREEN, 8, NONE, 0, Vector2(8, 8)))
 	t.set_stylebox("grabber_area_highlight", "HSlider", _box(GREEN.lightened(0.15), 8, NONE, 0, Vector2.ZERO))
 	t.set_icon("grabber", "HSlider", _knob(false))
 	t.set_icon("grabber_highlight", "HSlider", _knob(true))

@@ -69,7 +69,7 @@ func _process(delta: float) -> void:
 	if Match.phase == Match.Phase.PLAYING and Match.is_authority():
 		mode.on_tick(delta)
 	net.tick(delta)
-	_frame_camera()
+	TowerBuilder.frame_camera(_cam, frames, _stride_px, _platform_px, get_viewport_rect().size.y / 1080.0)
 
 
 func _exit_tree() -> void:
@@ -114,7 +114,7 @@ func _build_round() -> void:
 	var grid: Dictionary = ctx.map.get("grid", {})
 	var width: float = float(grid.get("w", Tower.DEFAULT_GRID.x)) * Grid.CELL
 	_stride_px = width + TOWER_GAP_CELLS * Grid.CELL
-	_platform_px = _platform_width_px(ctx.map)
+	_platform_px = TowerBuilder.platform_width_px(ctx.map)
 	var groups: Array = ctx.teams
 	if groups.is_empty():
 		groups = ctx.player_ids.map(func(i: int) -> Array: return [i])
@@ -147,7 +147,7 @@ func _build_round() -> void:
 	mode.player_eliminated.connect(Net.match_sync.send_eliminated)
 	_over = false
 	_cam.position = Vector2.ZERO
-	_frame_camera()
+	TowerBuilder.frame_camera(_cam, frames, _stride_px, _platform_px, get_viewport_rect().size.y / 1080.0)
 	round_built.emit()
 
 
@@ -233,31 +233,3 @@ func _clear() -> void:
 	if mode != null:
 		mode.queue_free()
 		mode = null
-
-
-## Union of all towers' ranges: lowest base .. highest spawn, centred between the towers.
-func _frame_camera() -> void:
-	if frames.is_empty():
-		return
-	var bottom: float = -INF
-	var top: float = INF
-	for id in frames:
-		var t: Node2D = frames[id]
-		bottom = maxf(bottom, t.position.y + t.get_base_y())
-		top = minf(top, t.position.y + t.get_spawn_top_y() - Tuning.camera_headroom_cells * Grid.CELL)
-	var scale_k: float = get_viewport_rect().size.y / 1080.0  # HUD design size
-	var grid_w: float = _stride_px - TOWER_GAP_CELLS * Grid.CELL
-	var span: float = (frames.size() - 1) * _stride_px + _platform_px
-	var center_x: float = ((frames.size() - 1) * _stride_px + grid_w) * 0.5
-	_cam.frame_range(bottom, top, center_x, span + 2.0 * Tuning.camera_side_cells * Grid.CELL,
-			HUD_TOP_PX * scale_k, HUD_BOTTOM_PX * scale_k)
-
-
-func _platform_width_px(map: Dictionary) -> float:
-	var lo: int = 1000000
-	var hi: int = -1000000
-	for c: Dictionary in map.get("platform", []):
-		lo = mini(lo, int(c["x"]))
-		hi = maxi(hi, int(c["x"]))
-	return float(maxi(hi - lo + 1, 0)) * Grid.CELL
-
