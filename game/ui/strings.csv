@@ -169,3 +169,21 @@ CAMPAIGN_L16_INTRO,A harder sabotage duel.
 CAMPAIGN_L17_INTRO,Three bots on crumbling ground.
 CAMPAIGN_L18_INTRO,"Boss: a hard bot, chaos and a pitching platform."
 CAMPAIGN_L19_INTRO,Final boss: survive the chaos against two hard bots.
+CAMP_STARS_TOTAL,Stars %d / %d
+CAMP_MODE,Mode: %s
+CAMP_PLAY,Play
+CAMP_LOCKED,Locked. Earn at least one star on the previous level.
+CAMP_COMPLETE,Level complete!
+CAMP_FAILED,Level failed
+CAMP_NEW_BEST,New best!
+CAMP_NEXT,Next level
+CAMP_RETRY,Retry
+CAMP_TRY_AGAIN,Try again
+CAMP_LEVEL_SELECT,Level select
+COND_FINISH,Finish
+COND_LIVES,Keep at least %d lives
+COND_TIME,Finish within %d seconds
+COND_PIECES,Use at most %d pieces
+COND_HEIGHT,Reach height %d
+COND_SCORE,Score at least %d
+COND_DROPPED,Drop at most %d pieces

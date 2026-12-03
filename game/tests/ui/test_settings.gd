@@ -117,4 +117,4 @@ func test_screens_build() -> void:
 	var m: Control = (load("res://ui/main_menu/main_menu.tscn") as PackedScene).instantiate()
 	add_child_autofree(m)
 	assert_true(m.get_viewport().gui_get_focus_owner() == m.get_node("%SoloButton"))
-	assert_true((m.get_node("%CampaignButton") as Button).disabled)
+	assert_false((m.get_node("%CampaignButton") as Button).disabled)
