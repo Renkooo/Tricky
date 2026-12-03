@@ -8,8 +8,8 @@ signal changed
 
 ## key -> {label, values, names}. Shown when mode.json `teams` (team_size) / `defaults` has the key.
 const DEFS: Dictionary = {
-	"team_size": {"label": "Team size", "values": [2, 3], "names": ["2", "3"]},
-	"base_goal": {"label": "Base goal", "values": ["race", "survival"], "names": ["Race", "Survival"]},
+	"team_size": {"label": "OPT_TEAM_SIZE", "values": [2, 3], "names": ["2", "3"]},
+	"base_goal": {"label": "OPT_BASE_GOAL", "values": ["race", "survival"], "names": ["MODE_RACE", "MODE_SURVIVAL"]},
 }
 
 var _opts: Dictionary[String, OptionButton] = {}
@@ -38,11 +38,11 @@ func set_mode(mode_def: Dictionary, with_teams: bool = true) -> void:
 	for k in keys_for(mode_def, with_teams):
 		var def: Dictionary = DEFS[k]
 		var l := Label.new()
-		l.text = def.label
+		l.text = tr(def.label)
 		add_child(l)
 		var o := OptionButton.new()
 		for n: String in def.names:
-			o.add_item(n)
+			o.add_item(tr(n) if n.begins_with("MODE_") else n)
 		var dflt: Variant = (mode_def.get("defaults", {}) as Dictionary).get(k)
 		o.select(maxi((def.values as Array).find(dflt), 0))
 		o.disabled = _readonly

@@ -27,7 +27,7 @@ var _das: Dictionary[String, DasTimer] = {}
 
 func _ready() -> void:
 	for action: String in _REPEATING:
-		_das[action] = DasTimer.new(Tuning.input_das_delay, Tuning.input_das_interval)
+		_das[action] = DasTimer.new(Settings.das_delay(), Settings.arr_interval())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -35,6 +35,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	for action: String in _REPEATING:
 		if event.is_action_pressed(action, false):
+			_das[action].delay = Settings.das_delay()  # per-player setting, may change mid-match
+			_das[action].interval = Settings.arr_interval()
 			_das[action].press()
 			command.emit(_REPEATING[action], 0)
 		elif event.is_action_released(action):

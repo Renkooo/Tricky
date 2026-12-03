@@ -1,12 +1,12 @@
 class_name OnlineMenu
 extends Control
-## "Play online": player name, Host game, Join game (IP + port). Emits `lobby_entered` once
+## "Play online": Host game, Join game (IP + port). Emits `lobby_entered` once
 ## hosting started or the join handshake succeeded, `back_requested` on Back / Esc.
 
 signal lobby_entered
 signal back_requested
 
-var _name: LineEdit
+var _host_btn: Button
 var _ip: LineEdit
 var _port: LineEdit
 var _status: Label
@@ -23,27 +23,26 @@ func _ready() -> void:
 	var root := VBoxContainer.new()
 	root.custom_minimum_size.x = 420.0
 	center.add_child(root)
-	_label(root, "Play online", 48).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label(root, tr("ONLINE_TITLE"), 48).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box = VBoxContainer.new()
 	root.add_child(_box)
 	var cfg: ConfigFile = Settings.config
-	_label(_box, "Player name")
-	_name = _line(String(cfg.get_value("player", "name", Net.player_name)), LobbyState.MAX_NAME_LEN)
-	_label(_box, "Port")
+	_label(_box, tr("ONLINE_PLAYING_AS") % Net.player_name)  # edited in Settings > Profile
+	_label(_box, tr("PORT"))
 	_port = _line(str(cfg.get_value("net", "port", Net.PORT)), 5)
-	_button(_box, "Host game", _on_host)
-	_label(_box, "Join: host IP")
+	_host_btn = _button(_box, tr("ONLINE_HOST"), _on_host)
+	_label(_box, tr("ONLINE_JOIN_IP"))
 	_ip = _line(String(cfg.get_value("net", "last_ip", "")), 64)
 	_ip.text_submitted.connect(func(_t: String) -> void: _on_join())
-	_button(_box, "Join game", _on_join)
-	_button(_box, "Back", back_requested.emit)
+	_button(_box, tr("ONLINE_JOIN"), _on_join)
+	_button(_box, tr("BACK"), back_requested.emit)
 	_status = _label(root, "")
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_cancel = _button(root, "Cancel", _on_cancel)
+	_cancel = _button(root, tr("CANCEL"), _on_cancel)
 	_cancel.visible = false
 	Net.connected.connect(_on_connected)
 	Net.connection_failed.connect(_on_failed)
-	_name.grab_focus()
+	_host_btn.grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -60,7 +59,7 @@ func _on_host() -> void:
 		return
 	var err: Error = Net.host(_port_value())
 	if err != OK:
-		_status.text = "Cannot host on port %d: %s" % [_port_value(), error_string(err)]
+		_status.text = tr("ONLINE_ERR_HOST") % [_port_value(), error_string(err)]
 		return
 	lobby_entered.emit()
 
@@ -70,11 +69,11 @@ func _on_join() -> void:
 		return
 	var ip: String = _ip.text.strip_edges()
 	if ip.is_empty():
-		_status.text = "Enter the host's IP address."
+		_status.text = tr("ONLINE_ERR_IP")
 		return
 	var err: Error = Net.join(ip, _port_value())
 	if err != OK:
-		_status.text = "Cannot connect: %s" % error_string(err)
+		_status.text = tr("ONLINE_ERR_CONNECT") % error_string(err)
 		return
 	_set_joining(true)
 
@@ -92,7 +91,7 @@ func _on_connected() -> void:
 
 func _on_failed(reason: String) -> void:
 	_set_joining(false)
-	_status.text = "Connection failed: %s" % reason
+	_status.text = tr("ONLINE_ERR_FAILED") % reason
 
 
 func _set_joining(v: bool) -> void:
@@ -100,20 +99,17 @@ func _set_joining(v: bool) -> void:
 	_box.visible = not v
 	_cancel.visible = v
 	if v:
-		_status.text = "Connecting…"
+		_status.text = tr("ONLINE_CONNECTING")
 		_cancel.grab_focus()
 	else:
-		_name.grab_focus()
+		_host_btn.grab_focus()
 
 
-## Stores name / ip / port in Settings and applies the name. False if the port is invalid.
+## Stores ip / port in Settings. False if the port is invalid.
 func _save_and_apply() -> bool:
 	if not _port.text.is_valid_int() or _port_value() < 1 or _port_value() > 65535:
-		_status.text = "Port must be a number from 1 to 65535."
+		_status.text = tr("ONLINE_ERR_PORT")
 		return false
-	var n: String = LobbyState.clean_name(_name.text)
-	Net.set_player_name(n)
-	Settings.config.set_value("player", "name", n)
 	Settings.config.set_value("net", "last_ip", _ip.text.strip_edges())
 	Settings.config.set_value("net", "port", _port_value())
 	Settings.save()

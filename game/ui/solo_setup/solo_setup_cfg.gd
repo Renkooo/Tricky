@@ -6,7 +6,7 @@ const MIN_ROUNDS := 1
 const MAX_ROUNDS := 15
 const DEFAULT_ROUNDS := 3
 
-const _DIFFICULTY_NAMES: Dictionary[String, String] = {"easy": "Easy", "medium": "Medium", "hard": "Hard"}
+const _DIFFICULTY_NAMES: Dictionary[String, String] = {"easy": "DIFF_EASY", "medium": "DIFF_MEDIUM", "hard": "DIFF_HARD"}
 
 
 static func mode_name(id: String) -> String:
@@ -14,7 +14,7 @@ static func mode_name(id: String) -> String:
 
 
 static func difficulty_name(id: String) -> String:
-	return _DIFFICULTY_NAMES.get(id, id)
+	return TranslationServer.translate(_DIFFICULTY_NAMES.get(id, id))
 
 
 ## Config for a single local player (id 0). `map_id` may be Match.RANDOM_MAP.
