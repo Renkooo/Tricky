@@ -198,7 +198,7 @@ func prepare_effect(id: String, tower: Object) -> Dictionary:
 	if not effect.can_cast(tower):
 		return {}
 	var params: Dictionary = effect.prepare(tower, _rng)
-	effect.hostprepare_effect(tower, params)
+	effect.host_prepare(tower, params)
 	params["caster"] = -1
 	return params
 
