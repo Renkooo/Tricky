@@ -23,20 +23,26 @@ func _ready() -> void:
 	color_hex = str(Settings.get_value("player", "color", pal[0].to_html(false)))
 	if _color_index() < 0:
 		color_hex = pal[0].to_html(false)
-	_build_carousel()
-	_caption("PROFILE_SKIN")
+	var top := HBoxContainer.new()  # carousel left, skins + colours right: fits without scrolling
+	top.add_theme_constant_override("separation", 32)
+	add_child(top)
+	_build_carousel(top)
+	var side := VBoxContainer.new()
+	side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(side)
+	_caption("PROFILE_SKIN", side)
 	var skins := HBoxContainer.new()
-	add_child(skins)
+	side.add_child(skins)
 	var group := ButtonGroup.new()
 	for id in Cosmetics.ids("s"):
 		var b := _toggle(group, skins)
-		b.custom_minimum_size = Vector2(104, 104)
+		b.custom_minimum_size = Vector2(96, 96)
 		b.tooltip_text = String(Cosmetics.data("s", id).get("name", id))
 		b.pressed.connect(set_skin.bind(id))
 		_skin_buttons.append(b)
-	_caption("PROFILE_COLOR")
+	_caption("PROFILE_COLOR", side)
 	var colors := HBoxContainer.new()
-	add_child(colors)
+	side.add_child(colors)
 	var cgroup := ButtonGroup.new()
 	for c: Color in Cosmetics.colors():
 		var b := _toggle(cgroup, colors)
@@ -71,10 +77,10 @@ func set_color(hex: String) -> void:
 	_refresh()
 
 
-func _build_carousel() -> void:
+func _build_carousel(parent: Control) -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(row)
+	parent.add_child(row)
 	var left := Button.new()
 	left.text = "<"
 	left.pressed.connect(step_character.bind(-1))
@@ -104,10 +110,10 @@ func _toggle(group: ButtonGroup, parent: Control) -> Button:
 	return b
 
 
-func _caption(key: String) -> void:
+func _caption(key: String, parent: Control) -> void:
 	var l := Label.new()
 	l.text = tr(key)
-	add_child(l)
+	parent.add_child(l)
 
 
 func _color_index() -> int:
