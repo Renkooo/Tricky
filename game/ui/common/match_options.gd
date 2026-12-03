@@ -21,7 +21,7 @@ var _diffs: Array[String] = []
 func _init() -> void:
 	_modes.assign(Registry.modes.keys())
 	_modes.sort()
-	_mode = _option("Mode")
+	_mode = _option(tr("MODE"))
 	for id in _modes:
 		_mode.add_item(HudFormat.mode_name(id))
 	_mode.item_selected.connect(func(_i: int) -> void:
@@ -29,10 +29,10 @@ func _init() -> void:
 		_extra.set_mode(Registry.modes[_modes[_i]])
 		_spells_on.set_pressed_no_signal(bool(Registry.modes[_modes[_i]].get("spells_default", false)))
 		changed.emit())
-	_map = _option("Map")
+	_map = _option(tr("MAP"))
 	_diffs.assign(Registry.presets.keys())
 	_diffs.sort_custom(func(a: String, b: String) -> bool: return _order(a) < _order(b))
-	_diff = _option("Difficulty")
+	_diff = _option(tr("DIFFICULTY"))
 	for id in _diffs:
 		_diff.add_item(SoloSetupCfg.difficulty_name(id))
 	_extra = ModeOptionRows.new()
@@ -40,7 +40,7 @@ func _init() -> void:
 	add_child(_extra)
 	_extra.set_mode(Registry.modes[_modes[0]])
 	var l := Label.new()
-	l.text = "Rounds"
+	l.text = tr("ROUNDS")
 	add_child(l)
 	_rounds = SpinBox.new()
 	_rounds.min_value = LobbyState.MIN_ROUNDS
@@ -49,11 +49,11 @@ func _init() -> void:
 	_rounds.value_changed.connect(func(_v: float) -> void: changed.emit())
 	add_child(_rounds)
 	_spells_on = CheckButton.new()
-	_spells_on.text = "Spells enabled"
+	_spells_on.text = tr("SPELLS_ENABLED")
 	_spells_on.toggled.connect(func(_v: bool) -> void: changed.emit())
 	add_child(_spells_on)
 	_spell_menu = MenuButton.new()
-	_spell_menu.text = "Allowed spells..."
+	_spell_menu.text = tr("SPELLS_ALLOWED")
 	add_child(_spell_menu)
 	_spell_ids = HudFormat.listed_spells(Registry.spells.keys())
 	for id in _spell_ids:
@@ -104,7 +104,7 @@ func first_focus() -> Control:
 func _fill_maps() -> void:
 	_maps = Registry.maps_for_mode(_modes[maxi(_mode.selected, 0)])
 	_map.clear()
-	_map.add_item("Random")
+	_map.add_item(tr("MAP_RANDOM"))
 	for id in _maps:
 		_map.add_item(String(Registry.maps[id].get("name", id)))
 

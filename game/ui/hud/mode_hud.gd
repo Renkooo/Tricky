@@ -39,7 +39,7 @@ func update(state: Dictionary, delta: float) -> void:
 		_toast_left = TOAST_S if r != null else 0.0
 	_toast_left -= delta
 	_toast.visible = _toast_left > 0.0
-	_warn.text = "⚠ LOWEST TOWER - you lose a life!" if state.get("is_lowest", false) else ""
+	_warn.text = tr("HUD_LOWEST_WARN") if state.get("is_lowest", false) else ""
 	_banner.text = HudFormat.chaos_banner(state, _list)
 	_chips.text = HudFormat.chaos_chips(state, _list)
 
@@ -48,7 +48,7 @@ func _name_of(id: int) -> String:
 	for p in Match.players:
 		if int(p.get("player_id", -1)) == id:
 			return str(p.get("name", ""))
-	return "Player %d" % (id + 1)
+	return tr("PLAYER_N") % (id + 1)
 
 
 func _label(size: int, preset: Control.LayoutPreset, pos: Vector2, color: Color) -> Label:

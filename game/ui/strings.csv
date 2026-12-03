@@ -1,0 +1,142 @@
+keys,en
+ACTION_CAST_DARK,Cast dark spell
+ACTION_CAST_LIGHT,Cast light spell
+ACTION_HARD_DROP,Hard drop
+ACTION_MOVE_LEFT_FULL,Move left (full)
+ACTION_MOVE_LEFT_HALF,Move left (half)
+ACTION_MOVE_RIGHT_FULL,Move right (full)
+ACTION_MOVE_RIGHT_HALF,Move right (half)
+ACTION_PAUSE,Pause
+ACTION_ROTATE_CCW,Rotate counter-clockwise
+ACTION_ROTATE_CW,Rotate clockwise
+ACTION_SOFT_DROP,Soft drop
+ACTION_TARGET_1,Target player 1
+ACTION_TARGET_2,Target player 2
+ACTION_TARGET_3,Target player 3
+ACTION_TARGET_4,Target player 4
+ACTION_TARGET_5,Target player 5
+ACTION_TARGET_6,Target player 6
+AUDIO_MASTER,Master volume
+AUDIO_MUSIC,Music volume
+AUDIO_MUTE,Mute all
+AUDIO_SFX,SFX volume
+BACK,Back
+BOTS,Bots
+BOT_SKILL,Bot skill
+CANCEL,Cancel
+CTRL_ARR,"ARR (repeat interval, s)"
+CTRL_CONFLICT,Warning: the same key is used for several actions (highlighted).
+CTRL_DAS,"DAS (delay before repeat, s)"
+CTRL_PRESS_KEY,Press a key...
+CTRL_RESET,Reset
+CTRL_RESET_ALL,Reset all keys to defaults
+DIFFICULTY,Difficulty
+DIFF_EASY,Easy
+DIFF_HARD,Hard
+DIFF_MEDIUM,Medium
+EMPTY,empty
+FLAG_DONE,done
+FLAG_ELIMINATED,eliminated
+FLAG_HOLDING,holding
+FLAG_LASER_HIT,laser
+FLAG_REACHED,finish
+FLAG_WON,won
+HUD_CHAOS_IN,⚠ %s in %d…
+HUD_CRUMBLE,Crumble in %.0f s
+HUD_HEIGHT,Height %.1f / %.1f
+HUD_HOLD,Hold the height! %.1f s
+HUD_LASER,Laser %.1f
+HUD_LOWEST,Lowest tower loses a life in %.0f s
+HUD_LOWEST_WARN,⚠ LOWEST TOWER - you lose a life!
+HUD_PLACED,Placed %d / %d
+HUD_ROUND_INFO,"Round %d / %d
+%s"
+HUD_SAB_POINTS,"Points: %d · [%s] %d pt (J cycle, K send)"
+HUD_SAB_RECEIVED,%s sent you a %s!
+HUD_SECONDS,%.1f s
+HUD_SPELLS,"J Light: %s
+K Dark: %s
+Target: %s (1–6)"
+HUD_TEAM,Team %d
+HUD_TILT,TILT %s %.0f° %.1f s
+HUD_WIND,WIND %s %.1f s
+HUD_WITH,With: %s
+LEAVE,Leave
+LOBBY_JOIN_HINT,"Friends join with this IP (Tailscale recommended):
+%s"
+LOBBY_READY,Ready
+LOBBY_TITLE,Lobby
+MAIN_MENU,Main menu
+MAP,Map
+MAP_RANDOM,Random
+MENU_CAMPAIGN,Campaign
+MENU_COMING_SOON,Coming soon
+MENU_EDITOR,Map editor
+MENU_ONLINE,Play online
+MENU_QUIT,Quit
+MENU_SANDBOX,Sandbox
+MENU_SETTINGS,Settings
+MENU_SOLO,Play solo
+MENU_TRAINING,Training vs bots
+MODE,Mode
+MODE_BATTLE_ROYALE,Battle Royale
+MODE_CHAOS,Chaos
+MODE_COOP,Co-op
+MODE_PUZZLE,Puzzle
+MODE_RACE,Race
+MODE_SABOTAGE,Sabotage
+MODE_SURVIVAL,Survival
+NONE,none
+ONLINE_CONNECTING,Connecting…
+ONLINE_ERR_CONNECT,Cannot connect: %s
+ONLINE_ERR_FAILED,Connection failed: %s
+ONLINE_ERR_HOST,Cannot host on port %d: %s
+ONLINE_ERR_IP,Enter the host's IP address.
+ONLINE_ERR_PORT,Port must be a number from 1 to 65535.
+ONLINE_HOST,Host game
+ONLINE_JOIN,Join game
+ONLINE_JOIN_IP,Join: host IP
+ONLINE_PLAYING_AS,Playing as: %s (change in Settings > Profile)
+ONLINE_TITLE,Play online
+OPT_BASE_GOAL,Base goal
+OPT_TEAM_SIZE,Team size
+PAUSED,Paused
+PLAYER_N,Player %d
+PLAYER_NAME,Player name
+PLAY_SOLO,Play solo
+PORT,Port
+RESULTS_AGAIN,Play again
+RESULTS_BACK_LOBBY,Back to lobby
+RESULTS_MATCH_OVER,Match over
+RESULTS_NEXT,Next round
+RESULTS_ROUND_RANKING,Round ranking
+RESULTS_ROW_ROUND,%d. %s  +%d pts   %s
+RESULTS_ROW_TOTAL,%d. %s  %d pts
+RESULTS_STANDINGS,Overall standings
+RESULTS_WAITING,Waiting for host…
+RESUME,Resume
+ROUNDS,Rounds
+ROUNDS_N,Rounds: %d
+ROUND_OF,Round %d / %d
+SETTINGS_TITLE,Settings
+SPELLS_ALLOWED,Allowed spells...
+SPELLS_ENABLED,Spells enabled
+START,Start
+STAT_HEIGHT,Height
+STAT_LASER_ROW,Laser
+STAT_LIVES,Lives
+STAT_PIECES_LEFT,Pieces left
+STAT_PLACED,Placed
+STAT_SCORE,Score
+STAT_TIME,Time
+STAT_USED,Pieces used
+TAB_AUDIO,Audio
+TAB_CONTROLS,Controls
+TAB_PROFILE,Profile
+TAB_VIDEO,Video
+TRAINING,Training
+VIDEO_FULLSCREEN,Fullscreen
+VIDEO_SHAKE,Screen shake
+VIDEO_UI_SCALE,UI scale
+VIDEO_VSYNC,VSync
+YOU,You

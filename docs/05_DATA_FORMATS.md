@@ -122,7 +122,7 @@ opacity, material and piece count). Its script interprets those values.
 ```
 
 ## 6. Settings (`user://settings.cfg`, Godot ConfigFile)
-Sections: `[player]` name, character, skin, color · `[input]` one key per action · `[audio]` master/music/sfx · `[video]` fullscreen, vsync, ui_scale · `[net]` last_ip, port · `[dev]` latency_ms, loss_pct.
+Sections: `[player]` name, character ("c1"), skin ("s1"), color ("col1") · `[input]` per action an Array of up to 2 physical keycodes, plus `das`/`arr` (s, override Tuning) · `[audio]` master/music/sfx (0..1), mute · `[video]` fullscreen, vsync, ui_scale (0.75-1.5), screen_shake · `[net]` last_ip, port · `[dev]` latency_ms, loss_pct.
 
 ## 7. Examples
 See `data/maps/*.json` and `data/presets/*.json` in this instruction folder — copy them into `game/maps` and `game/presets` in M0.

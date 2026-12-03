@@ -30,21 +30,21 @@ func _ready() -> void:
 	box.custom_minimum_size.x = 420.0
 	center.add_child(box)
 	var title := Label.new()
-	title.text = "Training" if training else "Play solo"
+	title.text = tr("TRAINING") if training else tr("PLAY_SOLO")
 	title.add_theme_font_size_override("font_size", 48)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	_modes.assign(Registry.modes.keys())
 	_modes.sort()
-	_mode = _option(box, "Mode")
+	_mode = _option(box, tr("MODE"))
 	for id in _modes:
 		_mode.add_item(SoloSetupCfg.mode_name(id))
 	_mode.item_selected.connect(_fill_maps)
 	_mode.item_selected.connect(func(i: int) -> void: _extra.set_mode(Registry.modes[_modes[i]], training))
-	_map = _option(box, "Map")
+	_map = _option(box, tr("MAP"))
 	_difficulties.assign(Registry.presets.keys())
 	_difficulties.sort_custom(func(a: String, b: String) -> bool: return _diff_order(a) < _diff_order(b))
-	_difficulty = _option(box, "Difficulty")
+	_difficulty = _option(box, tr("DIFFICULTY"))
 	for id in _difficulties:
 		_difficulty.add_item(SoloSetupCfg.difficulty_name(id))
 	_difficulty.select(maxi(_difficulties.find("medium"), 0))
@@ -63,23 +63,23 @@ func _ready() -> void:
 	_update_rounds_label()
 	if training:
 		var bots_label := Label.new()
-		bots_label.text = "Bots"
+		bots_label.text = tr("BOTS")
 		box.add_child(bots_label)
 		_bots = SpinBox.new()
 		_bots.min_value = 1
 		_bots.max_value = 5
 		_bots.value = 1
 		box.add_child(_bots)
-		_bot_skill = _option(box, "Bot skill")
-		for label: String in ["Easy", "Medium", "Hard"]:
+		_bot_skill = _option(box, tr("BOT_SKILL"))
+		for label: String in [tr("DIFF_EASY"), tr("DIFF_MEDIUM"), tr("DIFF_HARD")]:
 			_bot_skill.add_item(label)
 		_bot_skill.select(1)
 	var start := Button.new()
-	start.text = "Start"
+	start.text = tr("START")
 	start.pressed.connect(func() -> void: start_requested.emit(current_cfg()))
 	box.add_child(start)
 	var back := Button.new()
-	back.text = "Back"
+	back.text = tr("BACK")
 	back.pressed.connect(back_requested.emit)
 	box.add_child(back)
 	_fill_maps()
@@ -107,7 +107,7 @@ func current_cfg() -> Dictionary:
 func _fill_maps(_idx: int = 0) -> void:
 	_maps = Registry.maps_for_mode(_modes[_mode.selected])
 	_map.clear()
-	_map.add_item("Random")
+	_map.add_item(tr("MAP_RANDOM"))
 	for id in _maps:
 		_map.add_item(String(Registry.maps[id].get("name", id)))
 
@@ -122,7 +122,7 @@ func _option(box: VBoxContainer, caption: String) -> OptionButton:
 
 
 func _update_rounds_label() -> void:
-	_rounds_label.text = "Rounds: %d" % int(_rounds.value)
+	_rounds_label.text = tr("ROUNDS_N") % int(_rounds.value)
 
 
 func _diff_order(id: String) -> int:

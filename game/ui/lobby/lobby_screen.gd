@@ -30,14 +30,14 @@ func _ready() -> void:
 	_start.visible = Net.is_host()
 	if Net.is_host():
 		var ips: Array[String] = LobbyFormat.sorted_ips(IP.get_local_addresses())
-		_hint.text = "Friends join with this IP (Tailscale recommended):\n%s" % ", ".join(ips)
+		_hint.text = tr("LOBBY_JOIN_HINT") % ", ".join(ips)
 	_refresh()
 	(_options.first_focus() if Net.is_host() else _ready_btn).grab_focus()
 
 
 func _build_controls(box: VBoxContainer) -> void:
 	var title := Label.new()
-	title.text = "Lobby"
+	title.text = tr("LOBBY_TITLE")
 	title.add_theme_font_size_override("font_size", 48)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
@@ -46,14 +46,14 @@ func _build_controls(box: VBoxContainer) -> void:
 		box.add_child(l)
 		_rows.append(l)
 	_ready_btn = CheckButton.new()
-	_ready_btn.text = "Ready"
+	_ready_btn.text = tr("LOBBY_READY")
 	_ready_btn.toggled.connect(Net.lobby.set_ready)
 	box.add_child(_ready_btn)
 	_options = MatchOptions.new()
 	_options.changed.connect(func() -> void: Net.lobby.set_settings(_options.settings()))
 	box.add_child(_options)
 	var bot_label := Label.new()
-	bot_label.text = "Bots"
+	bot_label.text = tr("BOTS")
 	box.add_child(bot_label)
 	_bot_count = SpinBox.new()
 	_bot_count.min_value = 0
@@ -61,17 +61,17 @@ func _build_controls(box: VBoxContainer) -> void:
 	_bot_count.value_changed.connect(_bots_changed)
 	box.add_child(_bot_count)
 	_bot_skill = OptionButton.new()
-	for label: String in ["Easy", "Medium", "Hard"]:
+	for label: String in [tr("DIFF_EASY"), tr("DIFF_MEDIUM"), tr("DIFF_HARD")]:
 		_bot_skill.add_item(label)
 	_bot_skill.select(1)
 	_bot_skill.item_selected.connect(func(_i: int) -> void: _bots_changed(0.0))
 	box.add_child(_bot_skill)
 	_start = Button.new()
-	_start.text = "Start"
+	_start.text = tr("START")
 	_start.pressed.connect(Net.lobby.start)
 	box.add_child(_start)
 	var leave := Button.new()
-	leave.text = "Leave"
+	leave.text = tr("LEAVE")
 	leave.pressed.connect(leave_requested.emit)
 	box.add_child(leave)
 	_hint = Label.new()
