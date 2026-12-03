@@ -5,7 +5,8 @@ extends Control
 
 signal leave_requested
 
-var _rows: Array[Label] = []
+var _rows: Array[LobbySlotRow] = []
+var _presets: PresetBar
 var _options: MatchOptions
 var _ready_btn: CheckButton
 var _start: Button
@@ -25,35 +26,41 @@ func _ready() -> void:
 	_build_controls(box)
 	Net.lobby.lobby_changed.connect(_refresh)
 	_options.set_readonly(not Net.is_host())
+	_presets.set_readonly(not Net.is_host())
+	_presets.visible = Net.is_host()
 	_bot_count.editable = Net.is_host()
 	_bot_skill.disabled = not Net.is_host()
 	_start.visible = Net.is_host()
 	if Net.is_host():
 		var ips: Array[String] = LobbyFormat.sorted_ips(IP.get_local_addresses())
-		_hint.text = "Friends join with this IP (Tailscale recommended):\n%s" % ", ".join(ips)
+		_hint.text = tr("LOBBY_JOIN_HINT") % ", ".join(ips)
 	_refresh()
 	(_options.first_focus() if Net.is_host() else _ready_btn).grab_focus()
 
 
 func _build_controls(box: VBoxContainer) -> void:
 	var title := Label.new()
-	title.text = "Lobby"
+	title.text = tr("LOBBY_TITLE")
 	title.add_theme_font_size_override("font_size", 48)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	for i in LobbyState.MAX_SLOTS:
-		var l := Label.new()
+		var l := LobbySlotRow.new()
 		box.add_child(l)
 		_rows.append(l)
 	_ready_btn = CheckButton.new()
-	_ready_btn.text = "Ready"
+	_ready_btn.text = tr("LOBBY_READY")
 	_ready_btn.toggled.connect(Net.lobby.set_ready)
 	box.add_child(_ready_btn)
+	_presets = PresetBar.new()
+	_presets.save_requested.connect(_save_preset)
+	_presets.load_requested.connect(_load_preset)
+	box.add_child(_presets)
 	_options = MatchOptions.new()
 	_options.changed.connect(func() -> void: Net.lobby.set_settings(_options.settings()))
 	box.add_child(_options)
 	var bot_label := Label.new()
-	bot_label.text = "Bots"
+	bot_label.text = tr("BOTS")
 	box.add_child(bot_label)
 	_bot_count = SpinBox.new()
 	_bot_count.min_value = 0
@@ -61,17 +68,17 @@ func _build_controls(box: VBoxContainer) -> void:
 	_bot_count.value_changed.connect(_bots_changed)
 	box.add_child(_bot_count)
 	_bot_skill = OptionButton.new()
-	for label: String in ["Easy", "Medium", "Hard"]:
+	for label: String in [tr("DIFF_EASY"), tr("DIFF_MEDIUM"), tr("DIFF_HARD")]:
 		_bot_skill.add_item(label)
 	_bot_skill.select(1)
 	_bot_skill.item_selected.connect(func(_i: int) -> void: _bots_changed(0.0))
 	box.add_child(_bot_skill)
 	_start = Button.new()
-	_start.text = "Start"
+	_start.text = tr("START")
 	_start.pressed.connect(Net.lobby.start)
 	box.add_child(_start)
 	var leave := Button.new()
-	leave.text = "Leave"
+	leave.text = tr("LEAVE")
 	leave.pressed.connect(leave_requested.emit)
 	box.add_child(leave)
 	_hint = Label.new()
@@ -88,7 +95,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh() -> void:
 	var st: LobbyState = Net.lobby.state
 	for i in _rows.size():
-		_rows[i].text = LobbyFormat.slot_row(i, st.slots[i] if i < st.slots.size() else {}, Net.my_id())
+		_rows[i].show_slot(i, st.slots[i] if i < st.slots.size() else {}, Net.my_id())
 	_options.show_settings(st.settings)
 	var count: int = 0
 	var skill: String = "medium"
@@ -107,3 +114,21 @@ func _refresh() -> void:
 
 func _bots_changed(_value: float) -> void:
 	Net.lobby.set_bots(int(_bot_count.value), ["easy", "medium", "hard"][_bot_skill.selected])
+
+
+func _bots_cfg() -> Dictionary:
+	return {"count": int(_bot_count.value), "skill": ["easy", "medium", "hard"][_bot_skill.selected]}
+
+
+func _save_preset(preset_name: String) -> void:
+	MatchPresets.save_preset(preset_name, _options.settings(), _bots_cfg(), _presets.path)
+
+
+func _load_preset(preset_name: String) -> void:
+	var p: Dictionary = MatchPresets.load_preset(preset_name, _presets.path)
+	if p.is_empty():
+		return
+	var settings: Dictionary = p.settings
+	settings.get_or_add("rule_overrides", {})  # presets saved without Custom rules reset them
+	Net.lobby.set_settings(settings)
+	Net.lobby.set_bots(int(p.bots.get("count", 0)), str(p.bots.get("skill", "medium")))

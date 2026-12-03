@@ -35,12 +35,15 @@ game/
     spell_orb.gd       # visual pickup + cell contact
     spell_catalog.gd   # validated data and seeded selection
     spell_system.gd    # host inventory, orbs, casting, targeting
+    orb_scheduler.gd   # host orb timing
+    spell_rules.gd     # static targeting / strength helpers
+    sabotage_caster.gd # host sabotage casts
     spell_list.json
     <spell_id>.gd       # one file per spell
   chaos/
     chaos_event.gd  chaos_scheduler.gd  chaos_list.json  events/
   net/
-    lobby.gd  tower_sync.gd  snapshot.gd  match_sync.gd
+    lobby.gd  tower_sync.gd  snapshot.gd  match_sync.gd  match_sync_srv.gd  match_sync_cl.gd
   ai/
     bot_brain.gd  placement_search.gd  bot_profiles.json
   ui/
@@ -86,6 +89,7 @@ func handle_external_command(cmd: int, slot: int = 0) -> void        # modifiers
 func next_pieces(n: int, slot: int = 0) -> Array[int]
 func inject_next(kind: int, slot: int = -1) -> void     # dev panel / sabotage; -1 = every slot's queue
 func current_piece(slot: int = 0) -> ControlledPiece
+# Tower internals (no public API): TowerSlot (per-slot falling piece), TowerDrops (drop-line checks, removal, spawn top, slot enable, meteor), TowerSpawn, TowerForces, TowerModifiers, TowerChaos, TowerPlatform.
 # Co-op slots (core/tower/tower_slot.gd = TowerSlot, one per slot: falling piece, queue seeded piece_seed+slot, soft-drop flag):
 func slot_count() -> int
 func slot_of(piece_id: int) -> int         # slot a piece id belongs to (ids unique across slots), -1 unknown
@@ -198,6 +202,10 @@ func can_run(player_ids) -> bool
 # Net.match_sync.set_control_swap(a, b) / clear_control_swap() on the host.
 ```
 
+### Cosmetics API (M8-T1, visual only)
+- `Cosmetics` (static, `game/assets/cosmetics.gd`): `characters()` / `skins()` -> [{id,name}] (c1..c6, s1..s6), `colors()` (8), `make_character(id, color) -> CharacterView`, `skin_material(id, color, material_id)`, `preview_skin(id, color)`, `of_player(Match.players, pid) -> {character, skin, color}` (keys from the lobby, else index defaults). Unknown ids fall back to c1 / s1.
+- Pieces: `PieceSkin.apply(node, material_id)` reads meta `cosmetics` {skin, color} on the node's parent (set by `MatchCosmetics.set_skin` in TowerBuilder). `MatchCosmetics.add_character` stands the character beside the platform; `celebrate(frames, ranking)` plays win/lose. Casters play `cast` (and victims `react`) via `MatchSync.spell_applied` with `params.caster` (set by `SpellSystem`, which also emits `spell_cast(caster_id, spell_id)` on every peer); other players' dropped pieces make them `react` on host / offline only.
+
 ### Net / Lobby API (M3-N1)
 ```gdscript
 # autoload/Net.gd
@@ -216,7 +224,7 @@ var match_sync: MatchSync; var tower_sync: TowerSync   # /root/Net/Sync, /root/N
 func stats() -> Dictionary    # {tx_bps, rx_bps, tx_total, rx_total}: unreliable payload bytes (snapshots, HUD) for an F1 panel
 func note_rx(bytes: int) -> void
 
-# net/lobby.gd (class NetLobby) — state in LobbyState (pure): slots [{peer_id, name, ready, is_bot}], settings
+# net/lobby.gd (class NetLobby) — state in LobbyState (pure): slots [{peer_id, name, ready, is_bot, character, skin, color(hex)}], settings
 signal lobby_changed; signal match_starting(cfg: Dictionary)   # cfg: Match.configure keys + players, seed, online
 var state: LobbyState
 func set_ready(v: bool); func set_my_name(n: String); func my_slot() -> int

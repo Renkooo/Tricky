@@ -1,6 +1,7 @@
 class_name LobbyState
 extends RefCounted
-## Pure lobby data: slots + host settings. No networking. Slot = {peer_id, name, ready, is_bot}.
+## Pure lobby data: slots + host settings. No networking.
+## Slot = {peer_id, name, ready, is_bot, character, skin, color (hex "rrggbb")}.
 
 const MAX_SLOTS := 6
 const MAX_NAME_LEN := 16
@@ -9,13 +10,13 @@ const MIN_ROUNDS := 1
 const MAX_ROUNDS := 15
 const HOST_PEER_ID := 1
 const SETTING_KEYS: Array[String] = ["mode_id", "map_id", "difficulty_id", "rounds",
-		"spells_enabled", "disabled_spells", "team_size", "mode_values"]
+		"spells_enabled", "disabled_spells", "team_size", "mode_values", "rule_overrides"]
 
 var slots: Array[Dictionary] = []
 ## Same fields as Match.configure's cfg (mode_id, map_id, difficulty_id, rounds).
 var settings: Dictionary = {"mode_id": "", "map_id": "random", "difficulty_id": "medium",
 		"rounds": 3, "spells_enabled": true, "disabled_spells": [], "team_size": 2,
-		"mode_values": {}}
+		"mode_values": {}, "rule_overrides": {}}
 
 
 func _init() -> void:
@@ -43,7 +44,7 @@ func slot_of(peer_id: int) -> int:
 
 
 ## False if full or the peer is already in.
-func add_player(peer_id: int, p_name: String) -> bool:
+func add_player(peer_id: int, p_name: String, cosmetics: Dictionary = {}) -> bool:
 	if slot_of(peer_id) >= 0:
 		return false
 	if is_full():
@@ -55,8 +56,51 @@ func add_player(peer_id: int, p_name: String) -> bool:
 		if replace < 0:
 			return false
 		slots.remove_at(replace)
-	slots.append({"peer_id": peer_id, "name": clean_name(p_name), "ready": false, "is_bot": false})
+	var slot: Dictionary = {"peer_id": peer_id, "name": clean_name(p_name), "ready": false, "is_bot": false}
+	slot.merge(clean_cosmetics(cosmetics, default_cosmetics()))
+	slots.append(slot)
 	return true
+
+
+## Defaults distinct from the other slots where possible: first unused character / skin / colour.
+func default_cosmetics() -> Dictionary:
+	var chars: Array[String] = Cosmetics.ids("c")
+	var skins: Array[String] = Cosmetics.ids("s")
+	var pal: Array[Color] = Cosmetics.colors()
+	var used_c: Array = slots.map(func(s: Dictionary) -> Variant: return s.get("character"))
+	var used_s: Array = slots.map(func(s: Dictionary) -> Variant: return s.get("skin"))
+	var used_col: Array = slots.map(func(s: Dictionary) -> Variant: return s.get("color"))
+	var out: Dictionary = {"character": chars[slots.size() % chars.size()],
+			"skin": skins[slots.size() % skins.size()], "color": pal[slots.size() % pal.size()].to_html(false)}
+	for c in chars:
+		if c not in used_c:
+			out["character"] = c
+			break
+	for k in skins:
+		if k not in used_s:
+			out["skin"] = k
+			break
+	for col in pal:
+		if col.to_html(false) not in used_col:
+			out["color"] = col.to_html(false)
+			break
+	return out
+
+
+## Validates ids against Cosmetics and the colour as hex; bad / missing values take `fallback`.
+static func clean_cosmetics(d: Dictionary, fallback: Dictionary) -> Dictionary:
+	var col: String = str(d.get("color", "")).trim_prefix("#").to_lower()
+	return {
+		"character": str(d["character"]) if str(d.get("character", "")) in Cosmetics.ids("c") else fallback["character"],
+		"skin": str(d["skin"]) if str(d.get("skin", "")) in Cosmetics.ids("s") else fallback["skin"],
+		"color": col if col.length() == 6 and col.is_valid_hex_number() else fallback["color"],
+	}
+
+
+func set_cosmetics(peer_id: int, d: Dictionary) -> void:
+	var i: int = slot_of(peer_id)
+	if i >= 0:
+		slots[i].merge(clean_cosmetics(d, slots[i]), true)
 
 
 ## Host bot slots use negative peer ids. Humans always keep their existing slots.
@@ -68,7 +112,7 @@ func set_bots(count: int, skill: String) -> void:
 	for i in mini(clampi(count, 0, MAX_SLOTS - 1), MAX_SLOTS - slots.size()):
 		var pid: int = -i - 1
 		slots.append({"peer_id": pid, "name": "%s Bot %d" % [level.capitalize(), i + 1],
-				"ready": true, "is_bot": true, "bot_skill": level})
+				"ready": true, "is_bot": true, "bot_skill": level}.merged(default_cosmetics()))
 
 
 func remove_peer(peer_id: int) -> bool:
@@ -91,6 +135,14 @@ func reset_ready() -> void:
 		s.ready = bool(s.is_bot)
 
 
+## A leaver mid-match becomes a medium bot that keeps the look.
+func replace_with_bot(index: int) -> void:
+	var old: Dictionary = slots[index]
+	slots[index] = {"peer_id": -index - 1, "name": "Medium Bot", "ready": true, "is_bot": true,
+			"bot_skill": "medium", "character": old.get("character", "c1"),
+			"skin": old.get("skin", "s1"), "color": old.get("color", "e8665d")}
+
+
 func set_name(peer_id: int, p_name: String) -> void:
 	var i: int = slot_of(peer_id)
 	if i >= 0:
@@ -105,6 +157,7 @@ func apply_settings(d: Dictionary) -> void:
 	settings["rounds"] = clampi(int(settings.rounds), MIN_ROUNDS, MAX_ROUNDS)
 	settings["spells_enabled"] = bool(settings.spells_enabled)
 	settings["team_size"] = clampi(int(settings.team_size), 2, 3)
+	settings["rule_overrides"] = RuleFields.clean(settings.rule_overrides)  # Custom difficulty
 	if not settings.mode_values is Dictionary:
 		settings["mode_values"] = {}
 	var banned: Array[String] = []
@@ -132,7 +185,9 @@ func build_cfg(match_seed: int) -> Dictionary:
 	for i in slots.size():
 		ids.append(i)
 		players.append({"player_id": i, "peer_id": slots[i].peer_id, "name": slots[i].name,
-				"is_bot": slots[i].is_bot, "bot_skill": slots[i].get("bot_skill", "")})
+				"is_bot": slots[i].is_bot, "bot_skill": slots[i].get("bot_skill", ""),
+				"character": slots[i].get("character", "c1"), "skin": slots[i].get("skin", "s1"),
+				"color": slots[i].get("color", "e8665d")})
 	var cfg: Dictionary = settings.duplicate()
 	cfg.merge({"player_ids": ids, "players": players, "seed": match_seed, "online": true,
 			"local_player_id": 0})

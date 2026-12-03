@@ -1,0 +1,20 @@
+{
+ "format_version": 1,
+ "id": "c2",
+ "name": "Moth sage",
+ "description": "Lantern carrier with dusty wings",
+ "drawer": "drawer.gd",
+ "palette": {
+  "main": "6d6a8f",
+  "second": "d9cfe8",
+  "skin": "f3e3c0",
+  "extra": "f2c14e"
+ },
+ "frames": {
+  "idle": 1,
+  "cast": 1,
+  "react": 1,
+  "win": 1,
+  "lose": 1
+ }
+}

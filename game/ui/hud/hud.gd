@@ -50,23 +50,23 @@ func _process(delta: float) -> void:
 		return
 	var state: Dictionary = scene.mode.get_hud_state(Match.local_player_id)
 	_modehud.update(state, delta)
-	_info.text = "Round %d / %d\n%s" % [Match.round_index, Match.rounds,
+	_info.text = tr("HUD_ROUND_INFO") % [Match.round_index, Match.rounds,
 			"\n".join(HudFormat.rows(state) + HudFormat.royale_rows(state))]
 	_preview.set_kinds(tower.next_pieces(maxi(1, tower.rules.preview_count)))
 	if scene.spells != null:
 		var bag: Dictionary = scene.spells.inventory_for(Match.local_player_id)
 		var target: int = scene.spells.selected_target
-		_spells.text = "J Light: %s\nK Dark: %s\nTarget: %s (1–6)" % [
-			_pretty(bag.light), _pretty(bag.dark), str(target + 1) if target >= 0 else "none"]
+		_spells.text = tr("HUD_SPELLS") % [
+			_pretty(bag.light), _pretty(bag.dark), str(target + 1) if target >= 0 else tr("NONE")]
 	else:
 		_spells.text = ""
 	_tick_alert(_wind, delta)
 	_tick_alert(_tilt, delta)
 	var parts: PackedStringArray = []
 	if not _wind.is_empty():
-		parts.append("WIND %s %.1f s" % ["→" if _wind["dir"] > 0 else "←", _wind["left"]])
+		parts.append(tr("HUD_WIND") % ["→" if _wind["dir"] > 0 else "←", _wind["left"]])
 	if not _tilt.is_empty():
-		parts.append("TILT %s %.0f° %.1f s" % ["→" if _tilt["deg"] > 0.0 else "←", absf(_tilt["deg"]), _tilt["left"]])
+		parts.append(tr("HUD_TILT") % ["→" if _tilt["deg"] > 0.0 else "←", absf(_tilt["deg"]), _tilt["left"]])
 	_alert.text = "   ".join(parts)
 
 
@@ -142,19 +142,31 @@ func _build_pause() -> void:
 	box.name = "Box"
 	center.add_child(box)
 	var title := Label.new()
-	title.text = "Paused"
+	title.text = tr("PAUSED")
 	title.add_theme_font_size_override("font_size", 48)
 	box.add_child(title)
 	var resume := Button.new()
 	resume.name = "Resume"
 	_resume = resume
-	resume.text = "Resume"
+	resume.text = tr("RESUME")
 	resume.pressed.connect(_set_paused.bind(false))
 	box.add_child(resume)
+	var settings := Button.new()
+	settings.text = tr("MENU_SETTINGS")
+	settings.pressed.connect(_open_settings)
+	box.add_child(settings)
 	var menu := Button.new()
-	menu.text = "Main menu"
+	menu.text = tr("MAIN_MENU")
 	menu.pressed.connect(_to_menu)
 	box.add_child(menu)
+
+
+func _open_settings() -> void:
+	var s := SettingsScreen.new()
+	s.back_requested.connect(func() -> void:
+		s.queue_free()
+		_resume.grab_focus())
+	_pause.add_child(s)
 
 
 func _make_label(size: int, preset: Control.LayoutPreset, pos: Vector2) -> Label:
@@ -168,7 +180,7 @@ func _make_label(size: int, preset: Control.LayoutPreset, pos: Vector2) -> Label
 
 
 func _pretty(id: String) -> String:
-	return id.replace("_", " ").capitalize() if not id.is_empty() else "empty"
+	return id.replace("_", " ").capitalize() if not id.is_empty() else tr("EMPTY")
 
 
 func _build_dev() -> void:

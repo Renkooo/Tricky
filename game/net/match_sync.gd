@@ -32,25 +32,32 @@ signal slot_enabled_received(tower_id: int, slot: int, on: bool)  ## co-op: the 
 signal command_delivered(player_id: int, cmd: int, arg: int)  ## swapped command for the tower of `player_id`
 
 var swap := ControlSwap.new()  ## every peer (host broadcasts changes)
+var _srv: MatchSyncSrv  ## RPC receiver nodes (children, same names on every peer)
+var _cl: MatchSyncCl
 var _pending: Array[Callable] = []  ## host messages that arrived before Match.configure ran
 
 
 func _ready() -> void:
-	Net.peer_left.connect(_on_peer_left)
+	_srv = MatchSyncSrv.new()
+	_srv.name = "Srv"
+	add_child(_srv)
+	_cl = MatchSyncCl.new()
+	_cl.name = "Cl"
+	add_child(_cl)
 
 
 # ---- client -> host -------------------------------------------------------------------------
 
 func report_settled(pid: int, piece_id: int, top_cells: float) -> void:
 	if Match.is_client():
-		_srv_settled.rpc_id(Net.HOST_ID, pid, piece_id, top_cells)
+		_srv._srv_settled.rpc_id(Net.HOST_ID, pid, piece_id, top_cells)
 	else:
 		settled_reported.emit(pid, piece_id, top_cells)
 
 
 func report_dropped(pid: int, piece_id: int) -> void:
 	if Match.is_client():
-		_srv_dropped.rpc_id(Net.HOST_ID, pid, piece_id)
+		_srv._srv_dropped.rpc_id(Net.HOST_ID, pid, piece_id)
 	else:
 		dropped_reported.emit(pid, piece_id)
 
@@ -58,7 +65,7 @@ func report_dropped(pid: int, piece_id: int) -> void:
 ## Tower already throttles height_changed to Tuning.tower_height_interval (5 Hz), no extra throttle.
 func report_height(pid: int, height: float) -> void:
 	if Match.is_client():
-		_srv_height.rpc_id(Net.HOST_ID, pid, height)
+		_srv._srv_height.rpc_id(Net.HOST_ID, pid, height)
 	else:
 		height_reported.emit(pid, height)
 
@@ -66,7 +73,7 @@ func report_height(pid: int, height: float) -> void:
 ## Owner reports touching an orb; the host checks its id before granting a spell.
 func report_orb_claim(pid: int, orb_id: int) -> void:
 	if Match.is_client():
-		_srv_orb_claim.rpc_id(Net.HOST_ID, pid, orb_id)
+		_srv._srv_orb_claim.rpc_id(Net.HOST_ID, pid, orb_id)
 	else:
 		orb_claimed.emit(pid, orb_id)
 
@@ -74,7 +81,7 @@ func report_orb_claim(pid: int, orb_id: int) -> void:
 ## Cast request; the host validates inventory and target.
 func request_spell_cast(pid: int, kind: String, target: int) -> void:
 	if Match.is_client():
-		_srv_spell_cast.rpc_id(Net.HOST_ID, pid, kind, target)
+		_srv._srv_spell_cast.rpc_id(Net.HOST_ID, pid, kind, target)
 	else:
 		cast_requested.emit(pid, kind, target)
 
@@ -82,9 +89,9 @@ func request_spell_cast(pid: int, kind: String, target: int) -> void:
 ## Owner reports a vanished crumble cell; every peer's view drops it.
 func report_crumbled(pid: int, x: int, y: int) -> void:
 	if Match.is_client():
-		_srv_crumbled.rpc_id(Net.HOST_ID, pid, x, y)
+		_srv._srv_crumbled.rpc_id(Net.HOST_ID, pid, x, y)
 	else:
-		_announce_crumbled(pid, x, y)
+		announce_crumbled(pid, x, y)
 
 
 ## Player `src` produced a movement command. True = it was swapped / belongs to a tower simulated
@@ -95,9 +102,9 @@ func route_command(src: int, cmd: int, arg: int = 0) -> bool:
 	if dest == src and (not Match.online or TeamOwner.peer_of(src) == multiplayer.get_unique_id()):
 		return false
 	if Match.is_client():
-		_srv_command.rpc_id(Net.HOST_ID, cmd, arg)
+		_srv._srv_command.rpc_id(Net.HOST_ID, cmd, arg)
 	else:
-		_deliver(dest, cmd, arg)
+		deliver(dest, cmd, arg)
 	return true
 
 
@@ -133,7 +140,7 @@ func send_remove_piece(pid: int, piece_id: int) -> void:
 func send_slot_enabled(tid: int, slot: int, on: bool) -> void:
 	var peer: int = TeamOwner.peer_of(tid) if Match.online else -1
 	if peer > Net.HOST_ID:
-		_cl_slot_enabled.rpc_id(peer, tid, slot, on)
+		_cl._cl_slot_enabled.rpc_id(peer, tid, slot, on)
 	else:
 		slot_enabled_received.emit(tid, slot, on)
 
@@ -196,24 +203,24 @@ func clear_control_swap() -> void:
 
 func send_hud(states: Dictionary) -> void:
 	if Match.online and Net.is_host():
-		Net.send_unreliable(self, &"_cl_hud", 0, [states])
+		Net.send_unreliable(_cl, &"_cl_hud", 0, [states])
 
 
 func _broadcast(method: StringName, args: Array) -> void:
 	if Match.online and Net.is_host():
-		callv("rpc", [method] + args)
+		_cl.callv("rpc", [method] + args)
 
 
-func _announce_crumbled(pid: int, x: int, y: int) -> void:
+func announce_crumbled(pid: int, x: int, y: int) -> void:
 	_broadcast(&"_cl_crumbled", [pid, x, y])
 	platform_crumbled.emit(pid, x, y)
 
 
 ## Host: runs the swapped command on the owner of the target tower (locally or on its peer).
-func _deliver(target: int, cmd: int, arg: int) -> void:
+func deliver(target: int, cmd: int, arg: int) -> void:
 	var peer: int = TeamOwner.peer_of(target) if Match.online else -1
 	if Match.online and peer > Net.HOST_ID:
-		_cl_command.rpc_id(peer, target, cmd, arg)
+		_cl._cl_command.rpc_id(peer, target, cmd, arg)
 	else:
 		command_delivered.emit(target, cmd, arg)
 
@@ -237,167 +244,3 @@ func flush_pending() -> void:
 	_pending.clear()
 	for c in todo:
 		c.call()
-
-
-func _on_peer_left(peer: int) -> void:
-	var pid: int = Match.player_of_peer(peer)
-	if Match.online and Net.is_host() and pid >= 0:
-		print("[match_sync] player %d (peer %d) disconnected; host handing tower to bot" % [pid, peer])
-		Match.mark_left(pid)
-		player_left.emit(pid)
-
-
-func _sender_is(pid: int) -> bool:
-	return Net.is_host() and TeamOwner.owns(Match.player_of_peer(multiplayer.get_remote_sender_id()), pid)
-
-
-@rpc("any_peer", "reliable")
-func _srv_settled(pid: int, piece_id: int, top_cells: float) -> void:
-	if _sender_is(pid):
-		settled_reported.emit(pid, piece_id, top_cells)
-
-
-@rpc("any_peer", "reliable")
-func _srv_dropped(pid: int, piece_id: int) -> void:
-	if _sender_is(pid):
-		dropped_reported.emit(pid, piece_id)
-
-
-@rpc("any_peer", "reliable")
-func _srv_height(pid: int, height: float) -> void:
-	if _sender_is(pid):
-		height_reported.emit(pid, height)
-
-
-@rpc("any_peer", "reliable")
-func _srv_orb_claim(pid: int, orb_id: int) -> void:
-	if _sender_is(pid):
-		orb_claimed.emit(pid, orb_id)
-
-
-@rpc("any_peer", "reliable")
-func _srv_spell_cast(pid: int, kind: String, target: int) -> void:
-	if _sender_is(pid):
-		cast_requested.emit(pid, kind, target)
-
-
-@rpc("any_peer", "reliable")
-func _srv_crumbled(pid: int, x: int, y: int) -> void:
-	if _sender_is(pid):
-		_announce_crumbled(pid, x, y)
-
-
-@rpc("any_peer", "reliable")
-func _srv_command(cmd: int, arg: int) -> void:
-	if not Net.is_host() or not ControlSwap.swappable(cmd):
-		return
-	var src: int = Match.player_of_peer(multiplayer.get_remote_sender_id())
-	if src >= 0:
-		var dest: int = swap.target(src)
-		if dest != src or TeamOwner.peer_of(src) != multiplayer.get_remote_sender_id():
-			_deliver(dest, cmd, arg)
-
-
-@rpc("authority", "reliable")
-func _cl_command(pid: int, cmd: int, arg: int) -> void:
-	command_delivered.emit(pid, cmd, arg)
-
-
-@rpc("authority", "reliable")
-func _cl_slot_enabled(tid: int, slot: int, on: bool) -> void:
-	slot_enabled_received.emit(tid, slot, on)
-
-
-@rpc("authority", "reliable")
-func _cl_swap(a: int, b: int) -> void:
-	swap.set_pair(a, b)
-
-
-@rpc("authority", "reliable")
-func _cl_crumble(pid: int) -> void:
-	crumble_requested.emit(pid)
-
-
-@rpc("authority", "reliable")
-func _cl_crumbled(pid: int, x: int, y: int) -> void:
-	platform_crumbled.emit(pid, x, y)
-
-
-@rpc("authority", "reliable")
-func _cl_chaos_warning(event_id: String, in_s: float, params: Dictionary) -> void:
-	chaos_warning.emit(event_id, in_s, params)
-
-
-@rpc("authority", "reliable")
-func _cl_chaos_start(event_id: String, params: Dictionary) -> void:
-	chaos_started.emit(event_id, params)
-
-
-@rpc("authority", "reliable")
-func _cl_chaos_end(event_id: String) -> void:
-	chaos_ended.emit(event_id)
-
-
-@rpc("authority", "reliable")
-func _cl_round_start(round_index: int) -> void:
-	_when_ready(Match.net_round_start.bind(round_index))
-
-
-@rpc("authority", "reliable")
-func _cl_playing() -> void:
-	_when_ready(Match.net_playing)
-
-
-@rpc("authority", "reliable")
-func _cl_round_result(ranking: Array, points: Dictionary, stats: Dictionary) -> void:
-	var r: Array[int] = []
-	r.assign(ranking)
-	var p: Dictionary[int, int] = {}
-	p.assign(points)
-	_when_ready(Match.net_round_result.bind(r, p, stats))
-
-
-@rpc("authority", "reliable")
-func _cl_eliminated(pid: int) -> void:
-	eliminated.emit(pid)
-
-
-@rpc("authority", "reliable")
-func _cl_shift_up(pid: int, cells: int) -> void:
-	shift_up_received.emit(pid, cells)
-
-
-@rpc("authority", "reliable")
-func _cl_remove_piece(pid: int, piece_id: int) -> void:
-	remove_piece_received.emit(pid, piece_id)
-
-
-@rpc("authority", "reliable")
-func _cl_stop_spawning(pid: int) -> void:
-	stop_spawning_received.emit(pid)
-
-
-@rpc("authority", "reliable")
-func _cl_orb_spawn(pid: int, id: int, kind: String, x: float, y: float) -> void:
-	orb_spawned.emit(pid, id, kind, x, y)
-
-
-@rpc("authority", "reliable")
-func _cl_orb_remove(pid: int, id: int) -> void:
-	orb_removed.emit(pid, id)
-
-
-@rpc("authority", "reliable")
-func _cl_inventory(pid: int, light: String, dark: String) -> void:
-	inventory_received.emit(pid, light, dark)
-
-
-@rpc("authority", "reliable")
-func _cl_spell_effect(id: String, target: int, params: Dictionary, strength: float) -> void:
-	spell_applied.emit(id, target, params, strength)
-
-
-@rpc("authority", "unreliable_ordered")
-func _cl_hud(states: Dictionary) -> void:
-	Net.note_rx(var_to_bytes(states).size())
-	hud_received.emit(states)

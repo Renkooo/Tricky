@@ -68,3 +68,18 @@ static func make_teams(player_ids: Array[int], size: int) -> Array:
 		team.assign(player_ids.slice(i, i + n))
 		out.append(team)
 	return out
+
+
+## Round context of match `m` (the Match autoload): mode values = mode < map < difficulty < host overrides.
+static func make_context(m: Node, mode_def: Dictionary, map_def: Dictionary, host_vals: Dictionary) -> MatchContext:
+	var c := MatchContext.new()
+	c.mode_id = m.mode_id
+	c.rules = m.rules
+	c.map = map_def
+	c.player_ids = m.player_ids
+	if mode_def.get("teams", false):
+		c.teams = make_teams(m.player_ids, m.team_size)
+	c.mode_values = MatchContext.merge_mode_values(mode_def, map_def, m.difficulty_id)
+	c.mode_values.merge(host_vals, true)
+	c.seed_value = hash([m.match_seed, m.round_index]) & 0x7fffffff
+	return c

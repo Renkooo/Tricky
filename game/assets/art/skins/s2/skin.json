@@ -1,0 +1,10 @@
+{
+ "format_version": 1,
+ "id": "s2",
+ "name": "Mossy stone",
+ "style": "stone",
+ "shader_skin": 1,
+ "tint_mode": "blend",
+ "tint_amount": 0.35,
+ "outline_color": "3d291f"
+}

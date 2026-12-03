@@ -53,6 +53,10 @@ func _ready() -> void:
 	_clients = maxi(int(_args.get("clients", 1)), 1)
 	_bots = clampi(int(_args.get("bots", 0)), 0, LobbyState.MAX_SLOTS - 1 - _clients)
 	Net.set_player_name(_role)
+	if _args.has("look"):  # QA: look=c3,s4,ff0000 -> in-memory only (never saved to settings.cfg)
+		var lk: PackedStringArray = _args["look"].split(",")
+		for i in 3:
+			Settings.config.set_value("player", ["character", "skin", "color"][i], lk[i])
 	Net.set_sim(int(_args.get("latency", 0)), float(_args.get("loss", 0.0)))
 	Net.lobby.match_starting.connect(_on_match_starting)
 	Match.phase_changed.connect(_on_phase)
@@ -112,6 +116,9 @@ func _on_match_starting(cfg: Dictionary) -> void:
 
 func _on_phase(phase: int) -> void:
 	print("[%s] phase -> %s" % [_role, Match.Phase.keys()[phase]])
+	if phase == Match.Phase.PLAYING:
+		print("[%s] LOOKS %s" % [_role, Match.players.map(func(p: Dictionary) -> String:
+				return "%s/%s/%s" % [p.get("character"), p.get("skin"), p.get("color")])])
 	if phase == Match.Phase.PLAYING and _role == "client":
 		_driving = true
 	elif phase == Match.Phase.PLAYING and _role == "host" and _spell_check:

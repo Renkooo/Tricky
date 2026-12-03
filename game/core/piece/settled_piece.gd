@@ -43,6 +43,10 @@ func setup(p_id: int, p_kind: int, p_rot_index: int, rules: RuleSet, xform: Tran
 	set_scale_factor(1.0)
 
 
+func _ready() -> void:
+	PieceSkin.apply(self, material_id)
+
+
 func _add_shape(shape: Shape2D) -> void:
 	var cs := CollisionShape2D.new()
 	cs.shape = shape
@@ -74,6 +78,7 @@ func swap_material(id: String, rules: RuleSet) -> void:
 	material_id = id
 	physics_material_override = build_material(rules, id)
 	_tint = MaterialDB.tint(id)
+	PieceSkin.apply(self, id)
 	queue_redraw()
 
 
@@ -118,10 +123,12 @@ func _draw() -> void:
 		var ctr: Vector2 = (_cell_centers[0] + _cell_centers[3]) * 0.5
 		var rad: float = PieceDefs.box_size(kind) * Grid.CELL * 0.5 * _scale
 		draw_circle(ctr, rad, col)
-		draw_arc(ctr, rad, 0.0, TAU, 32, col.darkened(0.4), 2.0)
+		if material == null:
+			draw_arc(ctr, rad, 0.0, TAU, 32, col.darkened(0.4), 2.0)
 		draw_line(ctr, ctr + Vector2(rad, 0.0), col.darkened(0.4), 2.0)  # spoke shows the roll
 		return
 	for c in _cell_centers:
 		var r := Rect2(c - Vector2.ONE * Grid.CELL * 0.5 * _scale, Vector2.ONE * Grid.CELL * _scale)
 		draw_rect(r, col)
-		draw_rect(r, col.darkened(0.4), false, 2.0)
+		if material == null:
+			draw_rect(r, col.darkened(0.4), false, 2.0)

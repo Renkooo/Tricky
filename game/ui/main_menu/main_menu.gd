@@ -18,8 +18,20 @@ func _ready() -> void:
 	%EditorButton.visible = OS.is_debug_build() or "--editor" in OS.get_cmdline_args() \
 			or "--editor" in OS.get_cmdline_user_args()  # dev tool
 	%EditorButton.pressed.connect(EditorSession.open_from.bind(self))
+	%CampaignButton.disabled = true  # no campaign levels yet
+	%CampaignButton.tooltip_text = tr("MENU_COMING_SOON")
+	%SettingsButton.pressed.connect(open_settings)
 	%QuitButton.pressed.connect(get_tree().quit)
 	%SoloButton.grab_focus()
+
+
+## Shows the settings screen over the menu; focus returns to its button afterwards.
+func open_settings() -> void:
+	var s := SettingsScreen.new()
+	s.back_requested.connect(func() -> void:
+		s.queue_free()
+		%SettingsButton.grab_focus())
+	add_child(s)
 
 
 func _unhandled_key_input(e: InputEvent) -> void:

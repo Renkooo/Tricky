@@ -20,27 +20,27 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.custom_minimum_size.x = 560.0
 	center.add_child(box)
-	_label(box, "Match over" if final else "Round %d / %d" % [Match.round_index, Match.rounds], 48)
+	_label(box, tr("RESULTS_MATCH_OVER") if final else tr("ROUND_OF") % [Match.round_index, Match.rounds], 48)
 	if not Match.round_results.is_empty():
-		_label(box, "Round ranking", 24)
+		_label(box, tr("RESULTS_ROUND_RANKING"), 24)
 		_label(box, "\n".join(round_lines()), 20)
-	_label(box, "Overall standings", 24)
+	_label(box, tr("RESULTS_STANDINGS"), 24)
 	_label(box, "\n".join(standing_lines()), 20)
 	var first: Button
 	var online: bool = Net.is_online()
 	if not final:
 		if not online or Net.is_host():
-			first = _button(box, "Next round", "next")
+			first = _button(box, tr("RESULTS_NEXT"), "next")
 		else:
-			_label(box, "Waiting for host…", 24)
+			_label(box, tr("RESULTS_WAITING"), 24)
 	elif online:
-		first = _button(box, "Back to lobby", "lobby")
+		first = _button(box, tr("RESULTS_BACK_LOBBY"), "lobby")
 	else:
-		first = _button(box, "Play again", "again")
+		first = _button(box, tr("RESULTS_AGAIN"), "again")
 	if first == null:
-		_button(box, "Leave", "menu").grab_focus()
+		_button(box, tr("LEAVE"), "menu").grab_focus()
 		return
-	_button(box, "Leave" if online else "Main menu", "menu")
+	_button(box, tr("LEAVE") if online else tr("MAIN_MENU"), "menu")
 	first.grab_focus()
 
 
@@ -51,7 +51,7 @@ func round_lines() -> Array[String]:
 	var ranking: Array[int] = r["ranking"]
 	for i in ranking.size():
 		var id: int = ranking[i]
-		out.append("%d. %s  +%d pts   %s" % [i + 1, _name(id), int(r["points"].get(id, 0)),
+		out.append(tr("RESULTS_ROW_ROUND") % [i + 1, _name(id), int(r["points"].get(id, 0)),
 				HudFormat.stats_text(r["stats"].get(id, {}))])
 	return out
 
@@ -59,7 +59,7 @@ func round_lines() -> Array[String]:
 func standing_lines() -> Array[String]:
 	var out: Array[String] = []
 	for s in Match.get_standings():
-		out.append("%d. %s  %d pts" % [s["rank"], _name(s["player_id"]), s["score"]])
+		out.append(tr("RESULTS_ROW_TOTAL") % [s["rank"], _name(s["player_id"]), s["score"]])
 	return out
 
 
