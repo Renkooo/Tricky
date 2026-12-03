@@ -15,7 +15,8 @@ _Last update: 2026-12-03_
 | M4 spells & orbs | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
 | M5 bots + Training | 🟡 code done + automated QA; waiting for René's playtest of bot feel and disconnect takeover |
 | M6 more modes (Co-op, Sabotage, Battle royale, Chaos) | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
-| M7–M10 | not started |
+| M7 map editor | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
+| M8–M10 | not started |
 
 ## Environment
 - Godot 4.7.2 (`/opt/homebrew/bin/godot`, Homebrew cask), export templates 4.7.2 installed on René's Mac.
@@ -44,6 +45,7 @@ _Last update: 2026-12-03_
 - Physics fine-tuning postponed ("doladíme potom").
 
 ## Open items / known issues
+- M7/M6: Chaos with René's settings (wind/tilt 0.5 + events) — Hard bot rarely holds the finish (noisy, 0–2/3); see-saw now 0.15 deg/load, max 10°. Needs René's human playtest. Stale user-data copies were shadowing repo maps/presets until 2026-12-03 (fixed; backup in ~/Library/Application Support/Tricky/stale_defaults_backup_2026-12-03) — earlier M5/M6 bot numbers were measured with stale presets.
 - M6: Chaos is not winnable for Hard bots (max wind+tilt+events beat friction; works with them off) — René to decide (lower finish / soften). Network smokes (5 players) passed for all new modes but no full round was played to the end over the network. Two bots on one co-op tower still drop pieces. Meteors not in snapshots; remote views show crumble without the 1 s shake; non-owner co-op teammates have relay latency; Mirror spell does not affect relayed co-op teammates. Files over 250 lines: net/match_sync.gd 403, core/tower/tower.gd 333, spells/spell_system.gd 267, autoload/Match.gd 260 (split in M8).
 - M3 not yet tested by humans over a real network (Tailscale) or Mac↔Windows.
 - M4 needs visual/feel testing of all effects and orb placement; headless 3-player race with 100 ms / 5 % loss passed.
@@ -55,4 +57,4 @@ _Last update: 2026-12-03_
 - `MatchOptions` duplicates SoloSetup option logic (refactor in M8).
 
 ## Next step
-After René tests M6 (and M3–M5 over Tailscale), take feedback; then **M7 map editor**.
+After René tests M7 (and M6, M3–M5 over Tailscale), take feedback; then **M8 UI, settings, cosmetics**.
