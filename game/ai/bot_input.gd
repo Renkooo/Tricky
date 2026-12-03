@@ -11,7 +11,11 @@ signal command(cmd: int, arg: int)
 
 ## Dev/tuning only (bot_eval.gd): {"w.<weight>": v, "p.<profile key>": v} overrides of bot_profiles.json.
 static var overrides: Dictionary = {}
+static var dev_stub: bool = false  ## perf measurement only: skip the search, aim at the platform origin
 
+static var _search_frame: int = -1  ## frame of the last search: at most one per frame across all bots
+
+const LOOKAHEAD_SLICE := 2  ## lookahead candidates re-scored per frame (keeps a frame's bot work ~5 ms)
 const AWAY_MARGIN_HALF_COLS := 4  ## clear distance from the platform edge when dumping a piece
 const COOP_WATCH_COLS := 2  ## half-cell columns around the target watched for changes (co-op)
 const SURFACE_EPS := 0.3  ## cells the surface may move before the plan is redone
@@ -39,6 +43,7 @@ var _locked: bool = false  ## re-planned in place: no more sideways moves for th
 var _delay: float = 0.0
 var _action: float = 0.0
 var _cast_delay: float = 2.0
+var _pending: Dictionary = {}  ## lookahead re-scoring in progress: {options, next_kind, hints, from}
 
 
 func setup(p_tower: Tower, p_mode: GameMode, p_skill: String, seed_value: int) -> void:
@@ -77,6 +82,7 @@ func _process(delta: float) -> void:
 	if piece.id != _piece_id:
 		_piece_id = piece.id
 		plan = {}
+		_pending = {}
 		_locked = false
 		command.emit(PlayerInput.Cmd.SOFT_DROP_OFF, 0)
 		_delay = float(_profile.think_s)
@@ -84,20 +90,36 @@ func _process(delta: float) -> void:
 	_delay -= delta
 	if _delay > 0.0:
 		return
-	if plan.is_empty() and not _plan(piece):
+	if not _pending.is_empty() and _budget_ok():
+		_advance_lookahead(piece)
+	if plan.is_empty() and not _pending.is_empty():
+		return
+	if plan.is_empty() and (not _budget_ok() or not _plan(piece)):
 		return
 	if tower.slot_count() > 1 and plan.has("half_x"):  # co-op: tell the teammate which columns are taken
 		tower.set_meta(BotHints.target_key(slot), [int(plan.half_x), int(plan.half_x) + 2 * PieceDefs.box_size(piece.kind, piece.variant), piece.id])
 	_action -= delta
 	if _action <= 0.0:
 		_action = float(_profile.action_s)
-		if not _locked and _surface_changed():
+		if not _locked and _pending.is_empty() and _surface_changed() and _budget_ok():
 			_plan(piece)  # the tower moved (settling / toppling pieces): aim again
 		_step(piece)
 
 
+## One search per rendered frame over all bots (a search is a few ms; think_s delays hide the wait).
+func _budget_ok() -> bool:
+	var frame: int = Engine.get_process_frames()
+	if _search_frame == frame:
+		return false
+	_search_frame = frame
+	return true
+
+
 ## Searches a target for the piece. False = nothing reachable (piece just falls).
 func _plan(piece: ControlledPiece) -> bool:
+	if dev_stub:
+		plan = {"rot": piece.rot_index, "half_x": 0, "x": 0.0, "stable": true}
+		return true
 	var t0: int = Time.get_ticks_usec()
 	_surface = BotHeightmap.build(_map, tower.get_settled_pieces())
 	var hints: Dictionary = _hints()
@@ -107,11 +129,32 @@ func _plan(piece: ControlledPiece) -> bool:
 	if bool(hints.get("clear", false)):
 		plan = _away_plan(piece)
 		return true
-	var options: Array[Dictionary] = PlacementSearch.search(piece.kind, piece.variant, _surface, hints, next_kind)
+	hints = PlacementSearch.prepare(hints)
+	var options: Array[Dictionary] = PlacementSearch.base_search(piece.kind, piece.variant, _surface, hints)
 	decide_usec += Time.get_ticks_usec() - t0
 	decisions += 1
 	if options.is_empty():
 		return false
+	if next_kind >= 0:  # the lookahead is spread over the next frames
+		_pending = {"options": options, "next_kind": next_kind, "hints": hints, "from": 0}
+		return false
+	return _choose(piece, options)
+
+
+func _advance_lookahead(piece: ControlledPiece) -> void:
+	var t0: int = Time.get_ticks_usec()
+	var options: Array[Dictionary] = _pending.options
+	var from: int = int(_pending.from)
+	PlacementSearch.rescore_ahead(options, from, LOOKAHEAD_SLICE, int(_pending.next_kind), _pending.hints)
+	_pending.from = from + LOOKAHEAD_SLICE
+	decide_usec += Time.get_ticks_usec() - t0
+	if int(_pending.from) >= mini(PlacementSearch.lookahead_count(_pending.hints), options.size()):
+		_pending = {}
+		PlacementSearch.sort_results(options)
+		_choose(piece, options)
+
+
+func _choose(piece: ControlledPiece, options: Array[Dictionary]) -> bool:
 	var dump: float = float(_profile.get("wheel_dump_score", -INF))  # Hard: a wheel that would ruin the tower rolls off
 	if piece.kind == PieceDefs.Kind.WHEEL and float(options[0].score) < dump:
 		plan = _away_plan(piece)

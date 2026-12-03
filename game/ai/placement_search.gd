@@ -17,17 +17,41 @@ const DEFAULT_WEIGHTS := {"rise": 1.0, "top": 0.0, "holes": 1.5, "overhang": 1.0
 ## best reply of the next piece (hints.ahead_top / weights.ahead).
 static func search(kind: int, variant: int, surface: Array[float], hints: Dictionary = {},
 		next_kind: int = -1) -> Array[Dictionary]:
+	hints = prepare(hints)
+	var results: Array[Dictionary] = base_search(kind, variant, surface, hints)
+	if next_kind >= 0:
+		rescore_ahead(results, 0, lookahead_count(hints), next_kind, hints)
+		_sort(results)
+	return results
+
+
+## Hints with the merged weights cached once per search (not per candidate).
+static func prepare(hints: Dictionary) -> Dictionary:
+	if hints.has("_w"):
+		return hints
+	hints = hints.duplicate()
+	hints["_w"] = DEFAULT_WEIGHTS.merged(hints.get("weights", {}), true)
+	return hints
+
+
+static func lookahead_count(hints: Dictionary) -> int:
+	return int(hints.get("ahead_top", 8))
+
+
+## Placements without lookahead, best first. `hints` from prepare().
+static func base_search(kind: int, variant: int, surface: Array[float], hints: Dictionary) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
 	var seen: Dictionary = {}
 	for rot in PieceDefs.ROTATIONS:
 		var cells: Array[Vector2i] = PieceDefs.cells(kind, rot, variant)
+		var cells_key: String = str(cells)
 		var min_x: int = 1000
 		var max_x: int = -1000
 		for c in cells:
 			min_x = mini(min_x, c.x)
 			max_x = maxi(max_x, c.x)
 		for half_x in range(-min_x * 2, surface.size() - (max_x + 1) * 2 + 1):
-			var key: String = "%s:%d" % [str(cells), half_x]  # rotations that look alike
+			var key: String = "%s:%d" % [cells_key, half_x]  # rotations that look alike
 			if seen.has(key):
 				continue
 			seen[key] = true
@@ -35,13 +59,24 @@ static func search(kind: int, variant: int, surface: Array[float], hints: Dictio
 			if not cand.is_empty():
 				results.append(cand)
 	_sort(results)
-	if next_kind >= 0:
-		var ahead: float = float(DEFAULT_WEIGHTS.merged(hints.get("weights", {}), true).ahead)
-		for cand: Dictionary in results.slice(0, int(hints.get("ahead_top", 8))):
-			var reply: Array[Dictionary] = search(next_kind, PieceDefs.Variant.NORMAL, cand.projected, hints)
-			cand.score += ahead * (float(reply[0].score) if not reply.is_empty() else -LOST_PIECE_PENALTY)
-		_sort(results)
 	return results
+
+
+## Adds the best reply of the next piece to results[from, from + count) (call _sort / sort_results after).
+static func rescore_ahead(results: Array[Dictionary], from: int, count: int, next_kind: int, hints: Dictionary) -> void:
+	var ahead: float = float(hints._w.ahead)
+	for i in range(from, mini(from + count, results.size())):
+		var cand: Dictionary = results[i]
+		var reply: Array[Dictionary] = base_search(next_kind, PieceDefs.Variant.NORMAL, cand.projected, hints)
+		cand.score += ahead * (float(reply[0].score) if not reply.is_empty() else -LOST_PIECE_PENALTY)
+
+
+static func sort_results(results: Array[Dictionary]) -> void:
+	_sort(results)
+
+
+static func _w(hints: Dictionary) -> Dictionary:
+	return hints._w if hints.has("_w") else DEFAULT_WEIGHTS.merged(hints.get("weights", {}), true)
 
 
 static func _sort(results: Array[Dictionary]) -> void:
@@ -62,7 +97,7 @@ static func evaluate(cells: Array[Vector2i], rot: int, half_x: int, surface: Arr
 	fit.wedge = _wedged(rows, landing, surface)
 	var top: float = BotHeightmap.top(fit.projected)
 	var com: float = float(half_x) + _mean_x(cells)
-	var margin: float = float(DEFAULT_WEIGHTS.merged(hints.get("weights", {}), true).com_margin)
+	var margin: float = float(_w(hints).com_margin)
 	var stable: bool = com >= float(fit.sup_lo) + margin and com <= float(fit.sup_hi) + 1.0 - margin
 	var out: Dictionary = {"rot": rot, "half_x": half_x, "x": float(half_x) * Grid.HALF_CELL,
 			"stable": stable, "land": landing, "holes": fit.holes, "overhang": fit.overhang, "top": top,
@@ -73,7 +108,7 @@ static func evaluate(cells: Array[Vector2i], rot: int, half_x: int, surface: Arr
 
 static func _score(cand: Dictionary, fit: Dictionary, surface: Array[float], com: float,
 		cells: Array[Vector2i], hints: Dictionary) -> float:
-	var w: Dictionary = DEFAULT_WEIGHTS.merged(hints.get("weights", {}), true)
+	var w: Dictionary = _w(hints)
 	var span: Vector2 = hints.get("span", Vector2(0.0, surface.size()))
 	var middle: float = float(hints.get("middle", (span.x + span.y) * 0.5))
 	var rise: float = maxf(float(cand.top) - BotHeightmap.top(surface), 0.0)
@@ -137,14 +172,20 @@ static func _lean(cells: Array[Vector2i], half_x: int, landing: float, top: floa
 	var top_sum: float = 0.0
 	var top_n: float = 0.0
 	var window: float = float(hints.get("top_rows", 4.0))
-	var points: Array = hints.get("mass", []).duplicate()
-	for c in cells:
-		points.append(Vector2(float(half_x + c.x * 2 + 1), landing - float(c.y) - 0.5))
-	for p: Vector2 in points:
+	var top_min: float = top - window
+	for p: Vector2 in hints.get("mass", []):
 		all_sum += p.x
 		all_n += 1.0
-		if p.y >= top - window:
+		if p.y >= top_min:
 			top_sum += p.x
+			top_n += 1.0
+	for c in cells:
+		var px: float = float(half_x + c.x * 2 + 1)
+		var py: float = landing - float(c.y) - 0.5
+		all_sum += px
+		all_n += 1.0
+		if py >= top_min:
+			top_sum += px
 			top_n += 1.0
 	return (absf(all_sum / all_n - middle) + absf(top_sum / maxf(top_n, 1.0) - middle)) * 0.5
 

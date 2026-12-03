@@ -126,3 +126,20 @@ func test_seesaw_map_pivot_column_and_plank_level_heightmap() -> void:
 	for col in range(4, 16):  # the hinge cell under the plank must not open a gap
 		assert_eq(surface[col], 1.0)
 	assert_eq(BotHeightmap.platform_span(map), Vector2(4, 16))
+
+
+func test_sliced_lookahead_matches_full_search() -> void:
+	var surface: Array[float] = _flat(2, 18)
+	surface[5] = 2.0
+	surface[6] = 2.0
+	var hints: Dictionary = _hints(Vector2(2, 18))
+	var full: Array[Dictionary] = PlacementSearch.search(PieceDefs.Kind.L, 0, surface, hints, PieceDefs.Kind.T)
+	var h: Dictionary = PlacementSearch.prepare(hints)
+	var sliced: Array[Dictionary] = PlacementSearch.base_search(PieceDefs.Kind.L, 0, surface, h)
+	for from in range(0, PlacementSearch.lookahead_count(h), 2):
+		PlacementSearch.rescore_ahead(sliced, from, 2, PieceDefs.Kind.T, h)
+	PlacementSearch.sort_results(sliced)
+	assert_eq(sliced.size(), full.size())
+	for i in 5:
+		assert_eq([sliced[i].rot, sliced[i].half_x, sliced[i].score], [full[i].rot, full[i].half_x, full[i].score])
+	assert_eq(PlacementSearch.search(PieceDefs.Kind.L, 0, surface, hints, PieceDefs.Kind.T)[0].half_x, full[0].half_x)
