@@ -105,7 +105,7 @@ func crumble_next() -> bool             # crumbles the next crumble cell (outerm
 func crumble_cells_left() -> int        # crumble cells that have not started crumbling
 func crumbling_cells() -> Array[Vector2i]  # map cells in their 1 s warning
 func slot_target(slot) -> Vector2i / set_slot_target(slot, cols: Vector2i)  # co-op: columns a slot plans to use ((-1,-1) = none); falls back to meta bot_target_<slot>
-func platform_angle() -> float          # see-saw angle in rad (0 without a `pivot` cell). Pivot map: solid cells = one RigidBody2D "Seesaw" on a PinJoint2D at the pivot cell centre (mass/damp/max angle in tuning.json "platform"); at rest same coordinates as a static platform
+func platform_angle() -> float          # see-saw angle in rad (0 without a `pivot` cell). Pivot map: solid cells = one kinematic AnimatableBody2D "Seesaw" turning about the pivot cell centre; its angle eases towards the load moment (piece mass x plank-frame offset) x `seesaw_deg_per_load`, clamped to `seesaw_max_deg` (tuning.json "platform"); at rest same coordinates as a static platform
 func set_gravity_scale(f: float) -> void   # chaos: settled pieces' gravity_scale + falling piece's fall speed (1.0 reverts)
 func set_material_all(id: String) -> void; func restore_materials() -> void   # chaos: all settled (and newly landing) pieces take material id until restore
 func set_piece_scale(f: float) -> void  # chaos growth: scales settled pieces' collision + look about their centroid (1.0 reverts)

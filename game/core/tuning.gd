@@ -37,10 +37,10 @@ static var tower_stable_speed: float = 20.0  ## px/s, slower pieces count for th
 static var tower_height_interval: float = 0.2
 # --- platform ---
 static var platform_crumble_warning: float = 1.0  ## s a crumble cell shakes before it vanishes
-static var platform_seesaw_mass: float = 20.0  ## mass of the whole see-saw plank (pieces are ~1 per cell)
-static var platform_seesaw_angular_damp: float = 3.0  ## higher = slower, calmer tilting
+static var platform_seesaw_deg_per_load: float = 0.6  ## degrees of tilt per (piece mass x cells from the hinge)
+static var platform_seesaw_follow_rate: float = 2.0  ## 1/s, how fast the plank eases to its target angle
 static var platform_seesaw_max_deg: float = 20.0  ## largest see-saw angle each way
-static var platform_seesaw_self_right_cells: float = 4.0  ## plank centre of mass this far below the hinge; higher = returns to level harder
+static var platform_seesaw_max_speed_deg: float = 25.0  ## degrees per second, fastest tilting
 # --- chaos ---
 static var chaos_meteor_mass: float = 12.0
 static var chaos_meteor_radius_cells: float = 0.8
