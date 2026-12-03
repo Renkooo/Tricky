@@ -83,6 +83,17 @@ func test_seesaw_balanced_load_stays_roughly_level() -> void:
 	assert_lt(absf(_tower.platform_angle()), 0.08)
 
 
+func test_seesaw_never_tilts_past_max_angle() -> void:
+	_make("chaos_storm_seesaw")
+	_tower.spawning_enabled = false
+	_tower._current.queue_free()
+	_tower._current = null
+	for i in 4:  # heavy load on the right end
+		_land_free(Vector2(6 * Grid.CELL, (-4 - 2 * i) * Grid.CELL))
+	await wait_seconds(3.0)
+	assert_lt(absf(_tower.platform_angle()), deg_to_rad(Tuning.platform_seesaw_max_deg) + 0.02)
+
+
 func _land_free(pos: Vector2) -> void:
 	var p := SettledPiece.new()
 	p.setup(_tower.settled_count() + 100, PieceDefs.Kind.O, 0, _tower.rules, Transform2D(0.0, pos), Vector2.ZERO)

@@ -101,6 +101,7 @@ func angle() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	_clamp_seesaw()
 	for i in range(_warning.size() - 1, -1, -1):
 		var w: Dictionary = _warning[i]
 		var cell: Vector2i = w["cell"]
@@ -141,8 +142,8 @@ func _build_seesaw(owner_node: Node2D) -> void:
 	seesaw.mass = Tuning.platform_seesaw_mass
 	seesaw.angular_damp = Tuning.platform_seesaw_angular_damp
 	seesaw.can_sleep = false
-	seesaw.center_of_mass_mode = RigidBody2D.CENTER_OF_MASS_MODE_CUSTOM  # empty plank balances on the hinge
-	seesaw.center_of_mass = Vector2.ZERO
+	seesaw.center_of_mass_mode = RigidBody2D.CENTER_OF_MASS_MODE_CUSTOM  # empty plank rests level
+	seesaw.center_of_mass = Vector2(0.0, Tuning.platform_seesaw_self_right_cells * Grid.CELL)  # below the hinge = self-righting
 	owner_node.add_child(seesaw)
 	joint = PinJoint2D.new()
 	joint.position = pivot_px
@@ -153,6 +154,22 @@ func _build_seesaw(owner_node: Node2D) -> void:
 	joint.angular_limit_enabled = true
 	joint.angular_limit_lower = -lim
 	joint.angular_limit_upper = lim
+
+
+## The joint's angular limit is soft in Godot physics (planks reached 65 deg), so hard-clamp the
+## plank at +-seesaw_max_deg and stop it from turning further out.
+func _clamp_seesaw() -> void:
+	if seesaw == null:
+		return
+	var lim: float = deg_to_rad(Tuning.platform_seesaw_max_deg)
+	var r: float = seesaw.rotation
+	if absf(r) <= lim:
+		return
+	var rid: RID = seesaw.get_rid()
+	var t := Transform2D(signf(r) * lim, seesaw.position)
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, t)
+	if signf(seesaw.angular_velocity) == signf(r):
+		PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_ANGULAR_VELOCITY, 0.0)
 
 
 func _add_poly(cell: Vector2i, parent: Node2D) -> void:

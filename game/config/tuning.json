@@ -44,11 +44,12 @@
     "das_interval": 0.05
   },
   "platform": {
-    "_help": "crumble_warning = seconds a crumble cell shakes before it vanishes. seesaw_mass = mass of the whole see-saw plank (pieces weigh about 1 per cell). seesaw_angular_damp = higher means slower, calmer tilting. seesaw_max_deg = largest tilt angle each way.",
+    "_help": "crumble_warning = seconds a crumble cell shakes before it vanishes. seesaw_mass = mass of the whole see-saw plank (pieces weigh about 1 per cell). seesaw_angular_damp = higher means slower, calmer tilting. seesaw_max_deg = largest tilt angle each way. seesaw_self_right_cells = how far below the hinge the plank's centre of mass sits; higher means it returns to level harder (0 = tips freely).",
     "crumble_warning": 1.0,
     "seesaw_mass": 20,
     "seesaw_angular_damp": 3,
-    "seesaw_max_deg": 20
+    "seesaw_max_deg": 20,
+    "seesaw_self_right_cells": 4
   },
   "chaos": {
     "_help": "meteor_mass / meteor_radius_cells / meteor_speed (px/s) = the falling meteor.",

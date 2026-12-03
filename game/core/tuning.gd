@@ -40,6 +40,7 @@ static var platform_crumble_warning: float = 1.0  ## s a crumble cell shakes bef
 static var platform_seesaw_mass: float = 20.0  ## mass of the whole see-saw plank (pieces are ~1 per cell)
 static var platform_seesaw_angular_damp: float = 3.0  ## higher = slower, calmer tilting
 static var platform_seesaw_max_deg: float = 20.0  ## largest see-saw angle each way
+static var platform_seesaw_self_right_cells: float = 4.0  ## plank centre of mass this far below the hinge; higher = returns to level harder
 # --- chaos ---
 static var chaos_meteor_mass: float = 12.0
 static var chaos_meteor_radius_cells: float = 0.8
