@@ -3,7 +3,7 @@ extends Node2D
 ## Thin purple milestone lines inside one tower frame (child of a Tower or RemoteTowerView).
 ## Rows are heights in cells (like TowerLines). A claimed line dims and sparkles once.
 
-const COLOR := Color(0.72, 0.45, 1.0)
+const COLOR := Color(0.66, 0.3, 1.0)  ## vivid purple: readable on every background
 const FLASH_S := 1.2
 
 var _rows: Array[float] = []
@@ -40,13 +40,15 @@ func _draw() -> void:
 	for i in _rows.size():
 		var y: float = -(_rows[i] + 1.0) * Grid.CELL
 		var left: float = _flash.get(i, 0.0)
-		var a: float = 0.16 if i < _claimed else 0.5
-		var w: float = 1.5
+		var a: float = 0.2 if i < _claimed else 0.9
+		var w: float = 3.0
 		if left > 0.0:
 			var t: float = left / FLASH_S
-			a = lerpf(0.16, 1.0, t)
-			w = lerpf(1.5, 5.0, t)
+			a = lerpf(0.2, 1.0, t)
+			w = lerpf(3.0, 6.0, t)
 			for k in 6:  # sparkles drifting up along the line
 				var x: float = fposmod(float(k) * 0.37 + float(i) * 0.11, 1.0) * _width_px
 				draw_circle(Vector2(x, y - (1.0 - t) * 26.0 * (0.5 + 0.1 * k)), 2.5 * t, Color(COLOR, t))
-		draw_dashed_line(Vector2(0.0, y), Vector2(_width_px, y), Color(COLOR, a), w, 10.0)
+		if i >= _claimed:  # soft glow under an unclaimed line
+			draw_line(Vector2(0.0, y), Vector2(_width_px, y), Color(COLOR, 0.25), w * 3.0)
+		draw_dashed_line(Vector2(0.0, y), Vector2(_width_px, y), Color(COLOR, a), w, 12.0)
