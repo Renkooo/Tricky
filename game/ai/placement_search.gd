@@ -8,7 +8,8 @@ extends RefCounted
 const LOST_PIECE_PENALTY := 50.0  ## lookahead score when the next piece has nowhere to go
 const SUPPORT_EPS := 0.12  ## cells: a column this close to the surface counts as resting on it
 const DEFAULT_WEIGHTS := {"rise": 1.0, "top": 0.0, "holes": 1.5, "overhang": 1.0, "bump": 0.3,
-		"center": 0.2, "balance": 0.5, "land": 0.0, "wedge": 0.0, "step2": 0.0, "range": 0.0, "ahead": 0.6, "odd": 0.0, "outside": 1.0, "tip": 8.0, "ceiling": 6.0, "com_margin": 0.5}
+		"center": 0.2, "balance": 0.5, "land": 0.0, "wedge": 0.0, "step2": 0.0, "range": 0.0, "ahead": 0.6, "odd": 0.0, "outside": 1.0, "tip": 8.0, "ceiling": 6.0, "com_margin": 0.5,
+		"crumble": 0.0, "zone": 0.0, "reserved": 0.0}
 
 
 ## All legal placements, best first. Candidate: {rot, half_x, x (px), score, stable, holes, top}.
@@ -74,7 +75,7 @@ static func _score(cand: Dictionary, fit: Dictionary, surface: Array[float], com
 		cells: Array[Vector2i], hints: Dictionary) -> float:
 	var w: Dictionary = DEFAULT_WEIGHTS.merged(hints.get("weights", {}), true)
 	var span: Vector2 = hints.get("span", Vector2(0.0, surface.size()))
-	var middle: float = (span.x + span.y) * 0.5
+	var middle: float = float(hints.get("middle", (span.x + span.y) * 0.5))
 	var rise: float = maxf(float(cand.top) - BotHeightmap.top(surface), 0.0)
 	var score: float = -float(w.rise) * rise - float(w.top) * float(cand.top) \
 			- float(w.holes) * float(cand.holes) - float(w.overhang) * float(cand.overhang) \
@@ -82,11 +83,27 @@ static func _score(cand: Dictionary, fit: Dictionary, surface: Array[float], com
 			- float(w.center) * absf(com - middle) * 0.5 - float(w.land) * _mean_height(cells, float(cand.land)) \
 			- float(w.wedge) * float(fit.wedge) - float(w.range) * _range(fit.projected, span) - float(w.step2) * _bumpiness(fit.projected, true) \
 			- float(w.balance) * _lean(cells, int(cand.half_x), float(cand.land), float(cand.top), hints, middle)
+	score -= _region_penalty(cells, int(cand.half_x), hints, w)
 	if int(cand.half_x) % 2 != 0:
 		score -= float(w.odd)  # half-cell offsets rest on less and wobble more
 	if not cand.stable:
 		score -= float(w.tip)
 	return score - float(w.ceiling) * maxf(float(cand.top) - float(hints.get("ceiling", INF)), 0.0)
+
+
+# M6 modes: columns over crumble cells (hints.risky), outside the bot's co-op zone (hints.zone as
+# Vector2 of half-cell columns) and under the teammate's falling piece (hints.reserved).
+static func _region_penalty(cells: Array[Vector2i], half_x: int, hints: Dictionary, w: Dictionary) -> float:
+	if not (hints.has("risky") or hints.has("zone") or hints.has("reserved")):
+		return 0.0
+	var risky: Dictionary = hints.get("risky", {})
+	var reserved: Dictionary = hints.get("reserved", {})
+	var zone: Vector2 = hints.get("zone", Vector2(-INF, INF))
+	var out: float = 0.0
+	for col: int in _columns(cells, half_x):
+		out += float(w.crumble) * float(risky.has(col)) + float(w.reserved) * float(reserved.has(col)) \
+				+ float(w.zone) * float(float(col) < zone.x or float(col) >= zone.y)
+	return out
 
 
 # Per half-cell column the piece covers: holes under it, void below it, columns outside the platform,
