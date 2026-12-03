@@ -39,3 +39,8 @@ func test_mode_hud_texts() -> void:
 	assert_eq(HudFormat.chaos_banner(c), "⚠ METEOR in 3…")
 	assert_eq(HudFormat.chaos_chips(c), "[Wind] [Low Gravity]")
 	assert_eq(HudFormat.event_name("x", {"events": [{"id": "x", "name": "Ex"}]}), "Ex")
+
+
+func test_coop_team_rows_readable() -> void:
+	var rows: Array[String] = HudFormat.rows({"team": 1, "teammates": [0, 3]})
+	assert_eq(rows, ["Team 2", "With: Player 1, Player 4"] as Array[String])

@@ -6,13 +6,11 @@ const MIN_ROUNDS := 1
 const MAX_ROUNDS := 15
 const DEFAULT_ROUNDS := 3
 
-# Temporary English names (translation keys come in M8); mode.json `name_key` stays untouched.
-const _MODE_NAMES: Dictionary[String, String] = {"race": "Race", "survival": "Survival", "puzzle": "Puzzle"}
 const _DIFFICULTY_NAMES: Dictionary[String, String] = {"easy": "Easy", "medium": "Medium", "hard": "Hard"}
 
 
 static func mode_name(id: String) -> String:
-	return _MODE_NAMES.get(id, id)
+	return HudFormat.mode_name(id)
 
 
 static func difficulty_name(id: String) -> String:
@@ -20,15 +18,17 @@ static func difficulty_name(id: String) -> String:
 
 
 ## Config for a single local player (id 0). `map_id` may be Match.RANDOM_MAP.
-static func build(mode_id: String, map_id: String, difficulty_id: String, rounds: int) -> Dictionary:
-	return {"mode_id": mode_id, "map_id": map_id, "difficulty_id": difficulty_id,
+static func build(mode_id: String, map_id: String, difficulty_id: String, rounds: int, extra: Dictionary = {}) -> Dictionary:
+	var cfg: Dictionary = {"mode_id": mode_id, "map_id": map_id, "difficulty_id": difficulty_id,
 			"rounds": clampi(rounds, MIN_ROUNDS, MAX_ROUNDS), "player_ids": [0], "local_player_id": 0,
 			"seed": randi()}
+	cfg.merge(extra)
+	return cfg
 
 
 static func build_training(mode_id: String, map_id: String, difficulty_id: String, rounds: int,
-		bot_count: int, bot_skill: String) -> Dictionary:
-	var cfg: Dictionary = build(mode_id, map_id, difficulty_id, rounds)
+		bot_count: int, bot_skill: String, extra: Dictionary = {}) -> Dictionary:
+	var cfg: Dictionary = build(mode_id, map_id, difficulty_id, rounds, extra)
 	var count: int = clampi(bot_count, 1, 5)
 	var skill: String = bot_skill if bot_skill in ["easy", "medium", "hard"] else "medium"
 	var ids: Array[int] = [0]

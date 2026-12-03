@@ -23,6 +23,12 @@ static func resolve_rules(preset: Dictionary, overrides: Dictionary = {}, mode_r
 	return RuleSet.from_dict(d)
 
 
+## cfg `mode_values` as a Dictionary ({} when missing / malformed).
+static func host_values(cfg: Dictionary) -> Dictionary:
+	var v: Variant = cfg.get("mode_values", {})
+	return (v as Dictionary).duplicate() if v is Dictionary else {}
+
+
 ## Map id for `wanted` ("random" = seeded pick among maps of the mode). "" + push_error if invalid.
 static func pick_map(mid: String, wanted: String, seed_value: int) -> String:
 	var options: Array[String] = Registry.maps_for_mode(mid)

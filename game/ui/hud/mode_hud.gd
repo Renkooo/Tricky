@@ -11,7 +11,7 @@ var _banner: Label
 var _chips: Label
 var _warn: Label
 var _list: Dictionary = {}
-var _last: Variant = null
+var _last_seq: int = -1  ## seq of the last received item shown (-1 = none)
 var _toast_left: float = 0.0
 
 
@@ -32,8 +32,9 @@ func _ready() -> void:
 func update(state: Dictionary, delta: float) -> void:
 	_panel.text = HudFormat.sabotage_text(state)
 	var r: Variant = state.get("last_received")
-	if r != _last:
-		_last = r
+	var seq: int = int((r as Dictionary).get("seq", 0)) if r is Dictionary else -1
+	if seq != _last_seq:
+		_last_seq = seq
 		_toast.text = HudFormat.received_text(state, _name_of)
 		_toast_left = TOAST_S if r != null else 0.0
 	_toast_left -= delta
