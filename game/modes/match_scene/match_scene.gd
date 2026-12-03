@@ -10,7 +10,8 @@ extends Node2D
 
 signal round_built  ## towers + mode of a new round exist (the HUD re-wires its modifier warnings)
 
-const TOWER_GAP_CELLS := 6  ## empty cells between neighbouring maps
+const HUD_TOP_PX := 110.0  ## screen px (at 1080p) under the top bar where the tower columns start
+const TOWER_GAP_CELLS := 32  ## empty cells between neighbouring maps (wide local column must not show a neighbour)
 
 var mode: GameMode
 ## Towers simulated on this machine: every player offline; local player and bots on the host online.
@@ -27,17 +28,27 @@ var frames: Dictionary[int, Node2D] = {}  ## towers + views (camera range: get_b
 var net := MatchNet.new(self)
 var _builder := TowerBuilder.new(self)
 var _input: PlayerInput
-var _cam: TowerCamera
+var columns := ColumnViews.new()  ## one scrolling SubViewport column per tower
 var _stride_px: float = 0.0
 var _platform_px: float = 0.0
 var input_blocked: bool = false  ## the HUD's pause overlay is open (online it does not pause the tree)
 var _over: bool = false
 var lines: Array[TowerLines] = []
+var fx := EffectsDirector.new()  ## dust / poof / confetti / finish glow (assets/effects)
+var sfx := MatchAudio.new()  ## gameplay sounds (assets/audio)
+var _bg := BackgroundView.new()  ## painted parallax behind everything (CanvasLayer -10)
 
 
 func _ready() -> void:
-	_cam = TowerCamera.new()
-	add_child(_cam)
+	var bg_layer := CanvasLayer.new()
+	bg_layer.layer = -10
+	bg_layer.add_child(_bg)
+	add_child(bg_layer)
+	fx.z_index = 10
+	add_child(fx)
+	add_child(sfx)
+	columns.scene = self
+	add_child(columns)
 	_input = PlayerInput.new()
 	_input.enabled = false
 	_input.command.connect(_on_command)
@@ -57,10 +68,10 @@ func _process(delta: float) -> void:
 	if Match.phase == Match.Phase.PLAYING and Match.is_authority():
 		mode.on_tick(delta)
 	net.tick(delta)
-	_frame_camera()
 
 
 func _exit_tree() -> void:
+	Audio.play_music(Audio.MENU_MUSIC)
 	Net.tower_sync.stop()
 
 
@@ -94,10 +105,14 @@ func _apply_left_players(m: GameMode) -> void:
 func _build_round() -> void:
 	_clear()
 	var ctx: MatchContext = Match.ctx
+	var bg_id: String = BackgroundView.resolve(String(ctx.map.get("background", "")))
+	if bg_id != _bg.id:
+		_bg.setup(bg_id)
+	Audio.play_music(StringName(String(_bg.data.get("music", ""))))
 	var grid: Dictionary = ctx.map.get("grid", {})
 	var width: float = float(grid.get("w", Tower.DEFAULT_GRID.x)) * Grid.CELL
 	_stride_px = width + TOWER_GAP_CELLS * Grid.CELL
-	_platform_px = _platform_width_px(ctx.map)
+	_platform_px = TowerBuilder.platform_width_px(ctx.map)
 	var groups: Array = ctx.teams
 	if groups.is_empty():
 		groups = ctx.player_ids.map(func(i: int) -> Array: return [i])
@@ -116,6 +131,7 @@ func _build_round() -> void:
 		spells = SpellSystem.new()
 		add_child(spells)
 		spells.setup(self, ctx)
+		sfx.watch_spells(spells)
 	for bot: BotInput in bots.values():
 		bot.mode = mode
 		bot.spell_system = spells
@@ -128,8 +144,8 @@ func _build_round() -> void:
 	mode.round_finished.connect(_on_round_finished)
 	mode.player_eliminated.connect(Net.match_sync.send_eliminated)
 	_over = false
-	_cam.position = Vector2.ZERO
-	_frame_camera()
+	columns.stride_px = _stride_px
+	columns.rebuild()
 	round_built.emit()
 
 
@@ -157,6 +173,7 @@ func forward(player_id: int, piece_id: int, settled: bool) -> void:
 func _on_command(cmd: int, arg: int) -> void:
 	var lp: int = Match.local_player_id
 	if Match.phase == Match.Phase.PLAYING and not input_blocked and (towers.has(lp) or Match.ctx.team_of(lp) >= 0):
+		MatchAudio.command(cmd)
 		match cmd:
 			PlayerInput.Cmd.CAST_LIGHT:
 				if spells != null:
@@ -177,6 +194,7 @@ func _on_round_finished(ranking: Array[int]) -> void:
 	_input.enabled = false
 	_set_towers_active(false)
 	MatchCosmetics.celebrate(frames, ranking)
+	fx.confetti(frames, ranking)
 	Match.report_round_finished(ranking, mode.get_round_result())
 
 
@@ -213,29 +231,3 @@ func _clear() -> void:
 	if mode != null:
 		mode.queue_free()
 		mode = null
-
-
-## Union of all towers' ranges: lowest base .. highest spawn, centred between the towers.
-func _frame_camera() -> void:
-	if frames.is_empty():
-		return
-	var bottom: float = -INF
-	var top: float = INF
-	for id in frames:
-		var t: Node2D = frames[id]
-		bottom = maxf(bottom, t.position.y + t.get_base_y())
-		top = minf(top, t.position.y + t.get_spawn_top_y() - Tuning.camera_headroom_cells * Grid.CELL)
-	var grid_w: float = _stride_px - TOWER_GAP_CELLS * Grid.CELL
-	var span: float = (frames.size() - 1) * _stride_px + _platform_px
-	var center_x: float = ((frames.size() - 1) * _stride_px + grid_w) * 0.5
-	_cam.frame_range(bottom, top, center_x, span + 2.0 * Tuning.camera_side_cells * Grid.CELL)
-
-
-func _platform_width_px(map: Dictionary) -> float:
-	var lo: int = 1000000
-	var hi: int = -1000000
-	for c: Dictionary in map.get("platform", []):
-		lo = mini(lo, int(c["x"]))
-		hi = maxi(hi, int(c["x"]))
-	return float(maxi(hi - lo + 1, 0)) * Grid.CELL
-

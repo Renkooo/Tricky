@@ -12,7 +12,7 @@ var _data: Dictionary = {}
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(80, 120)
+	custom_minimum_size = Vector2(150, 210)
 
 
 ## Shows `map` (a Registry.maps entry); {} clears.

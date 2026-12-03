@@ -5,7 +5,6 @@ extends Node2D
 ## ~100 ms buffer. No physics. The host's RemoteTowerProxy reads piece data from here.
 
 const CULL_MARGIN_CELLS := 2.0  ## below the drop line, pieces are forgotten
-const PLATFORM_COLOR := Color("8d6e63")
 const LINE_WIDTH := 3.0
 
 var player_id: int = 0
@@ -26,7 +25,7 @@ var version: int = 0
 var _buffer := SnapshotBuffer.new()
 var _base_y: float = 0.0
 var _spawn_top_y: float = 0.0
-var _runs: Array[Rect2i] = []
+var _art := Node2D.new()  ## painted platform cells (TowerPlatform.paint_cell), behind the pieces
 var _cells: Dictionary[Vector2i, String] = {}  ## platform map cell -> type
 var _pivot: Vector2i = Vector2i(-1, -1)  ## see-saw hinge cell, (-1, -1) = none
 var _angle: float = 0.0
@@ -73,10 +72,16 @@ func crumble_cells_left() -> int:
 
 
 func _rebuild_runs() -> void:
-	var cells: Array[Vector2i] = []
-	cells.assign(_cells.keys())
-	_runs = PlatformBuilder.runs_of(cells) if not cells.is_empty() else ([] as Array[Rect2i])
-	queue_redraw()
+	if _art.get_parent() == null:
+		add_child(_art)
+		move_child(_art, 0)
+	for n in _art.get_children():
+		n.queue_free()
+	var pivot_px: Vector2 = Grid.map_cell_to_px(_pivot) if _pivot.x >= 0 else Vector2.ZERO
+	_art.position = pivot_px
+	for c: Vector2i in _cells:
+		var kind: int = 2 if _pivot.x >= 0 and c != _pivot else (1 if _cells[c] == "crumble" else 0)
+		TowerPlatform.paint_cell(c, kind, pivot_px, c != _pivot and not _cells.has(c + Vector2i(0, 1)), _art)
 
 
 ## Feed a decoded snapshot (`now` in seconds, default = local clock).
@@ -127,6 +132,7 @@ func _process(_delta: float) -> void:
 	position = Vector2(origin_x, -int(s.shift_cells) * Grid.CELL)
 	if _pivot.x >= 0 and not is_equal_approx(_angle, s.get("angle", 0.0)):
 		_angle = s.get("angle", 0.0)
+		_art.rotation = _angle
 		queue_redraw()
 	_sync_pieces(s.pieces)
 	_sync_falling(s.falling)
@@ -198,13 +204,6 @@ func _tint(material_index: int) -> Color:
 
 
 func _draw() -> void:
-	if _pivot.x >= 0:  # see-saw: the whole platform tilts about the hinge cell centre
-		draw_set_transform(Grid.map_cell_to_px(_pivot), _angle)
-	var origin: Vector2 = Grid.map_cell_to_px(_pivot) if _pivot.x >= 0 else Vector2.ZERO
-	for r in _runs:
-		var tl: Vector2 = Grid.map_cell_to_px(r.position) - Vector2.ONE * Grid.CELL * 0.5 - origin
-		draw_rect(Rect2(tl, Vector2(r.size * Grid.CELL)), PLATFORM_COLOR)
-	draw_set_transform(Vector2.ZERO)
 	_line(finish_row, Color(0.3, 1.0, 0.4, 0.9))
 	_line(laser_row, Color(1.0, 0.2, 0.2, 0.9))
 

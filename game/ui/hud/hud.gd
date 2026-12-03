@@ -1,41 +1,59 @@
 class_name Hud
 extends Control
-## In-match HUD (mounted by MatchScene into %HudLayer): countdown, per-mode info rows from
-## `get_hud_state`, next-piece preview, wind / tilt warnings, pause overlay (Esc). Reads only;
+## In-match HUD (mounted by MatchScene into %HudLayer): one top bar (round + global info), the local next-pieces
+## queue (NextQueue), notices (ModeHud), countdown, pause overlay (Esc). Reads only;
 ## the one action it takes is leaving the match for "Main menu" (online: leaves the session too).
 
 var scene: MatchScene  ## set by MatchScene before add_child
 
-var _info: Label
+var _bar_label: Label
+var _local_label: Label  ## spells / sabotage of the local player (second row of the top bar)
 var _count: Label
-var _alert: Label
-var _preview: PiecePreview
-var _spells: Label
 var _modehud: ModeHud
-var _pause: Control
+var _pause: PauseOverlay
 var _dev: PanelContainer
-var _resume: Button
 var _wind: Dictionary = {}  ## {dir, left, active} while a gust is announced / blowing
 var _tilt: Dictionary = {}  ## {deg, left, active}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	UiKit.fill(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_info = _make_label(24, Control.PRESET_TOP_LEFT, Vector2(16, 16))
-	_count = _make_label(160, Control.PRESET_CENTER, Vector2.ZERO)
+	var next := NextQueue.new()
+	next.scene = scene
+	add_child(next)
+	var bar := PanelContainer.new()
+	bar.theme_type_variation = &"HudPanel"
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bar)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 12)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_bar_label = UiKit.label("", &"HudLabel")
+	_bar_label.add_theme_font_size_override("font_size", 34)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 0)
+	bar.add_child(rows)
+	rows.add_child(_bar_label)
+	_local_label = UiKit.label("", &"HudLabel")  # local spells / target / sabotage points
+	_local_label.add_theme_font_size_override("font_size", 26)
+	_local_label.add_theme_color_override("font_color", Color("f2c14e"))
+	_local_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rows.add_child(_local_label)
+	_count = UiKit.label("", &"HudLabel")
+	_count.add_theme_font_size_override("font_size", 200)
+	_count.add_theme_constant_override("outline_size", 24)
 	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_alert = _make_label(40, Control.PRESET_CENTER_TOP, Vector2(-200, 24))
-	_alert.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
-	_preview = PiecePreview.new()
-	_preview.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_preview.position = Vector2(-120, 16)
-	add_child(_preview)
-	_spells = _make_label(18, Control.PRESET_TOP_RIGHT, Vector2(-250, 145))
+	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_count)
+	UiKit.fill(_count)
 	_modehud = ModeHud.new()
 	add_child(_modehud)
-	_build_pause()
+	_pause = PauseOverlay.new()
+	_pause.resume_requested.connect(_set_paused.bind(false))
+	_pause.menu_requested.connect(_to_menu)
+	add_child(_pause)
 	_build_dev()
 	scene.round_built.connect(_wire_modifiers)
 	Match.phase_changed.connect(_on_phase)
@@ -49,25 +67,43 @@ func _process(delta: float) -> void:
 	if scene.mode == null or tower == null:
 		return
 	var state: Dictionary = scene.mode.get_hud_state(Match.local_player_id)
-	_modehud.update(state, delta)
-	_info.text = tr("HUD_ROUND_INFO") % [Match.round_index, Match.rounds,
-			"\n".join(HudFormat.rows(state) + HudFormat.royale_rows(state))]
-	_preview.set_kinds(tower.next_pieces(maxi(1, tower.rules.preview_count)))
+	var parts: PackedStringArray = [tr("HUD_ROUND") % [Match.round_index, Match.rounds]]
+	var rest: Dictionary = state.duplicate()  # goal_rows already shows pieces_left / score
+	rest.erase("pieces_left")
+	rest.erase("score")
+	if not (state.has("finish") and state.has("height")):  # "Height x / goal" says it all
+		parts.append_array(HudFormat.goal_rows(state))
+	parts.append_array(HudFormat.tower_rows(rest))  # the local player's own numbers (placed N/M, team ...)
+	parts.append_array(HudFormat.global_rows(state))
+	parts.append_array(HudFormat.royale_rows(state))
+	_bar_label.text = "   ·   ".join(parts)
+	_local_label.text = _local_text(state)
+	_local_label.visible = _local_label.text != ""
+	_tick_alert(_wind, delta)
+	_tick_alert(_tilt, delta)
+	var alerts: PackedStringArray = []
+	if not _wind.is_empty():
+		alerts.append(tr("HUD_WIND") % ["→" if _wind["dir"] > 0 else "←", _wind["left"]])
+	if not _tilt.is_empty():
+		alerts.append(tr("HUD_TILT") % ["→" if _tilt["deg"] > 0.0 else "←", absf(_tilt["deg"]), _tilt["left"]])
+	_modehud.update(state, delta, "   ".join(alerts))
+
+
+## Local spells + target + sabotage points ("" when the match has neither).
+func _local_text(state: Dictionary) -> String:
+	var lines: PackedStringArray = []
 	if scene.spells != null:
 		var bag: Dictionary = scene.spells.inventory_for(Match.local_player_id)
 		var target: int = scene.spells.selected_target
-		_spells.text = tr("HUD_SPELLS") % [
-			_pretty(bag.light), _pretty(bag.dark), str(target + 1) if target >= 0 else tr("NONE")]
-	else:
-		_spells.text = ""
-	_tick_alert(_wind, delta)
-	_tick_alert(_tilt, delta)
-	var parts: PackedStringArray = []
-	if not _wind.is_empty():
-		parts.append(tr("HUD_WIND") % ["→" if _wind["dir"] > 0 else "←", _wind["left"]])
-	if not _tilt.is_empty():
-		parts.append(tr("HUD_TILT") % ["→" if _tilt["deg"] > 0.0 else "←", absf(_tilt["deg"]), _tilt["left"]])
-	_alert.text = "   ".join(parts)
+		var k1: String = HudFormat.key_name("cast_light")
+		var k2: String = HudFormat.key_name("cast_dark")
+		if not state.has("points"):  # sabotage has its own points line
+			lines.append(tr("HUD_SPELL_LINE") % [k1, _pretty(bag.light), k2, _pretty(bag.dark),
+					HudFormat.name_of(target) if target >= 0 else tr("NONE")])
+	var sab: String = HudFormat.sabotage_text(state, HudFormat.key_name("cast_light"), HudFormat.key_name("cast_dark"))
+	if sab != "":
+		lines.append(sab)
+	return "  ·  ".join(lines)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -116,7 +152,7 @@ func _set_paused(on: bool) -> void:
 	scene.input_blocked = on  # online the tower keeps running: the overlay must not steer it
 	get_tree().paused = on and not Net.is_online()  # online: overlay only, the match keeps running
 	if on:
-		_resume.grab_focus()
+		_pause.resume_button.grab_focus()
 
 
 func _to_menu() -> void:
@@ -126,74 +162,18 @@ func _to_menu() -> void:
 	Match.reset()
 
 
-func _build_pause() -> void:
-	_pause = Control.new()
-	_pause.visible = false
-	_pause.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(_pause)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.6)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_pause.add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_pause.add_child(center)
-	var box := VBoxContainer.new()
-	box.name = "Box"
-	center.add_child(box)
-	var title := Label.new()
-	title.text = tr("PAUSED")
-	title.add_theme_font_size_override("font_size", 48)
-	box.add_child(title)
-	var resume := Button.new()
-	resume.name = "Resume"
-	_resume = resume
-	resume.text = tr("RESUME")
-	resume.pressed.connect(_set_paused.bind(false))
-	box.add_child(resume)
-	var settings := Button.new()
-	settings.text = tr("MENU_SETTINGS")
-	settings.pressed.connect(_open_settings)
-	box.add_child(settings)
-	var menu := Button.new()
-	menu.text = tr("MAIN_MENU")
-	menu.pressed.connect(_to_menu)
-	box.add_child(menu)
-
-
-func _open_settings() -> void:
-	var s := SettingsScreen.new()
-	s.back_requested.connect(func() -> void:
-		s.queue_free()
-		_resume.grab_focus())
-	_pause.add_child(s)
-
-
-func _make_label(size: int, preset: Control.LayoutPreset, pos: Vector2) -> Label:
-	var l := Label.new()
-	l.add_theme_font_size_override("font_size", size)
-	l.set_anchors_preset(preset)
-	l.position = pos
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
-	return l
-
-
 func _pretty(id: String) -> String:
-	return id.replace("_", " ").capitalize() if not id.is_empty() else tr("EMPTY")
+	return id.replace("_", " ").capitalize() if not id.is_empty() else "—"
 
 
 func _build_dev() -> void:
 	_dev = PanelContainer.new()
 	_dev.visible = false
 	_dev.position = Vector2(16, 110)
-	_dev.custom_minimum_size = Vector2(220, 0)
 	add_child(_dev)
 	var box := VBoxContainer.new()
 	_dev.add_child(box)
-	var title := Label.new()
-	title.text = "Spells (F1)"
-	box.add_child(title)
+	box.add_child(UiKit.label("Spells (F1)"))
 	var ids: Array[String] = []
 	ids = HudFormat.listed_spells(Registry.spells.keys())
 	for id in ids:

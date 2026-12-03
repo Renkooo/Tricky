@@ -5,10 +5,13 @@ extends RefCounted
 ## JSON layout: {"section": {"key": value}}  ->  static var `<section>_<key>`.
 
 # --- spawn ---
-static var spawn_clearance_cells: float = 11.0  ## spawn this far above the tower top (capped by the map spawn row)
+static var spawn_clearance_cells: float = 22.0  ## spawn this far above the tower top (capped by the map spawn row)
 # --- camera ---
 static var camera_min_visible_cells: float = 16.0
-static var camera_max_visible_cells: float = 32.0
+static var camera_max_visible_cells: float = 28.0
+static var camera_local_visible_cells: float = 34.0  ## rows visible in the local player's column
+static var camera_opponent_visible_cells: float = 40.0  ## rows visible in opponent columns (smaller scale)
+static var camera_local_share: float = 0.6  ## fraction of screen width for the local column
 static var camera_margin_cells: float = 1.0
 static var camera_headroom_cells: float = 2.0
 static var camera_side_cells: float = 4.0

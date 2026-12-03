@@ -37,6 +37,14 @@ static func ids(prefix: String) -> Array[String]:
 	return out
 
 
+## Hex string or Color -> Color; empty/invalid values (e.g. an unset setting) fall back to the first catalog colour.
+static func valid_color(v: Variant) -> Color:
+	if v is Color:
+		return v
+	var h: String = str(v)
+	return Color.html(h) if h != "" and Color.html_is_valid(h) else colors()[0]
+
+
 static func valid_character(id: String) -> String:
 	return id if id in ids("c") else DEFAULT_CHARACTER
 
@@ -98,7 +106,7 @@ static func of_player(players: Array, player_id: int) -> Dictionary:
 	var pal: Array[Color] = colors()
 	var col: Color = pal[idx % pal.size()]
 	if entry.has("color"):
-		col = entry["color"] if entry["color"] is Color else Color.html(str(entry["color"]))
+		col = valid_color(entry["color"])
 	return {
 		"character": valid_character(str(entry.get("character", "c%d" % (idx % COUNT + 1)))),
 		"skin": valid_skin(str(entry.get("skin", "s%d" % (idx % COUNT + 1)))),

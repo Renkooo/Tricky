@@ -1,0 +1,12 @@
+{
+  "id": "storm_cliff",
+  "name": "Burkovy utes",
+  "music": "music_storm",
+  "sky": {"top": "#38414f", "bottom": "#7d8896", "glow": "#9aa7b8", "glow_pos": [0.6, 0.25], "glow_size": 0.4, "glow_strength": 0.25},
+  "layers": [
+    {"name": "far", "kind": "peaks", "base": 0.62, "amp": 0.16, "freq": 0.9, "seed": 3.9, "top": "#59626f", "bottom": "#515a67", "haze": "#7d8896", "haze_alpha": 0.4, "parallax": 0.01},
+    {"name": "mid", "kind": "peaks", "base": 0.76, "amp": 0.1, "freq": 1.5, "seed": 6.6, "top": "#47505d", "bottom": "#414a56", "haze": "#7d8896", "haze_alpha": 0.2, "parallax": 0.02},
+    {"name": "near", "kind": "hills", "base": 0.92, "amp": 0.05, "freq": 1.7, "seed": 1.7, "top": "#363e4a", "bottom": "#313945", "parallax": 0.04}
+  ],
+  "ambient": {"clouds": {"count": 7, "color": "#566070", "alpha": 0.5, "speed": 14}, "rain": {"count": 90, "color": "#c4d0de", "speed": 900}, "lightning": {"color": "#e8f0ff"}, "leaves": {"count": 8, "color": "#8a9a7a", "speed": 120}}
+}

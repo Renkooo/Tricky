@@ -43,6 +43,32 @@ static func rows(state: Dictionary) -> Array[String]:
 	return out
 
 
+## Keys shown once in the HUD's top bar; everything else (except lives = hearts) goes on tower cards.
+const GLOBAL_KEYS: Array[String] = ["time", "laser_row", "laser", "holding", "hold_left"]
+
+
+## Rows for the top bar (timer, laser, hold) of a player's state.
+static func global_rows(state: Dictionary) -> Array[String]:
+	return rows(_pick(state, true))
+
+
+## Rows for a tower card: the state without top-bar keys and without lives (hearts show those).
+static func tower_rows(state: Dictionary) -> Array[String]:
+	return rows(_pick(state, false))
+
+
+static func _pick(state: Dictionary, global: bool) -> Dictionary:
+	var out: Dictionary = {}
+	for k: String in state:
+		if (k in GLOBAL_KEYS) == global and k != "lives":
+			out[k] = state[k]
+		elif not global and k == "target":
+			out[k] = state[k]  # partner key of "placed"
+		elif not global and k == "finish":
+			out[k] = state[k]  # partner key of "height"
+	return out
+
+
 ## One-line summary of a round-result stat dictionary of one player.
 static func stats_text(stats: Dictionary) -> String:
 	var parts: PackedStringArray = []
@@ -97,11 +123,37 @@ static func listed_spells(ids: Array) -> Array[String]:
 
 
 ## "Points: 3 · [Wheel] 2 pt (J cycle, K send)" or "" when the state has no sabotage keys.
-static func sabotage_text(state: Dictionary) -> String:
+static func sabotage_text(state: Dictionary, cycle_key: String = "J", send_key: String = "K") -> String:
 	if not state.has("points"):
 		return ""
 	return TranslationServer.translate("HUD_SAB_POINTS") % [int(state["points"]),
-			state.get("selected_item", "-"), int(state.get("item_cost", 0))]
+			state.get("selected_item", "-"), int(state.get("item_cost", 0)), cycle_key, send_key]
+
+
+## Current key (first binding) of an input action, e.g. "J".
+static func key_name(action: String) -> String:
+	var keys: Array = Settings.keys_of(action)
+	return OS.get_keycode_string(keys[0] as Key) if not keys.is_empty() else "-"
+
+
+## Display name of a player: lobby name, else "Player N".
+static func name_of(id: int) -> String:
+	for p in Match.players:
+		if int(p.get("player_id", -1)) == id and str(p.get("name", "")) != "":
+			return str(p["name"])
+	return TranslationServer.translate("PLAYER_N") % (id + 1)
+
+
+## The mode's goal / progress for the top bar: race + co-op height goal, survival pieces left, puzzle score.
+static func goal_rows(state: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	if state.has("finish"):
+		out.append(TranslationServer.translate("HUD_GOAL") % float(state["finish"]))
+	if state.has("pieces_left"):
+		out.append(TranslationServer.translate("HUD_PIECES_LEFT") % int(state["pieces_left"]))
+	if state.has("score"):
+		out.append(TranslationServer.translate("HUD_SCORE") % int(state["score"]))
+	return out
 
 
 ## "<name> sent you a Wheel!" or "" when nothing was received.

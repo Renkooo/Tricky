@@ -51,6 +51,8 @@ func add_tower(id: int, x: float, ctx: MatchContext, members: Array = []) -> voi
 	tower.piece_dropped.connect(func(pid: int) -> void: sync.report_dropped(id, pid))
 	tower.height_changed.connect(func(h: float) -> void: sync.report_height(id, h))
 	tower.piece_removed.connect(func(pid: int) -> void: sync.send_remove_piece(id, pid))  # host: tell the clients
+	s.fx.watch(tower, ctx.line("finish"))
+	s.sfx.watch(tower, id)
 	s.towers[id] = tower
 	s.frames[id] = tower
 	var hero: CharacterView = MatchCosmetics.add_character(tower, look, ctx.map)
@@ -166,3 +168,13 @@ func take_over(pid: int) -> bool:
 		tower.process_mode = Node.PROCESS_MODE_INHERIT
 		s.bots[pid].enabled = true
 	return true
+
+
+static func platform_width_px(map: Dictionary) -> float:
+	var lo: int = 1000000
+	var hi: int = -1000000
+	for c: Dictionary in map.get("platform", []):
+		lo = mini(lo, int(c["x"]))
+		hi = maxi(hi, int(c["x"]))
+	return float(maxi(hi - lo + 1, 0)) * Grid.CELL
+

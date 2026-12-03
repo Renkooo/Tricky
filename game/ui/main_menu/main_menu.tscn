@@ -19,51 +19,71 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="Center"]
+[node name="Row" type="HBoxContainer" parent="Center"]
 layout_mode = 2
+theme_override_constants/separation = 140
 
-[node name="Title" type="Label" parent="Center/VBox"]
+[node name="VBox" type="VBoxContainer" parent="Center/Row"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 96
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/Row/VBox"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 140
 text = "Tricky"
 horizontal_alignment = 1
 
-[node name="SoloButton" type="Button" parent="Center/VBox"]
+[node name="SoloButton" type="Button" parent="Center/Row/VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 68)
 layout_mode = 2
+theme_type_variation = &"PrimaryButton"
 text = "MENU_SOLO"
 
-[node name="OnlineButton" type="Button" parent="Center/VBox"]
+[node name="OnlineButton" type="Button" parent="Center/Row/VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 68)
 layout_mode = 2
 text = "MENU_ONLINE"
 
-[node name="TrainingButton" type="Button" parent="Center/VBox"]
+[node name="TrainingButton" type="Button" parent="Center/Row/VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 68)
 layout_mode = 2
 text = "MENU_TRAINING"
 
-[node name="CampaignButton" type="Button" parent="Center/VBox"]
+[node name="CampaignButton" type="Button" parent="Center/Row/VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 68)
 layout_mode = 2
 text = "MENU_CAMPAIGN"
 
-[node name="EditorButton" type="Button" parent="Center/VBox"]
+[node name="EditorButton" type="Button" parent="Center/Row/VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 68)
 layout_mode = 2
 text = "MENU_EDITOR"
 
-[node name="SettingsButton" type="Button" parent="Center/VBox"]
+[node name="SettingsButton" type="Button" parent="Center/Row/VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 68)
 layout_mode = 2
 text = "MENU_SETTINGS"
 
-[node name="SandboxButton" type="Button" parent="Center/VBox"]
+[node name="SandboxButton" type="Button" parent="Center/Row/VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 68)
 layout_mode = 2
 text = "MENU_SANDBOX"
 
-[node name="QuitButton" type="Button" parent="Center/VBox"]
+[node name="QuitButton" type="Button" parent="Center/Row/VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 68)
 layout_mode = 2
 text = "MENU_QUIT"
+
+[node name="Stage" type="Control" parent="Center/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 560)
+layout_mode = 2

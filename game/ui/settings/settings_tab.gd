@@ -7,8 +7,10 @@ var box: VBoxContainer
 
 func _init() -> void:
 	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	follow_focus = true
 	box = VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 18)
 	add_child(box)
 
 
@@ -17,17 +19,19 @@ func add_slider(text: String, lo: float, hi: float, step: float, value: float, o
 	var row := HBoxContainer.new()
 	var l := Label.new()
 	l.text = text
-	l.custom_minimum_size.x = 260.0
+	l.custom_minimum_size.x = 340.0
 	row.add_child(l)
 	var s := HSlider.new()
 	s.min_value = lo
 	s.max_value = hi
 	s.step = step
 	s.set_value_no_signal(value)
-	s.custom_minimum_size.x = 360.0
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.custom_minimum_size.x = 420.0
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var v := Label.new()
 	v.text = "%.2f" % value
+	v.custom_minimum_size.x = 90.0
 	s.value_changed.connect(func(x: float) -> void:
 		v.text = "%.2f" % x
 		on_change.call(x))

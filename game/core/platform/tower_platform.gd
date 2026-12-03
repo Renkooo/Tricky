@@ -115,8 +115,8 @@ func _physics_process(delta: float) -> void:
 			_rebuild_collision()
 			crumbled.emit(cell)
 		else:  # shake + flash
-			poly.offset = Vector2(sin(left * 90.0) * 2.0, 0.0)
-			poly.color = PlatformBuilder.COLOR.lerp(Color.RED, 0.5 + 0.5 * sin(left * 24.0))
+			poly.position = Vector2(sin(left * 90.0) * 2.0, 0.0)
+			poly.color = _base_color(1).lerp(Color.RED, 0.5 + 0.5 * sin(left * 24.0))
 
 
 func _build_seesaw(owner_node: Node2D) -> void:
@@ -147,14 +147,51 @@ func _step_seesaw(delta: float) -> void:
 	seesaw.rotation = r
 
 
+## Painted cell (visuals only): `platform_paint` shader (stone / sandstone cracks / plank wood) + a grass cap on exposed tops.
+## The polygon sits in the holder's own space, so the pattern joins across cells and turns with the see-saw plank.
 func _add_poly(cell: Vector2i, parent: Node2D) -> void:
+	var on_plank: bool = parent == seesaw
+	var kind: int = 2 if on_plank else (1 if _cells.get(cell, SOLID) == CRUMBLE else 0)
+	var exposed: bool = not _cells.has(cell + Vector2i(0, 1)) and not (cell == pivot_cell)
+	_polys[cell] = paint_cell(cell, kind, seesaw.position if on_plank else Vector2.ZERO, exposed, parent)
+
+
+## Shared with RemoteTowerView: one painted cell polygon (+ grass cap) added to `parent`.
+static func paint_cell(cell: Vector2i, kind: int, origin: Vector2, exposed: bool, parent: Node2D) -> Polygon2D:
 	var poly := Polygon2D.new()
-	poly.color = PlatformBuilder.COLOR
+	poly.color = _base_color(kind)
 	var h: float = Grid.CELL * 0.5
-	poly.polygon = PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)])
-	poly.position = Grid.map_cell_to_px(cell) - (seesaw.position if parent == seesaw else Vector2.ZERO)
+	var c: Vector2 = Grid.map_cell_to_px(cell) - origin
+	poly.polygon = PackedVector2Array([c + Vector2(-h, -h), c + Vector2(h, -h), c + Vector2(h, h), c + Vector2(-h, h)])
+	poly.material = _material(kind)
 	parent.add_child(poly)
-	_polys[cell] = poly
+	if exposed:
+		var cap := Polygon2D.new()
+		cap.color = Color("86ab5c") if kind != 2 else Color("a9835a")
+		var pts := PackedVector2Array()
+		for i in 9:
+			pts.append(c + Vector2(-h + i * 4.0, -h - 1.0))
+		for i in range(8, -1, -1):
+			pts.append(c + Vector2(-h + i * 4.0, -h + 5.0 + 2.5 * sin(float(cell.x * 9 + i) * 1.7)))
+		cap.polygon = pts
+		poly.add_child(cap)
+	return poly
+
+
+static var _mats: Dictionary = {}
+
+
+static func _material(kind: int) -> ShaderMaterial:
+	if not _mats.has(kind):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/platform_paint.gdshader")
+		m.set_shader_parameter("kind", kind)
+		_mats[kind] = m
+	return _mats[kind]
+
+
+static func _base_color(kind: int) -> Color:
+	return [PlatformBuilder.COLOR, Color("c2a07c"), Color("a1764f")][kind]
 
 
 ## One collision rectangle per horizontal run of present cells.

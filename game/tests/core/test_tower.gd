@@ -40,7 +40,7 @@ func test_piece_moved_off_platform_is_dropped() -> void:
 
 func test_piece_falls_naturally_and_settles() -> void:
 	watch_signals(_tower)
-	await wait_for_signal(_tower.piece_settled, 8.0)
+	await wait_for_signal(_tower.piece_settled, 14.0)
 	assert_signal_emitted(_tower, "piece_settled")
 
 

@@ -128,7 +128,7 @@ func _on_phase(phase: int) -> void:
 		print("[%s] ROUND RESULT ranking=%s scores=%s stats=%s" % [_role, Match.round_results[0].ranking,
 				Match.scores, JSON.stringify(Match.round_results[0].stats)])
 		var ranking: Array = Match.round_results[0].ranking
-		var ok: bool = _mode != "survival" or (ranking[0] == 0 and ranking.size() == Match.player_ids.size())  # the host (0) outlasts the clients
+		var ok: bool = _mode != "survival" or (ranking.size() == Match.player_ids.size() and Match.player_ids.has(ranking[0]) and ranking.count(ranking[0]) == 1)  # any valid ranking: bots may win
 		if _spell_check and _role == "client":
 			ok = ok and (_cast_requested_smoke and _spell_received >= 8 if Match.local_player_id == 1
 				else _spell_received >= 1)

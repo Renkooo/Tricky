@@ -25,10 +25,15 @@ Events="*res://autoload/Events.gd"
 Registry="*res://autoload/Registry.gd"
 Net="*res://autoload/Net.gd"
 Match="*res://autoload/Match.gd"
+Audio="*res://autoload/Audio.gd"
 
 [debug]
 
 gdscript/warnings/untyped_declaration=2
+
+[gui]
+
+theme/custom="res://ui/theme/tricky_theme.tres"
 
 [display]
 
@@ -43,7 +48,6 @@ enabled=PackedStringArray("res://addons/gut/plugin.cfg")
 [internationalization]
 
 locale/translations=PackedStringArray("res://ui/strings.en.translation")
-locale/fallback="en"
 
 [physics]
 

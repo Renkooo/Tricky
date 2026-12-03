@@ -8,16 +8,12 @@ var picker: CosmeticsSection
 
 
 func _ready() -> void:
-	var l := Label.new()
-	l.text = tr("PLAYER_NAME")
-	box.add_child(l)
 	name_edit = LineEdit.new()
 	name_edit.max_length = LobbyState.MAX_NAME_LEN
-	name_edit.custom_minimum_size.x = 360.0
 	name_edit.text = String(Settings.get_value("player", "name", Net.player_name))
 	name_edit.text_submitted.connect(func(_t: String) -> void: commit_name())
 	name_edit.focus_exited.connect(commit_name)
-	box.add_child(name_edit)
+	box.add_child(UiKit.row(tr("PLAYER_NAME"), name_edit))
 	cosmetics = VBoxContainer.new()
 	cosmetics.name = "ProfileCosmetics"
 	box.add_child(cosmetics)
