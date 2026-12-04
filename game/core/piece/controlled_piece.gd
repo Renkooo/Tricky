@@ -5,10 +5,10 @@ extends Node2D
 ## Origin = top-left of the piece's bounding box (see PieceDefs).
 
 signal landed  ## lock delay elapsed on contact, or hard drop
+signal nudged(dir: int)  ## a full-cell nudge was made (visual effects; the piece itself leans)
 
 const MAX_DROP_CELLS := 100
 const BISECT_STEPS := 12
-const OUTLINE_WIDTH := 2.0
 
 var id: int = 0
 var kind: int = 0
@@ -32,6 +32,7 @@ var fall_multiplier: float = 1.0
 var _ghost_y: float = INF  # absolute y (parent space) of the hard-drop spot, INF = none
 var _ghost_timer: float = 0.0
 var _proxy: FallingProxy
+var _tilt: float = 0.0  # rad, visual lean after a nudge (Tuning.fx_nudge_tilt_*)
 
 
 ## Configure before adding to the tree. `origin` is the top-left of the bounding box.
@@ -97,6 +98,7 @@ func _physics_process(delta: float) -> void:
 	if _done or is_queued_for_deletion():  # removed this frame (drop line, spell): never land
 		return
 	_update_drop_speed(delta)
+	_tilt = move_toward(_tilt, 0.0, deg_to_rad(Tuning.fx_nudge_tilt_deg) / maxf(Tuning.fx_nudge_tilt_time, 0.001) * delta)
 	var dy: float = fall_speed_px() * delta
 	var left: float = _fall(dy)
 	_lock = _lock + delta if left > 0.0 else 0.0
@@ -169,6 +171,9 @@ func _try_move(dx: float, nudge: bool = false) -> void:
 	if off != Vector2.ZERO:
 		position += off
 		_after_adjust()
+	if nudge:
+		_tilt = signf(dx) * deg_to_rad(Tuning.fx_nudge_tilt_deg)
+		nudged.emit(int(signf(dx)))
 	if absf(dx) - absf(off.x) >= Tuning.piece_side_release_min:
 		_kickback(cells, signf(dx), nudge)
 		_land()
@@ -234,15 +239,4 @@ func _draw() -> void:
 	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index, variant)
 	if _ghost_y != INF:
 		GhostBeam.draw(self, cells, _ghost_y - position.y, col)
-	if kind == PieceDefs.Kind.WHEEL:
-		var rad: float = PieceDefs.box_size(kind) * Grid.CELL * 0.5
-		draw_circle(Vector2.ONE * rad, rad, col)
-		if material == null:
-			draw_arc(Vector2.ONE * rad, rad, 0.0, TAU, 32, col.darkened(0.4), OUTLINE_WIDTH)
-		return
-	var cell_size := Vector2.ONE * Grid.CELL
-	for c in cells:
-		var r := Rect2(Vector2(c) * Grid.CELL, cell_size)
-		draw_rect(r, col)
-		if material == null:
-			draw_rect(r, col.darkened(0.4), false, OUTLINE_WIDTH)
+	PieceDraw.draw(self, kind, cells, col, _tilt)

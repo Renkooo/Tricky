@@ -8,6 +8,8 @@ const _DUST := Color(0.82, 0.72, 0.58, 0.55)
 const _CONFETTI: Array[Color] = [Color("e57373"), Color("ffd54f"), Color("81c784"), Color("64b5f6"), Color("ba68c8"), Color("ffb74d")]
 static var _soft: Texture2D
 
+var columns: ColumnViews  ## set by MatchScene: camera shakes and view edges per column
+
 
 ## Soft round dot used by every particle (built once).
 static func soft_dot() -> Texture2D:
@@ -26,16 +28,9 @@ static func soft_dot() -> Texture2D:
 	return _soft
 
 
-## Hooks the tower's signals (landing dust, drop-off poof, orb shimmer) and adds its finish glow.
+## Hooks a local tower's effects (TowerFx: spawn / nudge / landing / loss), orb shimmer and its finish glow.
 func watch(tower: Tower, finish_height: float) -> void:
-	tower.piece_settled.connect(func(_id: int) -> void:
-		var s: SettledPiece = tower.last_settled_piece()
-		if s != null and is_inside_tree():
-			dust(tower.position + s.center_px() + Vector2(0.0, Grid.CELL * 0.6)))
-	tower.piece_dropped.connect(func(_id: int) -> void:
-		var r: Rect2 = tower.get_play_rect()  # the lost piece is gone: puff at the platform's lower edge
-		var side: float = r.position.x if randf() < 0.5 else r.end.x
-		poof(tower.position + Vector2(side, r.end.y + Grid.CELL * 2.0)))
+	TowerFx.attach(tower, self)
 	tower.child_entered_tree.connect(func(n: Node) -> void:
 		if n is SpellOrb:
 			n.add_child(_shimmer((n as SpellOrb).kind)))
@@ -45,8 +40,43 @@ func watch(tower: Tower, finish_height: float) -> void:
 		tower.add_child(g)
 
 
+## Camera shake (Tuning triple) on the column of frame `id` (no-op without columns, e.g. tests).
+func shake(id: int, spec: Array) -> void:
+	if columns != null and is_instance_valid(columns):
+		columns.shake(id, spec)
+
+
+## World rect shown by the column of frame `id` (Rect2() when unknown).
+func view_of(id: int) -> Rect2:
+	return columns.view_rect(id) if columns != null and is_instance_valid(columns) else Rect2()
+
+
 func dust(at: Vector2) -> void:
 	_burst(at, 9, 0.5, 70.0, Vector2(0, -1), 80.0, 0.5, _DUST, Vector2.ZERO)
+
+
+## Small puff where a released piece touches something.
+func impact_dust(at: Vector2) -> void:
+	_burst(at, 5, 0.45, 55.0, Vector2(0, -1), 85.0, 0.45, _DUST, Vector2(0, -20))
+
+
+## White puff where a new piece appears.
+func spawn_puff(at: Vector2) -> void:
+	_burst(at, 12, 0.4, 110.0, Vector2(0, -1), 180.0, 0.8, Color(1, 1, 1, 0.6), Vector2.ZERO)
+
+
+## Bits of gravel trickling from under the platform (centre `at`, half width `half_w` px).
+func gravel(at: Vector2, half_w: float, col: Color) -> void:
+	var p := _burst(at, 10, 0.8, 30.0, Vector2(0, 1), 30.0, 0.18, col, Vector2(0, 500))
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(half_w, 2.0)
+	p.explosiveness = 0.6
+
+
+## A piece fell out of view: a plume of mist (+ sparkles) shooting back in along `dir` from the edge.
+func lost_plume(at: Vector2, dir: Vector2, mist: Color) -> void:
+	_burst(at, 18, 1.0, 380.0, dir, 22.0, 1.4, mist, -dir * 300.0)
+	_burst(at, 10, 1.2, 260.0, dir, 35.0, 0.5, Color("ffe082"), -dir * 260.0)
 
 
 func poof(at: Vector2) -> void:
@@ -54,10 +84,22 @@ func poof(at: Vector2) -> void:
 	_burst(at, 8, 1.2, 50.0, Vector2(0, 1), 40.0, 0.5, Color("ffe082"), Vector2(0, 260))  # sparkles falling away
 
 
-## Confetti rain above the winner's tower (ranking[0]).
+## Red cross flying from `from` (global) to the heart `target_fn` returns (global, per frame).
+func flying_cross(from: Vector2, target_fn: Callable, spin: float, from_bottom: bool) -> void:
+	var c := FlyingCross.new()
+	c.target_fn = target_fn
+	c.spin_dir = spin
+	c.from_bottom = from_bottom
+	add_child(c)
+	c.global_position = from
+	c._start = from
+
+
+## Confetti rain above the winner's tower (ranking[0]); its column shakes like a finished tower.
 func confetti(frames: Dictionary, ranking: Array[int]) -> void:
 	if ranking.is_empty() or not frames.has(ranking[0]):
 		return
+	shake(ranking[0], Tuning.fx_shake_finish)
 	var f: Node2D = frames[ranking[0]]
 	var p := CPUParticles2D.new()
 	p.position = f.position + Vector2(float(f.grid_width_px()) * 0.5 if f.has_method("grid_width_px") else 160.0, -700.0)
@@ -104,7 +146,7 @@ func _shimmer(kind: String) -> CPUParticles2D:
 	return p
 
 
-func _burst(at: Vector2, n: int, life: float, vel: float, dir: Vector2, spread: float, scale_max: float, col: Color, grav: Vector2) -> void:
+func _burst(at: Vector2, n: int, life: float, vel: float, dir: Vector2, spread: float, scale_max: float, col: Color, grav: Vector2) -> CPUParticles2D:
 	var p := CPUParticles2D.new()
 	p.texture = soft_dot()
 	p.position = at
@@ -127,6 +169,7 @@ func _burst(at: Vector2, n: int, life: float, vel: float, dir: Vector2, spread: 
 	fade.set_color(1, Color(1, 1, 1, 0))
 	p.color_ramp = fade
 	_finish(p)
+	return p
 
 
 func _finish(p: CPUParticles2D) -> void:

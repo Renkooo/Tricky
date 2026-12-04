@@ -16,7 +16,7 @@
     "margin_cells": 1,
     "headroom_cells": 2,
     "side_cells": 4,
-    "smooth": 3
+    "smooth": 5
   },
   "piece": {
     "_help": "lock_delay = seconds of contact before a piece is released (0 = released on the first touch). max_lock_resets = how many times a move/rotation may extend lock_delay. soft_drop_accel / soft_drop_decel (cells/s^2) = how fast the fall speeds up while S is held / slows back after release; soft_drop_max (cells/s) = fastest soft drop. tuck_step/tuck_max (px) = how far a piece may nudge up/down to slide over an edge. probe_skin (px) = how much smaller a piece is during collision tests. sweep_step (px) = step used to push a blocked move up against the tower. graze_overlap_max (px) = a falling piece that clips something by no more than this (plus probe_skin) per side keeps falling. side_release_min (px) = a sideways move that stops at least this short of its target releases the piece. kickback_self / kickback_other (cells/s) = bounce of the released piece / push given to the bumped piece after a half-cell bump; nudge_kickback = the same for a full-cell nudge (both pieces). blocked_rotation_release = a rotation that is blocked turns the piece part way and releases it. ghost_refresh = seconds between ghost beam updates. ghost_alpha_top / ghost_alpha_bottom = beam opacity under the piece / at the landing end. ghost_edge_alpha = opacity of the thin line at the landing spot. rotation_kicks = offsets (in cells) tried when rotating.",
@@ -97,5 +97,28 @@
   "physics": {
     "_help": "gravity (px/s^2) = gravity of settled pieces (576 = 18 cells/s^2). The falling piece speed comes from the difficulty (fall_speed + fall_speed_per_height in presets), not from this.",
     "gravity": 576
+  },
+  "fx": {
+    "_help": "Visual effects only (no gameplay). shake_* = [x px, y px, seconds] of camera shake for: place (piece released onto the tower), nudge (full-cell move), lost (piece fell off), finish (round winner). character_shake = same for the character when a life is lost. nudge_* = fading copies behind a nudged piece (count, trail length in cells, start alpha, fade seconds) and its lean (degrees, seconds to straighten). dust_ray_cells = landing dust appears where something is this close under the piece. action_every_min/max = the character waves its hand after every Nth placed piece (random N). cross_time = seconds the red cross flies to the lost heart. character_follow = the character hovers beside the tower top (false = stands under the platform); above_cells / side_cells = where; follow_rate = how fast it catches up; float = idle hover in cells [x, y]. The screen-shake switch in Settings > Video turns all camera shakes off.",
+    "shake_place": [3.2, 4.2, 0.2],
+    "shake_nudge": [6.4, 2.2, 0.1],
+    "shake_lost": [6.4, 8.3, 0.2],
+    "shake_finish": [6.4, 8.3, 0.3],
+    "character_shake": [3.2, 4.2, 0.2],
+    "nudge_ghosts": 8,
+    "nudge_trail_cells": 1.7,
+    "nudge_trail_alpha": 0.6,
+    "nudge_trail_time": 0.3,
+    "nudge_tilt_deg": 25,
+    "nudge_tilt_time": 0.1,
+    "dust_ray_cells": 0.3,
+    "action_every_min": 3,
+    "action_every_max": 7,
+    "cross_time": 0.8,
+    "character_follow": true,
+    "character_above_cells": 4,
+    "character_side_cells": 5.5,
+    "character_follow_rate": 1,
+    "character_float": [0.5, 0.55]
   }
 }

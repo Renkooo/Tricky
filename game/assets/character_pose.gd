@@ -17,6 +17,11 @@ static func compute(state: StringName, st: float, t: float) -> Dictionary:
 			var k: float = st / 1.1
 			p.arm = smoothstep(0.0, 0.25, k) * (1.0 - smoothstep(0.7, 1.0, k))
 			p.squash = 1.0 + 0.03 * sin(k * PI)
+		&"action":  # quick wave over a placed piece
+			var k: float = clampf(st / 0.6, 0.0, 1.0)
+			p.arm = smoothstep(0.0, 0.2, k) * (1.0 - smoothstep(0.6, 1.0, k))
+			p.lean = -0.08 * sin(k * PI)
+			p.squash = 1.0 + 0.04 * sin(k * PI)
 		&"react":
 			var k: float = clampf(st / 0.5, 0.0, 1.0)
 			p.shake = sin(st * 60.0) * 3.0 * (1.0 - k)

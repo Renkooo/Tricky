@@ -55,8 +55,7 @@ func add_tower(id: int, x: float, ctx: MatchContext, members: Array = []) -> voi
 	s.sfx.watch(tower, id)
 	s.towers[id] = tower
 	s.frames[id] = tower
-	var hero: CharacterView = MatchCosmetics.add_character(tower, look, ctx.map)
-	tower.piece_dropped.connect(func(_pid: int) -> void: hero.play(&"react"))
+	MatchCosmetics.add_character(tower, look, ctx.map)  # its reactions: TowerFx (EffectsDirector.watch)
 	for i in members.size():  # co-op: every member's entry points at the team tower
 		s.towers[members[i]] = tower
 		s.runtimes[members[i]] = runtime

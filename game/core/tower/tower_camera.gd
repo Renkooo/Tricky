@@ -11,6 +11,8 @@ var _min_width: float = 0.0
 var _target_zoom: float = 1.0
 var _target_pos: Vector2 = Vector2.ZERO
 var _snap: bool = true
+var _shake_amount: Vector2 = Vector2.ZERO
+var _shake_left: float = 0.0
 
 
 ## Pure helper. Returns {"zoom": float, "center_y": float} for a range (px, bottom_y >= top_y)
@@ -77,12 +79,31 @@ func frame_range(bottom_y: float, top_y: float, center_x: float, min_width: floa
 		position = _target_pos
 
 
+## Random offset up to `amount` px (world) each frame for `duration` s; a stronger shake replaces a weaker
+## one. Off when Settings > Video > screen shake is off.
+func shake(amount: Vector2, duration: float) -> void:
+	if not bool(Settings.get_value("video", "screen_shake", true)):
+		return
+	if _shake_left <= 0.0 or amount.length() >= _shake_amount.length():
+		_shake_amount = amount
+		_shake_left = duration
+
+
+## Shake from a Tuning triple [x px, y px, seconds].
+func shake_by(spec: Array) -> void:
+	if spec.size() >= 3:
+		shake(Vector2(float(spec[0]), float(spec[1])), float(spec[2]))
+
+
 func _process(delta: float) -> void:
 	if _tower != null:
 		_frame_tower()
 	var k: float = 1.0 - exp(-Tuning.camera_smooth * delta)
 	position = position.lerp(_target_pos, k)
 	zoom = zoom.lerp(Vector2.ONE * _target_zoom, k)
+	_shake_left -= delta
+	offset = Vector2(randf_range(-1.0, 1.0) * _shake_amount.x, randf_range(-1.0, 1.0) * _shake_amount.y) \
+			if _shake_left > 0.0 else Vector2.ZERO
 
 
 func _frame_tower() -> void:

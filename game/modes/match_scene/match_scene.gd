@@ -45,6 +45,7 @@ func _ready() -> void:
 	bg_layer.add_child(_bg)
 	add_child(bg_layer)
 	fx.z_index = 10
+	fx.columns = columns
 	add_child(fx)
 	add_child(sfx)
 	columns.scene = self
