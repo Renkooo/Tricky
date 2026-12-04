@@ -1,11 +1,10 @@
-Prvá verzia hry Tricky.
+Tricky 1.0.1: lepší pocit z hry.
 
-- 7 režimov, až 6 hráčov po sieti (Windows a Mac spolu) alebo proti botom
-- kampaň s 19 levelmi
-- kúzla, fialové čiary a chaos udalosti
-- 6 postavičiek a 6 štýlov kociek
-- editor máp
+- fyzika a ovládanie: kocky padajú, kĺžu sa a otáčajú plynulejšie a prirodzenejšie
+- efekty: trasenie kamery, prach pri dopade, stopa a náklon pri posune kocky, obláčik pri novej kocke, štrk spod plošiny
+- postavička sa vznáša pri vrchu veže a reaguje; pri strate života letí ku srdiečku červený krížik
+- Puzzle: každá spadnutá kocka posunie vežu o 1 políčko (viac kociek = viac posunov s malým odstupom); laser odstráni len kocky, ktoré ho prekročili, a hráčovi vtedy končí kolo
 
-**Stiahnutie:** `Tricky_v1.0.0_Windows.zip` alebo `Tricky_v1.0.0_Mac.zip`. Aplikácia nie je podpísaná, postup prvého spustenia je v README a v `HOW_TO_PLAY.txt`.
+**Stiahnutie:** `Tricky_v1.0.1_Windows.zip` alebo `Tricky_v1.0.1_Mac.zip`. Aplikácia nie je podpísaná, postup prvého spustenia je v README a v `HOW_TO_PLAY.txt`.
 
-Windows verzia a zápas Mac ↔ Windows zatiaľ neboli otestované na skutočných počítačoch.
+Všetci hráči v sieťovej hre musia mať rovnakú verziu (1.0.1).

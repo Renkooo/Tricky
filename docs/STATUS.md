@@ -3,7 +3,7 @@
 Read this first when you take over. Update it after every finished task (orchestrator).
 Detailed decisions: `docs/DECISIONS.md` · history: `git log --oneline`.
 
-_Last update: 2026-12-04_
+_Last update: 2026-12-05_
 
 ## Milestones
 | Milestone | State |
@@ -19,6 +19,7 @@ _Last update: 2026-12-04_
 | M8 UI, settings, cosmetics | 🟡 code done + automated QA merged to `main`; **waiting for René's playtest** |
 | M8.1 UI overhaul + M9 art & audio | ✅ merged to `main` 2026-12-03, René approved the layout; audio still to be listened to |
 | M10 campaign + release 1.0.0 | 🟡 merged to `main` and pushed 2026-12-03 on René's request; still to playtest: Windows .exe, Mac↔Windows match, level fairness, audio |
+| Reference-game feel + release 1.0.1 | 🟡 physics/controls, effects/character timing and the Puzzle drop fix merged to `main`, pushed and tagged `v1.0.1` 2026-12-05 on René's request; details to tune after his playtest |
 
 ## Environment
 - Godot 4.7.2 (`/opt/homebrew/bin/godot`, Homebrew cask), export templates 4.7.2 installed on René's Mac.
@@ -46,7 +47,7 @@ _Last update: 2026-12-04_
 - Piece feel: tuck into gaps, side bump = real contact (lands with velocity), graze overlap instead of slipping, ghost = vertical beam.
 - Survival: 3 fixed lives, piece budget, winner = first to use all pieces or last alive. Puzzle: shared laser, touching allowed, only sticking above counts; EVERY drop → own tower shifts up 1 (Hard: laser lowers for all), queued 0.4 s apart; a shift that pushes pieces over the laser zaps only those and ends that player's round.
 - Physics + controls now follow the reference game numbers (2026-12-04, see DECISIONS); needs René's playtest. All three difficulties share the same friction/damping now.
-- Effects + character animation follow the reference game timing too (2026-12-04, branch `m11-tt-effects`, `config/tuning.json` → `fx`): shakes, contact dust, nudge trail/lean, character hovering beside the tower top, flying cross on a lost life. Needs René's playtest (is the hovering character OK in narrow opponent columns?).
+- Effects + character animation follow the reference game timing too (2026-12-04, in `main` since 1.0.1, `config/tuning.json` → `fx`): shakes, contact dust, nudge trail/lean, character hovering beside the tower top, flying cross on a lost life. Needs René's playtest (is the hovering character OK in narrow opponent columns?).
 
 ## Open items / known issues
 - M10: bots slower by René's drop rule (`config/bot_profiles.json`): Race finishes (runs=3) easy 1, medium 0, hard 0; Survival 0/0/1. Campaign with a hard bot as player: L18 1/4, L9 2/4, L16 2/4 (318 s). `_cl_hud` message ~1.4 KB > MTU with 5+ players in sabotage. Perf (M5, 6 players, vsync off): race 125 avg / 66 1% low, chaos 118 / 66; tool `res://ai/dev/perf_match.tscn`.
