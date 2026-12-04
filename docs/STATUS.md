@@ -3,7 +3,7 @@
 Read this first when you take over. Update it after every finished task (orchestrator).
 Detailed decisions: `docs/DECISIONS.md` · history: `git log --oneline`.
 
-_Last update: 2026-12-03_
+_Last update: 2026-12-04_
 
 ## Milestones
 | Milestone | State |
@@ -44,13 +44,14 @@ _Last update: 2026-12-03_
 - All tuning in data: `game/config/tuning.json` (global feel), `game/presets/difficulty_*.json`, `game/core/materials/materials.json`, `game/modes/*/mode.json` (incl. `by_difficulty`).
 - Camera: frames platform→spawn, zooms out up to a cap, then crops the bottom. Multiplayer = ONE shared view framing all players' ranges.
 - Piece feel: tuck into gaps, side bump = real contact (lands with velocity), graze overlap instead of slipping, ghost = vertical beam.
-- Survival: 3 fixed lives, piece budget, winner = first to use all pieces or last alive. Puzzle: shared laser, touching allowed, only sticking above counts; drop → own tower shifts up 1 (Hard: laser lowers for all).
+- Survival: 3 fixed lives, piece budget, winner = first to use all pieces or last alive. Puzzle: shared laser, touching allowed, only sticking above counts; EVERY drop → own tower shifts up 1 (Hard: laser lowers for all), queued 0.4 s apart; a shift that pushes pieces over the laser zaps only those and ends that player's round.
 - Physics + controls now follow the reference game numbers (2026-12-04, see DECISIONS); needs René's playtest. All three difficulties share the same friction/damping now.
+- Effects + character animation follow the reference game timing too (2026-12-04, branch `m11-tt-effects`, `config/tuning.json` → `fx`): shakes, contact dust, nudge trail/lean, character hovering beside the tower top, flying cross on a lost life. Needs René's playtest (is the hovering character OK in narrow opponent columns?).
 
 ## Open items / known issues
 - M10: bots slower by René's drop rule (`config/bot_profiles.json`): Race finishes (runs=3) easy 1, medium 0, hard 0; Survival 0/0/1. Campaign with a hard bot as player: L18 1/4, L9 2/4, L16 2/4 (318 s). `_cl_hud` message ~1.4 KB > MTU with 5+ players in sabotage. Perf (M5, 6 players, vsync off): race 125 avg / 66 1% low, chaos 118 / 66; tool `res://ai/dev/perf_match.tscn`.
 - M9: per-column cameras (SubViewport per tower, fixed scale `camera.max_visible_cells` 28, spawn clearance 14) — René to judge zoom. Next-piece panel can sit over a neighbour column with 4+ players. Remote painted platforms only test-verified. Font: waiting for René (OFL Nunito/Fredoka?).
-- M8: on clients a remote player's character does not play `react` when their piece drops (host/offline only). Screen-shake setting is stored but no camera shake exists yet. Characters/skins are procedural placeholders (ART_REQUESTS.md lists painted replacements for M9).
+- M8: on clients a remote player's character does not play `react` when their piece drops (host/offline only). Screen shake exists since 2026-12-04 (setting turns it off). Characters/skins are procedural placeholders (ART_REQUESTS.md lists painted replacements for M9).
 - M7/M6: Chaos with René's settings (wind/tilt 0.5 + events) — Hard bot rarely holds the finish (noisy, 0–2/3); see-saw now 0.15 deg/load, max 10°. Needs René's human playtest. Stale user-data copies were shadowing repo maps/presets until 2026-12-03 (fixed; backup in ~/Library/Application Support/Tricky/stale_defaults_backup_2026-12-03) — earlier M5/M6 bot numbers were measured with stale presets.
 - M6: Chaos is not winnable for Hard bots (max wind+tilt+events beat friction; works with them off) — René to decide (lower finish / soften). Network smokes (5 players) passed for all new modes but no full round was played to the end over the network. Two bots on one co-op tower still drop pieces. Meteors not in snapshots; remote views show crumble without the 1 s shake; non-owner co-op teammates have relay latency; Mirror spell does not affect relayed co-op teammates. Files over 250 lines: net/match_sync.gd 403, core/tower/tower.gd 333, spells/spell_system.gd 267, autoload/Match.gd 260 (split in M8).
 - M3 not yet tested by humans over a real network (Tailscale) or Mac↔Windows.

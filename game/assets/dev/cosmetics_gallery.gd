@@ -2,7 +2,7 @@ extends Node2D
 ## Dev preview: all characters cycling through their states, all skins x materials.
 ## Run: godot --path game res://assets/dev/cosmetics_gallery.tscn [-- --shot=/path/out.png]
 
-const STATES: Array[StringName] = [&"idle", &"cast", &"react", &"win", &"lose"]
+const STATES: Array[StringName] = [&"idle", &"cast", &"react", &"action", &"win", &"lose"]
 
 var _chars: Array[CharacterView] = []
 var _t: float = 0.0

@@ -67,6 +67,21 @@ func local_rect() -> Rect2:
 	return _rect.get(id, Rect2())
 
 
+## Camera shake (Tuning triple [x px, y px, s]) on the column of frame `id`.
+func shake(id: int, spec: Array) -> void:
+	if _cols.has(id):
+		(_cols[id]["cam"] as TowerCamera).shake_by(spec)
+
+
+## World rect the column of frame `id` currently shows (Rect2() when there is none).
+func view_rect(id: int) -> Rect2:
+	if not _cols.has(id):
+		return Rect2()
+	var cam: TowerCamera = _cols[id]["cam"]
+	var size: Vector2 = Vector2((_cols[id]["sub"] as SubViewport).size_2d_override) / cam.zoom
+	return Rect2(cam.position - size * 0.5, size)
+
+
 func _process(_delta: float) -> void:
 	if scene.mode != null and Match.ctx != null and not _cols.is_empty():
 		_layout()
@@ -106,7 +121,8 @@ func _layout() -> void:
 	var x: float = (vp.x - total) * 0.5
 	var px: float = get_viewport().get_final_transform().get_scale().x  # window pixels per UI px: stay sharp
 	var mid: float = _platform_mid_x()
-	var min_w: float = TowerBuilder.platform_width_px(Match.ctx.map) + 2.0 * PAD_CELLS * Grid.CELL
+	var min_w: float = TowerBuilder.platform_width_px(Match.ctx.map) + 2.0 * maxf(PAD_CELLS,
+			MatchCosmetics.side_pad_cells(Match.ctx.map)) * Grid.CELL
 	for i in ids.size():
 		var c: Dictionary = _cols[ids[i]]
 		var f: Node2D = scene.frames[ids[i]]
@@ -125,7 +141,7 @@ func _layout() -> void:
 		sub.size_2d_override_stretch = true
 		var cam: TowerCamera = c["cam"]
 		var local_col: bool = _is_local(ids[i])
-		cam.frame_fixed(f.position.y + f.get_base_y() + MatchCosmetics.BELOW_PX,
+		cam.frame_fixed(f.position.y + f.get_base_y() + MatchCosmetics.below_px(),
 				f.position.y + f.get_spawn_top_y() - Grid.CELL, f.position.x + mid, r.size, min_w,
 				Tuning.camera_local_visible_cells if local_col else Tuning.camera_opponent_visible_cells)
 		if local_col:

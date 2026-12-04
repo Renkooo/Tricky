@@ -15,7 +15,7 @@ static var camera_local_share: float = 0.6  ## fraction of screen width for the 
 static var camera_margin_cells: float = 1.0
 static var camera_headroom_cells: float = 2.0
 static var camera_side_cells: float = 4.0
-static var camera_smooth: float = 3.0
+static var camera_smooth: float = 5.0
 # --- piece ---
 static var piece_lock_delay: float = 0.0
 static var piece_max_lock_resets: int = 8
@@ -80,6 +80,27 @@ static var modifiers_tilt_ease: float = 1.0  ## s to tilt in / out
 static var modifiers_fall_speed_max: float = 15.0  ## cells/s cap for the ramped fall speed
 # --- physics ---
 static var physics_gravity: float = 576.0  ## px/s^2, applied to the default 2D physics space
+# --- fx (visual only; shakes = [x, y] px max offset, duration s) ---
+static var fx_shake_place: Array = [3.2, 4.2, 0.2]  ## a piece is released onto the tower
+static var fx_shake_nudge: Array = [6.4, 2.2, 0.1]  ## full-cell nudge
+static var fx_shake_lost: Array = [6.4, 8.3, 0.2]  ## a piece fell off
+static var fx_shake_finish: Array = [6.4, 8.3, 0.3]  ## the round winner's column
+static var fx_character_shake: Array = [3.2, 4.2, 0.2]  ## the character jolts when a life is lost
+static var fx_nudge_ghosts: int = 8  ## fading copies behind a nudged piece
+static var fx_nudge_trail_cells: float = 1.7
+static var fx_nudge_trail_alpha: float = 0.6
+static var fx_nudge_trail_time: float = 0.3
+static var fx_nudge_tilt_deg: float = 25.0  ## the nudged piece leans, then straightens
+static var fx_nudge_tilt_time: float = 0.1
+static var fx_dust_ray_cells: float = 0.3  ## landing dust where something is this close under the piece
+static var fx_action_every_min: int = 3  ## the character waves after every 3rd..7th placed piece
+static var fx_action_every_max: int = 7
+static var fx_cross_time: float = 0.8  ## s the red cross flies to the lost heart
+static var fx_character_follow: bool = true  ## the character hovers beside the tower top
+static var fx_character_above_cells: float = 4.0  ## its centre this far above the tower top
+static var fx_character_side_cells: float = 5.5  ## min distance from the platform centre
+static var fx_character_follow_rate: float = 1.0  ## 1/s, how fast it catches up with the height
+static var fx_character_float: Array = [0.5, 0.55]  ## cells of idle hovering (x at 1 rad/s, y at 2 rad/s)
 
 
 ## Overrides known keys from a parsed tuning.json. Unknown keys warn, wrong types error and

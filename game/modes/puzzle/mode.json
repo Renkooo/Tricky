@@ -9,6 +9,6 @@
   "teams": false,
   "spells_default": false,
   "spell_lines": { "by": "height", "goal": "laser", "types": ["light"] },
-  "defaults": { "drop_penalty": "shift_tower", "laser_tolerance_cells": 0.15 },
+  "defaults": { "drop_penalty": "shift_tower", "laser_tolerance_cells": 0.15, "shift_interval": 0.4, "zap_ends_round": true },
   "by_difficulty": { "hard": { "drop_penalty": "lower_laser_all" } }
 }
