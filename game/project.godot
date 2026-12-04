@@ -52,7 +52,9 @@ locale/translations=PackedStringArray("res://ui/strings.en.translation")
 [physics]
 
 common/physics_ticks_per_second=120
-2d/default_gravity=600.0
+2d/default_gravity=576.0
+2d/default_linear_damp=0.0
+2d/default_angular_damp=0.0
 2d/solver/solver_iterations=48
 2d/solver/default_contact_bias=0.2
 

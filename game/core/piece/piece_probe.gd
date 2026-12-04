@@ -50,3 +50,30 @@ static func _query(graze: float, mask: int) -> PhysicsShapeQueryParameters2D:
 static func _cell_xf(c: Vector2i, origin: Vector2) -> Transform2D:
 	return Transform2D(0.0, origin + (Vector2(c) + Vector2(0.5, 0.5)) * Grid.CELL)
 
+
+
+## First body a piece at `origin` touches when pushed a few px (skin + sweep step + 2) along `dir` (-1 / 1):
+## {"body": Object, "point": Vector2 (global px, the leading edge of the touching cell)}; {} = none.
+static func side_hit(space: PhysicsDirectSpaceState2D, cells: Array[Vector2i], origin: Vector2,
+		dir: float, mask: int = _MASK) -> Dictionary:
+	var q: PhysicsShapeQueryParameters2D = _query(0.0, mask)
+	var push := Vector2(dir * (Tuning.piece_probe_skin + Tuning.piece_sweep_step + 2.0), 0.0)
+	for c in cells:
+		q.transform = _cell_xf(c, origin + push)
+		var hits: Array[Dictionary] = space.intersect_shape(q, 1)
+		if not hits.is_empty():
+			var center: Vector2 = q.transform.origin - push
+			return {"body": hits[0]["collider"], "point": center + Vector2(dir * Grid.CELL * 0.5, 0.0)}
+	return {}
+
+
+## True if any cell overlaps a body when the piece is placed with the full transform `xf`
+## (global; maps local piece px, origin = bounding-box top-left, to global px). For tilted poses.
+static func blocked_xf(space: PhysicsDirectSpaceState2D, cells: Array[Vector2i], xf: Transform2D,
+		mask: int = _MASK) -> bool:
+	var q: PhysicsShapeQueryParameters2D = _query(0.0, mask)
+	for c in cells:
+		q.transform = Transform2D(xf.get_rotation(), xf * ((Vector2(c) + Vector2(0.5, 0.5)) * Grid.CELL))
+		if not space.intersect_shape(q, 1).is_empty():
+			return true
+	return false

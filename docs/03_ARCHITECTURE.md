@@ -133,7 +133,7 @@ func get_base_y() -> float              # local px y of the platform's bottom (c
 # GravityTiltModifier: tilt_warning(deg, in_seconds) / tilt_started(deg, duration) / tilt_ended  (+ = pulls right)
 # Ghost: GhostBeam (core/piece) draws a translucent column per silhouette column down to the landing spot (RuleSet.ghost).
 # Both: start_now(dir, duration) to force an event (chaos/debug). Fall speed ramp: RuleSet.fall_speed_at(settled)
-#       = min(fall_speed + fall_speed_ramp * landed pieces, Tuning.modifiers_fall_speed_max) cells/s.
+#       = min(fall_speed + fall_speed_ramp * landed pieces + fall_speed_per_height * tower height (cells), Tuning.modifiers_fall_speed_max) cells/s.
 
 # core/tower/tower_camera.gd  (Camera2D)
 static func fit(bottom_y: float, top_y: float, viewport: Vector2, min_width := 0.0) -> Dictionary  # {zoom, center_y}

@@ -45,7 +45,7 @@ _Last update: 2026-12-03_
 - Camera: frames platform→spawn, zooms out up to a cap, then crops the bottom. Multiplayer = ONE shared view framing all players' ranges.
 - Piece feel: tuck into gaps, side bump = real contact (lands with velocity), graze overlap instead of slipping, ghost = vertical beam.
 - Survival: 3 fixed lives, piece budget, winner = first to use all pieces or last alive. Puzzle: shared laser, touching allowed, only sticking above counts; drop → own tower shifts up 1 (Hard: laser lowers for all).
-- Physics fine-tuning postponed ("doladíme potom").
+- Physics + controls now follow the reference game numbers (2026-12-04, see DECISIONS); needs René's playtest. All three difficulties share the same friction/damping now.
 
 ## Open items / known issues
 - M10: bots slower by René's drop rule (`config/bot_profiles.json`): Race finishes (runs=3) easy 1, medium 0, hard 0; Survival 0/0/1. Campaign with a hard bot as player: L18 1/4, L9 2/4, L16 2/4 (318 s). `_cl_hud` message ~1.4 KB > MTU with 5+ players in sabotage. Perf (M5, 6 players, vsync off): race 125 avg / 66 1% low, chaos 118 / 66; tool `res://ai/dev/perf_match.tscn`.

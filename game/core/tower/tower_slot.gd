@@ -33,7 +33,7 @@ func spawn(t: Tower) -> void:
 	spawn_top_y = origin.y
 	current = _CONTROLLED.instantiate()
 	current_material = t.spell_state.next_material(t.material_id)
-	current.setup(t._next_id, kind, t.rules, origin, t.rules.fall_speed_at(t._landed_total), variant)
+	current.setup(t._next_id, kind, t.rules, origin, t.rules.fall_speed_at(t._landed_total, t._height), variant)
 	current.fall_multiplier = t._fall_multiplier()
 	if count > 1:  # teammates' falling pieces are obstacles (proxy on layer 2+index)
 		current.proxy_layer = 2 << index
@@ -51,7 +51,7 @@ func settle(t: Tower) -> SettledPiece:
 	var p: ControlledPiece = current
 	var s: SettledPiece = _SETTLED.instantiate()
 	var mat: String = WHEEL_MATERIAL if p.kind == PieceDefs.Kind.WHEEL and current_material == "wood" else current_material
-	s.setup(p.id, p.kind, p.rot_index, t.rules, p.transform, Vector2(p.side_velocity, p.fall_speed_px()), mat, p.variant)
+	s.setup(p.id, p.kind, p.rot_index, t.rules, p.transform, Vector2(p.side_velocity, 0.0), mat, p.variant)
 	t.add_child(s)
 	p.queue_free()
 	current = null

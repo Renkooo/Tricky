@@ -1,6 +1,7 @@
 extends GutTest
-## Side bumps: a blocked sideways move lands the piece with horizontal speed. A sturdy 2-wide
-## stack barely moves; a thin 1-wide column topples after a few full-step bumps.
+## Side bumps: a sideways move stopped >= piece.side_release_min short releases the piece with a
+## kickback and pushes the bumped piece. A sturdy 2-wide stack barely moves from half steps; a thin
+## 1-wide column topples after a few full-cell nudges made right beside it.
 
 const C := float(Grid.CELL)
 const FLOOR_TOP := -C  # platform row 0 spans y -32..0
@@ -49,7 +50,7 @@ func _settle_piece(p: ControlledPiece) -> SettledPiece:
 
 
 ## Bump the top of the stack from the left BUMPS times with `cmd`; returns the top piece's x shift (px).
-func _bump(stack: Array[SettledPiece], kind: int, rot: int, y: float, cmd: int, h: float) -> float:
+func _bump(stack: Array[SettledPiece], kind: int, rot: int, y: float, cmd: int, h: float, closer: float = 0.0) -> float:
 	var ledge := StaticBody2D.new()  # the hit piece rests beside the stack like on a neighbouring tower
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
@@ -62,7 +63,7 @@ func _bump(stack: Array[SettledPiece], kind: int, rot: int, y: float, cmd: int, 
 	var x0: float = stack.back().center_px().x
 	for i in BUMPS:
 		var p := ControlledPiece.new()
-		p.setup(99, kind, _rules, Vector2(STACK_COL * C - 2.0 * C - GAP_PX, y))
+		p.setup(99, kind, _rules, Vector2(STACK_COL * C - 2.0 * C - GAP_PX + closer, y))
 		p.rot_index = rot
 		_world.add_child(p)
 		p.set_physics_process(false)
@@ -84,6 +85,6 @@ func test_sturdy_stack_barely_moves_from_half_bumps() -> void:
 func test_thin_column_topples_from_full_bumps() -> void:
 	# Vertical I (rotation 1) occupies box column 2, so the column sits at STACK_COL + 2.
 	var st: Array[SettledPiece] = _stack(PieceDefs.Kind.I, 1, I_COUNT, 4)
-	var shift: float = await _bump(st, PieceDefs.Kind.I, 1, FLOOR_TOP - I_COUNT * 4.0 * C, PlayerInput.Cmd.MOVE_R_FULL, 4.0)
+	var shift: float = await _bump(st, PieceDefs.Kind.I, 1, FLOOR_TOP - I_COUNT * 4.0 * C, PlayerInput.Cmd.MOVE_R_FULL, 4.0, C)
 	gut.p("thin column top shift %.1f px" % shift)
 	assert_gt(absf(shift), TIP_MIN_SHIFT_PX)

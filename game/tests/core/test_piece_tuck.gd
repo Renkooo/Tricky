@@ -4,7 +4,7 @@ extends GutTest
 
 const SLOT_ROW := 1  # map row of the notch (floor = row 0, overhang = row 2)
 const OVERHANG_END := 5  # overhang / notch cover map columns 0..5
-const MISALIGN_PX := 10.0
+const MISALIGN_PX := 4.0  # within Tuning.piece_tuck_max (~0.15 cell)
 const SETTLE_FRAMES := 3
 
 var _world: Node2D
@@ -43,6 +43,8 @@ func test_misaligned_piece_tucks_into_notch() -> void:
 
 
 func test_lock_delay_resets_on_slide_but_is_limited() -> void:
+	var saved: float = Tuning.piece_lock_delay
+	Tuning.piece_lock_delay = 0.15  # default is 0 (release on first touch); the option must still work
 	var p: ControlledPiece = _piece(0, 0.0)
 	p.position.y = -Grid.CELL * 2.0 - Grid.CELL  # resting on the overhang top (row 2 top)
 	await get_tree().physics_frame
@@ -54,3 +56,4 @@ func test_lock_delay_resets_on_slide_but_is_limited() -> void:
 		p.apply_command(PlayerInput.Cmd.MOVE_R_HALF if i % 2 == 0 else PlayerInput.Cmd.MOVE_L_HALF)
 	await wait_seconds(Tuning.piece_lock_delay * 2.0)
 	assert_true(landed[0], "must lock after the reset budget is spent")
+	Tuning.piece_lock_delay = saved
