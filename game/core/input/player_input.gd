@@ -13,10 +13,10 @@ const TARGET_COUNT := 6
 ## Actions that auto-repeat while held.
 const _REPEATING: Dictionary[String, Cmd] = {
 	"move_left_half": Cmd.MOVE_L_HALF, "move_right_half": Cmd.MOVE_R_HALF,
-	"move_left_full": Cmd.MOVE_L_FULL, "move_right_full": Cmd.MOVE_R_FULL,
 }
 ## Actions that fire once per press.
 const _SINGLE: Dictionary[String, Cmd] = {
+	"move_left_full": Cmd.MOVE_L_FULL, "move_right_full": Cmd.MOVE_R_FULL,  # nudge: no auto-repeat
 	"rotate_cw": Cmd.ROTATE_CW, "rotate_ccw": Cmd.ROTATE_CCW, "hard_drop": Cmd.HARD_DROP,
 	"cast_light": Cmd.CAST_LIGHT, "cast_dark": Cmd.CAST_DARK,
 }

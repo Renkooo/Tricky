@@ -4,7 +4,7 @@
   "_help": "Gameplay tuning values. Edit a number and restart the game. Everything is in cells (1 cell = 32 px) unless stated otherwise. Put your own changes in data/config/tuning.json instead (they override these).",
   "spawn": {
     "_help": "clearance_cells = how many cells above the tower top a new piece appears (higher = longer fall).",
-    "clearance_cells": 22
+    "clearance_cells": 17
   },
   "camera": {
     "_help": "min/max_visible_cells = how many cells tall the camera view is (min = closest zoom; max = the view never zooms out further, a taller tower makes the camera scroll up after the local tower instead). margin_cells = spare room above/below. local_visible_cells / opponent_visible_cells = rows visible in the local player's (wide) column / in the narrower opponent columns. local_share = fraction of the screen width for the local column (opponents split the rest). headroom_cells = room above the piece spawn point. side_cells = room at the sides of the platform. smooth = camera catch-up speed (higher = faster).",
@@ -19,31 +19,33 @@
     "smooth": 3
   },
   "piece": {
-    "_help": "lock_delay = seconds of contact before a piece locks. max_lock_resets = how many times a move/rotation may extend lock_delay. soft_drop_multiplier = fall speed multiplier while S is held. tuck_step/tuck_max (px) = how far a piece may nudge up/down to slide into a gap. probe_skin (px) = how much smaller a piece is during collision tests. sweep_step (px) = step used to push a blocked move up against the tower. graze_overlap_max (px) = a falling piece that clips something by no more than this width keeps falling (higher = more forgiving landings). side_hit_speed (px/s) = speed a piece gets when a half-cell move is blocked (x2 for a full cell); it locks at once and carries this speed into the tower. ghost_refresh = seconds between ghost beam updates. ghost_alpha_top / ghost_alpha_bottom = beam opacity under the piece / at the landing end. ghost_edge_alpha = opacity of the thin line at the landing spot. rotation_kicks = offsets (in cells) tried when rotating.",
-    "lock_delay": 0.15,
+    "_help": "lock_delay = seconds of contact before a piece is released (0 = released on the first touch). max_lock_resets = how many times a move/rotation may extend lock_delay. soft_drop_accel / soft_drop_decel (cells/s^2) = how fast the fall speeds up while S is held / slows back after release; soft_drop_max (cells/s) = fastest soft drop. tuck_step/tuck_max (px) = how far a piece may nudge up/down to slide over an edge. probe_skin (px) = how much smaller a piece is during collision tests. sweep_step (px) = step used to push a blocked move up against the tower. graze_overlap_max (px) = a falling piece that clips something by no more than this (plus probe_skin) per side keeps falling. side_release_min (px) = a sideways move that stops at least this short of its target releases the piece. kickback_self / kickback_other (cells/s) = bounce of the released piece / push given to the bumped piece after a half-cell bump; nudge_kickback = the same for a full-cell nudge (both pieces). blocked_rotation_release = a rotation that is blocked turns the piece part way and releases it. ghost_refresh = seconds between ghost beam updates. ghost_alpha_top / ghost_alpha_bottom = beam opacity under the piece / at the landing end. ghost_edge_alpha = opacity of the thin line at the landing spot. rotation_kicks = offsets (in cells) tried when rotating.",
+    "lock_delay": 0.0,
     "max_lock_resets": 8,
-    "soft_drop_multiplier": 4,
+    "soft_drop_accel": 60,
+    "soft_drop_decel": 100,
+    "soft_drop_max": 60,
     "tuck_step": 2,
-    "tuck_max": 16,
+    "tuck_max": 4,
     "probe_skin": 1,
     "sweep_step": 2,
-    "graze_overlap_max": 8,
-    "side_hit_speed": 100,
+    "graze_overlap_max": 3.8,
+    "side_release_min": 8,
+    "kickback_self": 0.6,
+    "kickback_other": 1.2,
+    "nudge_kickback": 4.5,
     "ghost_refresh": 0.1,
     "rotation_kicks": [
-      0,
-      0.5,
-      -0.5,
-      1,
-      -1
+      0
     ],
     "ghost_alpha_top": 0.03,
     "ghost_alpha_bottom": 0.3,
-    "ghost_edge_alpha": 0.5
+    "ghost_edge_alpha": 0.5,
+    "blocked_rotation_release": true
   },
   "input": {
     "_help": "das_delay = seconds before a held key starts repeating, das_interval = seconds between repeats.",
-    "das_delay": 0.17,
+    "das_delay": 0.2,
     "das_interval": 0.05
   },
   "platform": {
@@ -83,7 +85,7 @@
     "tilt_duration_max": 6,
     "tilt_max_deg": 12,
     "tilt_ease": 1,
-    "fall_speed_max": 8,
+    "fall_speed_max": 15,
     "wind_visual_streaks": 40,
     "wind_visual_warning": 0.2,
     "wind_visual_speed": 700,
@@ -93,7 +95,7 @@
     "wind_visual_fade": 2
   },
   "physics": {
-    "_help": "gravity (px/s^2) = gravity of settled pieces. The falling piece speed comes from the difficulty (fall_speed in presets), not from this.",
-    "gravity": 600
+    "_help": "gravity (px/s^2) = gravity of settled pieces (576 = 18 cells/s^2). The falling piece speed comes from the difficulty (fall_speed + fall_speed_per_height in presets), not from this.",
+    "gravity": 576
   }
 }

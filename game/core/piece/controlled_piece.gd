@@ -14,7 +14,8 @@ var id: int = 0
 var kind: int = 0
 var rot_index: int = 0
 var variant: int = PieceDefs.Variant.NORMAL
-## Horizontal speed (px/s) handed to the SettledPiece when a side bump lands this piece.
+## Horizontal speed (px/s) handed to the SettledPiece when a side bump releases this piece
+## (it bounces back from what it hit; Tuning.piece_kickback_self).
 var side_velocity: float = 0.0
 ## Co-op: physics layer value of this piece's FallingProxy (0 = none) and the layers it collides with.
 var proxy_layer: int = 0
@@ -22,6 +23,7 @@ var probe_mask: int = 1
 
 var _rules: RuleSet
 var _fall_cells: float = 0.0
+var _drop_cells: float = 0.0  # current fall speed (cells/s): eases up while soft drop is held
 var _soft: bool = false
 var _lock: float = 0.0
 var _lock_resets: int = 0
@@ -39,6 +41,7 @@ func setup(p_id: int, p_kind: int, rules: RuleSet, origin: Vector2, fall_cells: 
 	id = p_id
 	variant = p_variant
 	_fall_cells = rules.fall_speed if fall_cells < 0.0 else fall_cells
+	_drop_cells = _fall_cells
 	kind = p_kind
 	_rules = rules
 	position = origin
@@ -55,7 +58,15 @@ func _ready() -> void:
 
 ## Current fall speed in px/s.
 func fall_speed_px() -> float:
-	return _fall_cells * fall_multiplier * (Tuning.piece_soft_drop_multiplier if _soft else 1.0) * Grid.CELL
+	return _drop_cells * fall_multiplier * Grid.CELL
+
+
+## Soft drop accelerates the fall up to Tuning.piece_soft_drop_max; releasing eases it back.
+func _update_drop_speed(delta: float) -> void:
+	if _soft:
+		_drop_cells = minf(_drop_cells + Tuning.piece_soft_drop_accel * delta, maxf(Tuning.piece_soft_drop_max, _fall_cells))
+	else:
+		_drop_cells = maxf(_drop_cells - Tuning.piece_soft_drop_decel * delta, _fall_cells)
 
 
 ## Apply a PlayerInput.Cmd (other commands are ignored here).
@@ -65,8 +76,8 @@ func apply_command(cmd: int) -> void:
 	match cmd:
 		PlayerInput.Cmd.MOVE_L_HALF: _try_move(-Grid.HALF_CELL)
 		PlayerInput.Cmd.MOVE_R_HALF: _try_move(Grid.HALF_CELL)
-		PlayerInput.Cmd.MOVE_L_FULL: _try_move(-Grid.CELL)
-		PlayerInput.Cmd.MOVE_R_FULL: _try_move(Grid.CELL)
+		PlayerInput.Cmd.MOVE_L_FULL: _try_move(-Grid.CELL, true)
+		PlayerInput.Cmd.MOVE_R_FULL: _try_move(Grid.CELL, true)
 		PlayerInput.Cmd.ROTATE_CW: _try_rotate(1)
 		PlayerInput.Cmd.ROTATE_CCW: _try_rotate(-1)
 		PlayerInput.Cmd.SOFT_DROP_ON: _soft = _rules.soft_drop
@@ -83,12 +94,13 @@ func hard_drop() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _done:
+	if _done or is_queued_for_deletion():  # removed this frame (drop line, spell): never land
 		return
+	_update_drop_speed(delta)
 	var dy: float = fall_speed_px() * delta
 	var left: float = _fall(dy)
 	_lock = _lock + delta if left > 0.0 else 0.0
-	if _lock >= Tuning.piece_lock_delay:
+	if left > 0.0 and _lock >= Tuning.piece_lock_delay:
 		_land()
 		return
 	_ghost_timer -= delta
@@ -149,15 +161,24 @@ func _space() -> PhysicsDirectSpaceState2D:
 	return get_world_2d().direct_space_state
 
 
-func _try_move(dx: float) -> void:
+## Half-cell move, or a full-cell nudge (`nudge`). A move that stops at least
+## Tuning.piece_side_release_min short is a real bump: both pieces get a kick and this one is released.
+func _try_move(dx: float, nudge: bool = false) -> void:
 	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index, variant)
 	var off: Vector2 = PieceMotion.move_offset(_space(), cells, global_position, dx, probe_mask)
 	if off != Vector2.ZERO:
 		position += off
 		_after_adjust()
-	if absf(off.x) < absf(dx):  # stopped short: the bump counts as a real touch
-		side_velocity = signf(dx) * Tuning.piece_side_hit_speed * absf(dx) / Grid.HALF_CELL
+	if absf(dx) - absf(off.x) >= Tuning.piece_side_release_min:
+		_kickback(cells, signf(dx), nudge)
 		_land()
+
+
+## Bump reaction: this piece bounces back, a bumped settled piece is pushed on.
+func _kickback(cells: Array[Vector2i], dir: float, nudge: bool) -> void:
+	side_velocity = -dir * (Tuning.piece_nudge_kickback if nudge else Tuning.piece_kickback_self) * Grid.CELL
+	var other: float = Tuning.piece_nudge_kickback if nudge else Tuning.piece_kickback_other
+	PieceMotion.push_bumped(_space(), cells, global_position, dir, other, probe_mask)
 
 
 func _try_rotate(dir: int) -> void:
@@ -173,6 +194,18 @@ func _try_rotate(dir: int) -> void:
 				_proxy.set_cells(cells)
 			_after_adjust()
 			return
+	if Tuning.piece_blocked_rotation_release and probe_mask == 1:
+		_swing_and_release(dir)
+
+
+## Blocked rotation: turn as far as the tower allows, then release the piece there.
+func _swing_and_release(dir: int) -> void:
+	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index, variant)
+	var a: float = PieceMotion.partial_turn(_space(), cells, global_position, dir, probe_mask)
+	var xf: Transform2D = PieceMotion.turned(position, PieceMotion.centroid(cells), a)
+	rotation = a
+	position = xf.origin
+	_land()
 
 
 ## After a successful slide/rotation: restart the lock delay (limited) and refresh the ghost.

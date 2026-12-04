@@ -16,7 +16,7 @@ func test_resolve_rules_overrides() -> void:
 	var rs: RuleSet = MatchSetup.resolve_rules(Registry.presets["medium"], {"lives": 9, "wind": 0.7})
 	assert_eq(rs.lives, 9)
 	assert_eq(rs.wind, 0.7)
-	assert_eq(rs.fall_speed, 2.5)
+	assert_eq(rs.fall_speed, 3.0)
 	assert_eq(MatchSetup.resolve_rules(Registry.presets["hard"]).lives, 1)
 
 

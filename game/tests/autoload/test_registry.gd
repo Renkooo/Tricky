@@ -7,7 +7,7 @@ func test_loads_bundled_maps_and_presets() -> void:
 	assert_gte(maps.size(), 12)  # René adds maps with the editor
 	assert_true(maps.has("race_meadow_narrow"))
 	assert_eq(presets.keys().size(), 3)
-	assert_eq(presets["medium"]["fall_speed"], 2.5)
+	assert_eq(presets["medium"]["fall_speed"], 3.0)
 
 
 func test_later_dir_overrides_by_id() -> void:

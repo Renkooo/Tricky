@@ -119,14 +119,21 @@ func test_apply_force_all_is_continuous_and_expires() -> void:
 
 
 func test_fall_speed_ramp_per_settled_piece_and_cap() -> void:
-	var rs := RuleSet.from_dict(Registry.presets["hard"])
+	var rs := RuleSet.from_dict({"fall_speed": 3.5, "fall_speed_ramp": 0.05})
 	assert_almost_eq(rs.fall_speed_at(0), 3.5, 0.0001)
 	assert_almost_eq(rs.fall_speed_at(30), 5.0, 0.0001)
 	var old: float = Tuning.modifiers_fall_speed_max
 	Tuning.modifiers_fall_speed_max = 4.0
 	assert_almost_eq(rs.fall_speed_at(100), 4.0, 0.0001)
 	Tuning.modifiers_fall_speed_max = old
-	assert_almost_eq(RuleSet.from_dict(Registry.presets["medium"]).fall_speed_at(50), 2.5, 0.0001)
+	assert_almost_eq(RuleSet.from_dict({"fall_speed": 2.5}).fall_speed_at(50), 2.5, 0.0001)
+
+
+func test_fall_speed_grows_with_tower_height() -> void:
+	var rs := RuleSet.from_dict(Registry.presets["medium"])
+	assert_almost_eq(rs.fall_speed_at(0, 0.0), 3.0, 0.0001)
+	assert_almost_eq(rs.fall_speed_at(0, 20.0), 5.0, 0.0001, "+0.1 cells/s per cell of height")
+	assert_almost_eq(rs.fall_speed_at(0, 500.0), Tuning.modifiers_fall_speed_max, 0.0001, "capped")
 
 
 func test_tower_falling_piece_uses_ramped_speed() -> void:
@@ -139,4 +146,6 @@ func test_tower_falling_piece_uses_ramped_speed() -> void:
 		if c is ControlledPiece:
 			cur = c
 	assert_not_null(cur)
-	assert_almost_eq(cur.fall_speed_px(), (3.5 + 0.05 * 2) * Grid.CELL, 0.01)
+	var rs: RuleSet = RuleSet.from_dict(Registry.presets["hard"])
+	assert_gt(cur.fall_speed_px(), rs.fall_speed * Grid.CELL, "faster than the base once the tower grew")
+	assert_lte(cur.fall_speed_px(), rs.fall_speed_at(2, t.get_top_height_cells() + 1.0) * Grid.CELL, "base + height ramp")

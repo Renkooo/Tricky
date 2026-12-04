@@ -153,7 +153,7 @@ func test_material_all_applies_and_restores() -> void:
 	assert_eq(p.material_id, "wood")
 	_tower.set_material_all("ice")
 	assert_eq(p.material_id, "ice")
-	assert_almost_eq(p.physics_material_override.friction, 0.08, 0.001)
+	assert_almost_eq(p.physics_material_override.friction, 0.06, 0.001)
 	_tower.restore_materials()
 	assert_eq(p.material_id, "wood")
 	assert_almost_eq(p.physics_material_override.friction, _tower.rules.friction, 0.001)

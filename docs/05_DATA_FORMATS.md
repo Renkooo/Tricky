@@ -41,7 +41,7 @@ Coordinates: grid cells, **x from left (0..w-1), y from bottom (0 = lowest row)*
 {
   "format_version": 1,
   "id": "medium",
-  "fall_speed": 2.5, "fall_speed_ramp": 0.0,
+  "fall_speed": 3.0, "fall_speed_ramp": 0.0, "fall_speed_per_height": 0.1,
   "soft_drop": true, "hard_drop": true, "ghost": true,
   "friction": 0.6, "bounce": 0.05, "angular_damp": 1.0,
   "preview_count": 2,
@@ -68,10 +68,10 @@ One file with every gameplay tuning value (René edits it). Loaded by `Registry.
 |---|---|
 | spawn | clearance_cells |
 | camera | min_visible_cells, max_visible_cells, margin_cells, headroom_cells, side_cells, smooth |
-| piece | lock_delay, max_lock_resets, soft_drop_multiplier, tuck_step, tuck_max, probe_skin, sweep_step, graze_overlap_max, side_hit_speed, ghost_refresh, ghost_alpha_top, ghost_alpha_bottom, ghost_edge_alpha, rotation_kicks (array, cells) |
+| piece | lock_delay, max_lock_resets, soft_drop_accel, soft_drop_decel, soft_drop_max (cells/s², cells/s), tuck_step, tuck_max, probe_skin, sweep_step, graze_overlap_max, side_release_min (px), kickback_self, kickback_other, nudge_kickback (cells/s), blocked_rotation_release (bool), ghost_refresh, ghost_alpha_top, ghost_alpha_bottom, ghost_edge_alpha, rotation_kicks (array, cells) |
 | input | das_delay, das_interval |
 | tower | drop_line_cells, stable_speed, height_interval |
-| modifiers | warning_lead, wind_gap_min/max, wind_duration_min/max, wind_max_accel (px/s^2 at strength 1), wind_drift_cells (cells/s), wind_shield_falloff (cells; a blocker within this many cells upwind shields a piece, 0 = off), wind_shield_hz, wind_visual_streaks/warning/speed/alpha/len_min/len_max/fade (background air streaks), tilt_gap_min/max, tilt_duration_min/max, tilt_max_deg, tilt_ease, fall_speed_max (cells/s cap for `fall_speed_ramp`) |
+| modifiers | warning_lead, wind_gap_min/max, wind_duration_min/max, wind_max_accel (px/s^2 at strength 1), wind_drift_cells (cells/s), wind_shield_falloff (cells; a blocker within this many cells upwind shields a piece, 0 = off), wind_shield_hz, wind_visual_streaks/warning/speed/alpha/len_min/len_max/fade (background air streaks), tilt_gap_min/max, tilt_duration_min/max, tilt_max_deg, tilt_ease, fall_speed_max (cells/s cap for `fall_speed_ramp` + `fall_speed_per_height`) |
 | physics | gravity (px/s^2, pushed into the default 2D space at startup; keep `project.godot` default_gravity equal) |
 
 Not runtime-tunable: physics ticks and solver iterations (project.godot only).

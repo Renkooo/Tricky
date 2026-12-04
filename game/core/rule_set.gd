@@ -5,6 +5,7 @@ extends Resource
 @export var id: String = "medium"
 @export var fall_speed: float = 2.5
 @export var fall_speed_ramp: float = 0.0
+@export var fall_speed_per_height: float = 0.0  ## cells/s added per cell of tower height
 @export var soft_drop: bool = true
 @export var hard_drop: bool = true
 @export var ghost: bool = true
@@ -22,7 +23,7 @@ extends Resource
 @export var gravity_tilt: float = 0.0
 
 const _FIELDS: Array[String] = [
-	"id", "fall_speed", "fall_speed_ramp", "soft_drop", "hard_drop", "ghost", "friction",
+	"id", "fall_speed", "fall_speed_ramp", "fall_speed_per_height", "soft_drop", "hard_drop", "ghost", "friction",
 	"bounce", "angular_damp", "preview_count", "dark_spell_strength",
 	"orb_interval_s", "orb_height_step_cells", "spell_lines", "lives",
 	"platform_variant",
@@ -69,7 +70,9 @@ func _take(field: String, src: Dictionary) -> void:
 	set(field, v)
 
 
-## Fall speed (cells/s) after `settled` pieces have landed: fall_speed + fall_speed_ramp per
-## landed piece, capped at Tuning.modifiers_fall_speed_max (never below the base speed).
-func fall_speed_at(settled: int) -> float:
-	return maxf(fall_speed, minf(fall_speed + fall_speed_ramp * settled, Tuning.modifiers_fall_speed_max))
+## Fall speed (cells/s) after `settled` pieces have landed on a tower `height_cells` tall:
+## fall_speed + fall_speed_ramp per landed piece + fall_speed_per_height per cell of height,
+## capped at Tuning.modifiers_fall_speed_max (never below the base speed).
+func fall_speed_at(settled: int, height_cells: float = 0.0) -> float:
+	var v: float = fall_speed + fall_speed_ramp * settled + fall_speed_per_height * maxf(height_cells, 0.0)
+	return maxf(fall_speed, minf(v, Tuning.modifiers_fall_speed_max))

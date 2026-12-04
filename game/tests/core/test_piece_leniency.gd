@@ -76,10 +76,10 @@ func test_moving_deeper_into_overlap_is_a_bump() -> void:
 	var x0: float = p.position.x
 	p.apply_command(PlayerInput.Cmd.MOVE_L_HALF)
 	assert_gte(p.position.x, x0 - 0.01, "never pushes deeper into the tower")
-	assert_lt(p.side_velocity, 0.0, "landed with leftward speed")
+	assert_gt(p.side_velocity, 0.0, "released, bouncing back to the right")
 
 
-func test_side_bump_lands_with_horizontal_speed() -> void:
+func test_side_bump_releases_with_kickback() -> void:
 	_box(Vector2(BLOCK_RIGHT + 50.0, 200.0), Vector2(100.0, 600.0))
 	await _settle()
 	for cmd: int in [PlayerInput.Cmd.MOVE_L_FULL, PlayerInput.Cmd.MOVE_L_HALF]:
@@ -90,9 +90,23 @@ func test_side_bump_lands_with_horizontal_speed() -> void:
 		p.apply_command(cmd)
 		assert_true(landed[0], "lands immediately, no lock delay")
 		assert_almost_eq(p.position.x + COL, BLOCK_RIGHT + 100.0, 2.0, "slid up to the wall")
-		var half: float = Tuning.piece_side_hit_speed
-		assert_almost_eq(p.side_velocity, -half * (2.0 if cmd == PlayerInput.Cmd.MOVE_L_FULL else 1.0), 0.01)
+		var kick: float = Tuning.piece_nudge_kickback if cmd == PlayerInput.Cmd.MOVE_L_FULL else Tuning.piece_kickback_self
+		assert_almost_eq(p.side_velocity, kick * C, 0.01, "bounces back away from the wall")
 		p.queue_free()
+
+
+func test_short_bump_slides_to_contact_without_release() -> void:
+	_box(Vector2(BLOCK_RIGHT + 50.0, 200.0), Vector2(100.0, 600.0))
+	await _settle()
+	var gap: float = Grid.HALF_CELL - Tuning.piece_side_release_min + 4.0  # stops less than release_min short
+	var p: ControlledPiece = _piece(PieceDefs.Kind.I, Vector2(BLOCK_RIGHT + 100.0 + gap - COL, 100.0), 1)
+	await _settle()
+	var landed: Array[bool] = [false]
+	p.landed.connect(func() -> void: landed[0] = true)
+	p.apply_command(PlayerInput.Cmd.MOVE_L_HALF)
+	assert_false(landed[0], "a graze against the wall keeps the piece under control")
+	assert_almost_eq(p.position.x + COL, BLOCK_RIGHT + 100.0, 2.0, "slid up to the wall")
+	p.queue_free()
 
 
 func _flat_world() -> void:

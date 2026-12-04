@@ -2,9 +2,9 @@
   "format_version": 1,
   "id": "materials",
   "materials": {
-    "wood":   {"friction": 0.6,  "bounce": 0.05, "mass_per_cell": 1.0, "color": "ffffff", "uses_rules": true},
+    "wood":   {"friction": 0.4,  "bounce": 0.0,  "mass_per_cell": 1.0, "color": "ffffff", "uses_rules": true},
     "stone":  {"friction": 0.9,  "bounce": 0.0,  "mass_per_cell": 2.0, "color": "9e9e9e"},
-    "ice":    {"friction": 0.08, "bounce": 0.05, "mass_per_cell": 0.9, "color": "b3e5fc"},
+    "ice":    {"friction": 0.06, "bounce": 0.0,  "mass_per_cell": 0.9, "color": "b3e5fc"},
     "rubber": {"friction": 0.7,  "bounce": 0.8,  "mass_per_cell": 0.6, "color": "ff7043"},
     "glue":   {"friction": 2.0,  "bounce": 0.0,  "mass_per_cell": 1.0, "color": "c5e1a5"},
     "moss":   {"friction": 1.0,  "bounce": 0.0,  "mass_per_cell": 1.0, "color": "7cb342"}

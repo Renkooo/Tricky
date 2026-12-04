@@ -5,7 +5,7 @@ extends RefCounted
 ## JSON layout: {"section": {"key": value}}  ->  static var `<section>_<key>`.
 
 # --- spawn ---
-static var spawn_clearance_cells: float = 22.0  ## spawn this far above the tower top (capped by the map spawn row)
+static var spawn_clearance_cells: float = 17.0  ## spawn this far above the tower top (capped by the map spawn row)
 # --- camera ---
 static var camera_min_visible_cells: float = 16.0
 static var camera_max_visible_cells: float = 28.0
@@ -17,22 +17,28 @@ static var camera_headroom_cells: float = 2.0
 static var camera_side_cells: float = 4.0
 static var camera_smooth: float = 3.0
 # --- piece ---
-static var piece_lock_delay: float = 0.15
+static var piece_lock_delay: float = 0.0
 static var piece_max_lock_resets: int = 8
-static var piece_soft_drop_multiplier: float = 4.0
+static var piece_soft_drop_accel: float = 60.0  ## cells/s^2 the fall speeds up while soft drop is held
+static var piece_soft_drop_decel: float = 100.0  ## cells/s^2 it slows back to the normal speed after release
+static var piece_soft_drop_max: float = 60.0  ## cells/s, fastest soft drop
 static var piece_tuck_step: float = 2.0  ## px, vertical nudge step when a sideways move is blocked
-static var piece_tuck_max: float = 16.0  ## px, largest vertical nudge (half a cell)
+static var piece_tuck_max: float = 4.0  ## px, largest vertical nudge
 static var piece_probe_skin: float = 1.0  ## px, cells are tested this much smaller
 static var piece_sweep_step: float = 2.0  ## px, step when a blocked move slides as far as possible
-static var piece_graze_overlap_max: float = 8.0  ## px, a falling piece ignores a horizontal overlap this narrow
-static var piece_side_hit_speed: float = 100.0  ## px/s a piece gets when a half-step move bumps the tower (full step x2)
+static var piece_graze_overlap_max: float = 3.8  ## px, a falling piece ignores a horizontal overlap this narrow
+static var piece_side_release_min: float = 8.0  ## px, a sideways move stopped at least this short releases the piece
+static var piece_kickback_self: float = 0.6  ## cells/s the released piece bounces back after a half-step bump
+static var piece_kickback_other: float = 1.2  ## cells/s given to the bumped piece (standard 4-cell piece)
+static var piece_nudge_kickback: float = 4.5  ## cells/s for both pieces when a full-cell nudge bumps
+static var piece_blocked_rotation_release: bool = true  ## blocked rotation turns part way and releases the piece
 static var piece_ghost_refresh: float = 0.1
 static var piece_ghost_alpha_top: float = 0.03  ## ghost beam alpha under the piece
 static var piece_ghost_alpha_bottom: float = 0.3  ## ghost beam alpha at the landing end
 static var piece_ghost_edge_alpha: float = 0.5  ## alpha of the thin line at the landing spot
-static var piece_rotation_kicks: Array = [0.0, 0.5, -0.5, 1.0, -1.0]  ## cells, tried in order
+static var piece_rotation_kicks: Array = [0.0]  ## cells, tried in order
 # --- input ---
-static var input_das_delay: float = 0.17
+static var input_das_delay: float = 0.2
 static var input_das_interval: float = 0.05
 # --- tower ---
 static var tower_drop_line_cells: float = 3.0  ## below the lowest platform cell
@@ -71,9 +77,9 @@ static var modifiers_tilt_duration_min: float = 4.0
 static var modifiers_tilt_duration_max: float = 6.0
 static var modifiers_tilt_max_deg: float = 12.0  ## degrees at strength 1
 static var modifiers_tilt_ease: float = 1.0  ## s to tilt in / out
-static var modifiers_fall_speed_max: float = 8.0  ## cells/s cap for fall_speed + fall_speed_ramp * settled
+static var modifiers_fall_speed_max: float = 15.0  ## cells/s cap for the ramped fall speed
 # --- physics ---
-static var physics_gravity: float = 600.0  ## px/s^2, applied to the default 2D physics space
+static var physics_gravity: float = 576.0  ## px/s^2, applied to the default 2D physics space
 
 
 ## Overrides known keys from a parsed tuning.json. Unknown keys warn, wrong types error and
@@ -112,6 +118,8 @@ static func _coerce(current: Variant, value: Variant) -> Variant:
 		return value if current is int else float(value)
 	if current is int and value is float and is_equal_approx(value, roundf(value)):
 		return int(value)
+	if current is bool and value is bool:
+		return value
 	if current is Array and value is Array:
 		return value
 	return null
