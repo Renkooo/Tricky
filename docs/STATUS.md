@@ -44,7 +44,7 @@ _Last update: 2026-12-04_
 - All tuning in data: `game/config/tuning.json` (global feel), `game/presets/difficulty_*.json`, `game/core/materials/materials.json`, `game/modes/*/mode.json` (incl. `by_difficulty`).
 - Camera: frames platform→spawn, zooms out up to a cap, then crops the bottom. Multiplayer = ONE shared view framing all players' ranges.
 - Piece feel: tuck into gaps, side bump = real contact (lands with velocity), graze overlap instead of slipping, ghost = vertical beam.
-- Survival: 3 fixed lives, piece budget, winner = first to use all pieces or last alive. Puzzle: shared laser, touching allowed, only sticking above counts; drop → own tower shifts up 1 (Hard: laser lowers for all).
+- Survival: 3 fixed lives, piece budget, winner = first to use all pieces or last alive. Puzzle: shared laser, touching allowed, only sticking above counts; EVERY drop → own tower shifts up 1 (Hard: laser lowers for all), queued 0.4 s apart; a shift that pushes pieces over the laser zaps only those and ends that player's round.
 - Physics + controls now follow the reference game numbers (2026-12-04, see DECISIONS); needs René's playtest. All three difficulties share the same friction/damping now.
 - Effects + character animation follow the reference game timing too (2026-12-04, branch `m11-tt-effects`, `config/tuning.json` → `fx`): shakes, contact dust, nudge trail/lean, character hovering beside the tower top, flying cross on a lost life. Needs René's playtest (is the hovering character OK in narrow opponent columns?).
 

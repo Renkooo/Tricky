@@ -1,18 +1,23 @@
 class_name PuzzleMode
 extends GameMode
 ## Unlimited pieces, no lives. ONE shared laser (map `lines.laser`). Drop penalty (mode value
-## `drop_penalty`): "shift_tower" = only the dropper's tower moves up 1 cell towards the laser;
-## "lower_laser_all" = the shared laser goes down 1 row for everyone. Afterwards settled pieces
-## touching the laser are removed (deferred to on_tick so the Tower is not modified while it
-## iterates). A placed piece touching the laser is removed and ends that player's round; other
-## pieces touching at that moment are left alone. A tower is not shifted once its platform would
-## touch the laser. Score = pieces fully below the laser when the round ends; winner = most
-## pieces, tiebreak lower tower; the round ends when every player has ended.
+## `drop_penalty`): "shift_tower" = the dropper's tower moves up 1 cell towards the laser per dropped
+## piece; "lower_laser_all" = the shared laser goes down 1 row for everyone per dropped piece. Several
+## drops queue up and are applied one step at a time, `shift_interval` s apart (in on_tick, so the
+## Tower is never modified while it iterates). After a step only the pieces sticking above the laser
+## are zapped (removed) and that player's round ends (`zap_ends_round`); a tower whose platform
+## reaches the laser ends too. A placed piece sticking above the laser is removed and ends that
+## player's round; other pieces touching at that moment are left alone. Score = pieces fully below
+## the laser when the round ends; winner = most pieces, tiebreak lower tower; the round ends when
+## every player has ended.
 
 const SHIFT_TOWER := "shift_tower"
 
 var _laser := LaserWatcher.new()
-var _purge: Dictionary[int, bool] = {}
+var _pending: Dictionary[int, int] = {}  ## player -> tower shifts still to apply
+var _wait: Dictionary[int, float] = {}  ## player -> s until its next shift may happen
+var _pending_lower: int = 0  ## shared laser steps still to apply (lower_laser_all)
+var _lower_wait: float = 0.0
 var _done: Dictionary[int, bool] = {}
 var _score: Dictionary[int, int] = {}
 var _height: Dictionary[int, float] = {}
@@ -33,6 +38,8 @@ func setup(match_ctx: MatchContext) -> void:
 		_score[id] = 0
 		_height[id] = 0.0
 		_laser_hit[id] = false
+		_pending[id] = 0
+		_wait[id] = 0.0
 
 
 func on_piece_settled(player_id: int, piece_id: int) -> void:
@@ -52,14 +59,9 @@ func on_piece_dropped(player_id: int, _piece_id: int) -> void:
 	if finished or _done[player_id]:
 		return
 	if ctx.mode_values.get("drop_penalty", SHIFT_TOWER) == SHIFT_TOWER:
-		var tower: Object = ctx.towers[player_id]
-		if _platform_top + 3.0 + tower.shift_cells < _laser.row():
-			tower.shift_up(1)
-		_purge[player_id] = true
+		_pending[player_id] += 1
 	else:
-		_laser.lower()
-		for id in ctx.player_ids:
-			_purge[id] = true
+		_pending_lower += 1
 
 
 func on_player_left(player_id: int) -> void:
@@ -69,12 +71,38 @@ func on_player_left(player_id: int) -> void:
 
 func on_tick(delta: float) -> void:
 	super(delta)
-	for id: int in _purge.keys():
-		_purge.erase(id)
-		if not _done[id]:
-			var tower: Object = ctx.towers[id]
-			for pid in _laser.touching_ids(tower.get_settled_pieces(), tower.shift_cells):
-				tower.remove_piece(pid)
+	if finished:
+		return
+	var interval: float = ctx.get_float("shift_interval") if ctx.mode_values.has("shift_interval") else 0.4
+	for id in ctx.player_ids:
+		_wait[id] -= delta
+		if _pending[id] > 0 and not _done[id] and not finished and _wait[id] <= 0.0:
+			_pending[id] -= 1
+			_wait[id] = interval
+			ctx.towers[id].shift_up(1)
+			_zap(id)
+	_lower_wait -= delta
+	if _pending_lower > 0 and _lower_wait <= 0.0:
+		_pending_lower -= 1
+		_lower_wait = interval
+		_laser.lower()
+		for id in ctx.player_ids:
+			_zap(id)
+
+
+## After a laser / tower step: removes ONLY the pieces sticking above the laser; any zap (or the
+## platform reaching the laser) ends that player's round when `zap_ends_round` is on.
+func _zap(id: int) -> void:
+	if finished or _done[id]:
+		return
+	var tower: Object = ctx.towers[id]
+	var ids: Array[int] = _laser.touching_ids(tower.get_settled_pieces(), tower.shift_cells)
+	for pid in ids:
+		tower.remove_piece(pid)
+	var platform_hit: bool = _platform_top >= _laser.row(tower.shift_cells)  # platform surface (same units as top_cells)
+	if (not ids.is_empty() or platform_hit) and bool(ctx.mode_values.get("zap_ends_round", true)):
+		_laser_hit[id] = true
+		_end_player(id)
 
 
 func get_ai_hints(player_id: int) -> Dictionary:

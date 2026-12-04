@@ -142,7 +142,7 @@ func test_puzzle_has_no_lives_or_budget() -> void:
 	assert_eq((r[0] as GameMode).get_hud_state(0), {"score": 0, "laser_row": 5.0, "done": false})
 
 
-func test_puzzle_drop_shifts_own_tower_and_removes_touching_pieces() -> void:
+func test_puzzle_drop_shifts_own_tower_and_zaps_only_crossing_pieces() -> void:
 	var r: Array = _puzzle([0, 1] as Array[int])
 	var m: GameMode = r[0]
 	var t: FakeTower = r[1][0]
@@ -151,14 +151,30 @@ func test_puzzle_drop_shifts_own_tower_and_removes_touching_pieces() -> void:
 	t.put(4.5)  # sticks above once the tower is 1 cell closer
 	other.put(4.0)
 	m.on_piece_dropped(0, 99)
+	assert_eq(t.shift_cells, 0, "applied in on_tick, not inside the drop callback")
+	m.on_tick(0.0)
 	assert_eq(t.shift_cells, 1)
 	assert_eq(other.shift_cells, 0)
 	assert_eq(m.get_hud_state(0)["laser_row"], 4.0)
-	m.on_tick(0.0)
-	assert_eq(t.pieces.size(), 1)
+	assert_eq(t.pieces.size(), 1, "only the crossing piece is zapped")
 	assert_eq(other.pieces.size(), 1)
 	assert_eq(m.get_hud_state(0)["score"], 1)
+	assert_true(m.get_hud_state(0)["done"], "a zap ends that player's round")
+	assert_false(m.get_hud_state(1)["done"])
 	assert_false(m.finished)
+
+
+func test_puzzle_shift_without_crossing_keeps_every_piece() -> void:
+	var r: Array = _puzzle([0] as Array[int])
+	var m: GameMode = r[0]
+	var t: FakeTower = r[1][0]
+	t.put(1.0)
+	t.put(2.0)
+	m.on_piece_dropped(0, 99)
+	m.on_tick(0.0)
+	assert_eq(t.shift_cells, 1)
+	assert_eq(t.pieces.size(), 2)
+	assert_false(m.get_hud_state(0)["done"])
 
 
 func test_puzzle_hard_drop_lowers_laser_for_everyone() -> void:
@@ -167,18 +183,44 @@ func test_puzzle_hard_drop_lowers_laser_for_everyone() -> void:
 	r[1][0].put(2.0)
 	r[1][1].put(4.5)
 	m.on_piece_dropped(0, 99)
+	m.on_tick(0.0)
 	assert_eq(r[1][0].shift_cells, 0)
 	assert_eq(m.get_hud_state(1)["laser_row"], 4.0)
-	m.on_tick(0.0)
 	assert_eq(r[1][0].pieces.size(), 1)
 	assert_eq(r[1][1].pieces.size(), 0)
+	assert_false(m.get_hud_state(0)["done"])
+	assert_true(m.get_hud_state(1)["done"], "zapped by the lowered laser")
 
 
-func test_puzzle_tower_stops_shifting_at_laser() -> void:
+func test_puzzle_several_drops_shift_one_step_per_interval() -> void:
 	var r: Array = _puzzle([0] as Array[int])
+	var m: GameMode = r[0]
+	var t: FakeTower = r[1][0]
+	for i in 3:
+		m.on_piece_dropped(0, 90 + i)  # e.g. three pieces falling off at once
+	m.on_tick(0.0)
+	assert_eq(t.shift_cells, 1)
+	m.on_tick(0.2)
+	assert_eq(t.shift_cells, 1, "waits shift_interval between steps")
+	m.on_tick(0.25)
+	assert_eq(t.shift_cells, 2)
+	m.on_tick(0.45)
+	assert_eq(t.shift_cells, 3, "every dropped piece counts")
+	m.on_tick(1.0)
+	assert_eq(t.shift_cells, 3)
+
+
+func test_puzzle_platform_reaching_laser_ends_round() -> void:
+	var r: Array = _puzzle([0] as Array[int])
+	var m: GameMode = r[0]
+	watch_signals(m)
 	for i in 10:
-		(r[0] as GameMode).on_piece_dropped(0, i)
-	assert_eq(r[1][0].shift_cells, 2)  # laser 5: a 1-cell piece must still fit below it
+		m.on_piece_dropped(0, i)
+	for i in 10:
+		m.on_tick(0.5)
+	assert_eq(r[1][0].shift_cells, 5, "laser 5: the platform surface reaches it after 5 steps")
+	assert_signal_emit_count(m, "round_finished", 1)
+	assert_true(m.get_round_result()[0]["laser_hit"])
 
 
 func test_puzzle_placed_piece_touching_laser_is_removed_and_ends_round() -> void:

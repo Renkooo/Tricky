@@ -74,7 +74,7 @@ Every mode = a `GameMode` script + default rules JSON. Every mode works with any
 - A **laser line** sits above the platform. Pieces are **unlimited**.
 - Goal: fit as many pieces as possible **fully below the laser**. Most pieces wins (tiebreak = lower tower).
 - The laser is **one shared line**, at the same height for everybody (map `lines.laser`).
-- **Dropped piece** (Easy/Medium, `drop_penalty: shift_tower`) → only **your tower** (platform + pieces) is moved **up 1 cell**, closer to the laser. Hard (`lower_laser_all`) → the shared laser goes **down 1 row for everyone**. Either way, settled pieces that now **stick above** the laser are **removed**; play continues. A tower is not moved further once a 1-cell piece would no longer fit below the laser.
+- **Every dropped piece** (Easy/Medium, `drop_penalty: shift_tower`) → only **your tower** (platform + pieces) is moved **up 1 cell**, closer to the laser. Hard (`lower_laser_all`) → the shared laser goes **down 1 row for everyone**. Several pieces falling at once queue up: one step every `shift_interval` s (0.4). After a step **only the pieces sticking above** the laser are zapped (removed) and **that player's round ends** (`zap_ends_round`, like the reference game); pieces below stay. A platform pushed up to the laser ends the round too. René 2026-12-04.
 - If **the piece you just placed** settles **sticking above** the laser → that one piece is removed and **your round ends**.
 - No lives in Puzzle (the drop penalty is the shift / lowered laser). Score = pieces fully below the laser when your round ends.
 
