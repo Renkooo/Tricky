@@ -183,8 +183,9 @@
       },
       "icon": "",
       "effect": {
-        "radius_cells": 2.5,
-        "opacity": 0.88
+        "radius_cells": 7.0,
+        "fade_cells": 3.5,
+        "opacity": 1.0
       }
     },
     {
