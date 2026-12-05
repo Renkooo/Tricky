@@ -15,6 +15,7 @@ var current_material: String = "wood"
 var soft_drop: bool = false
 var enabled: bool = true
 var spawn_top_y: float = 0.0
+var paused: bool = false  ## finish-line hold: falling piece frozen, no new spawn
 
 
 func _init(p_index: int, p_count: int, piece_seed: int) -> void:
@@ -24,7 +25,7 @@ func _init(p_index: int, p_count: int, piece_seed: int) -> void:
 
 
 func spawn(t: Tower) -> void:
-	if not t.spawning_enabled or not enabled:
+	if not t.spawning_enabled or not enabled or paused:
 		return
 	var kind: int = queue.pop()
 	var variant: int = t.spell_state.next_variant()
@@ -44,6 +45,19 @@ func spawn(t: Tower) -> void:
 	current.landed.connect(t._on_landed.bind(self))
 	t.add_child(current)
 	if soft_drop:
+		current.apply_command(PlayerInput.Cmd.SOFT_DROP_ON)
+
+
+## Freeze / release the falling piece; a spawn that was held back happens on release.
+func set_paused(t: Tower, on: bool) -> void:
+	paused = on
+	if current != null:
+		current.paused = on
+	if on:
+		return
+	if current == null:
+		spawn(t)
+	elif soft_drop:
 		current.apply_command(PlayerInput.Cmd.SOFT_DROP_ON)
 
 

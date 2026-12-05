@@ -25,6 +25,7 @@ var material_id: String = "wood"
 var spell_state := TowerSpellState.new()
 ## False = no new piece spawns in any slot after the current ones resolve (a mode ended the round).
 var spawning_enabled: bool = true
+var hold_paused: bool = false  ## finish-line hold (#28): falling pieces frozen, no spawns
 var shift_cells: int = 0  ## cells the whole tower was moved up by shift_up()
 
 ## Modifiers (null when strength is 0 for these rules + map). Connect to their signals for warnings.
@@ -93,6 +94,15 @@ func inject_next(kind: int, slot: int = -1) -> void:
 
 
 ## Forward a command (from PlayerInput, a bot or the network) to the slot's falling piece.
+## Finish-line hold (#28): freeze every falling piece and hold back spawns (settled pieces keep simulating).
+func set_hold_paused(on: bool) -> void:
+	if on == hold_paused:
+		return
+	hold_paused = on
+	for sl in _slots:
+		sl.set_paused(self, on)
+
+
 func handle_command(cmd: int, _arg: int = 0, slot: int = 0) -> void: _slots[slot].command(spell_state.map_command(cmd))
 
 
