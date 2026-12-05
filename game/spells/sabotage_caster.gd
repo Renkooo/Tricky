@@ -1,9 +1,10 @@
 class_name SabotageCaster
 extends RefCounted
-## Host-side sabotage casts: "sab_next" cycles the sender's item, "sab_send" buys + sends it.
+## Host-side sabotage casts: "sab_next" cycles the sender's item, "sab_send" buys + sends it
+## to every opponent (each gets its own prepared effect; points are spent once).
 
 
-static func cast(sys: SpellSystem, pid: int, kind: String, target: int) -> void:
+static func cast(sys: SpellSystem, pid: int, kind: String) -> void:
 	var mode := sys.scene.mode as SabotageMode
 	if not sys.sabotage or mode == null or pid in Match.left_players:
 		return
@@ -11,13 +12,13 @@ static func cast(sys: SpellSystem, pid: int, kind: String, target: int) -> void:
 		mode.cycle_item(pid)
 		return
 	var id: String = mode.ready_item(pid)
-	var targets: Array[int] = SpellRules.targets(pid, target, "opponent")
+	var targets: Array[int] = SpellRules.targets(pid, "all", mode.ctx.towers)
 	if id.is_empty() or targets.is_empty() or not Registry.spells.has(id):
 		return
-	var params: Dictionary = sys.prepare_effect(id, mode.ctx.towers[targets[0]])
-	if params.is_empty():
+	var prepared: Dictionary = sys.prepare_all(id, targets, mode.ctx.towers, pid)
+	if prepared.is_empty():
 		return
-	params["caster"] = pid
-	sys._apply_effect(id, targets[0], params, 1.0)
-	Net.match_sync.send_spell_effect(id, targets[0], params, 1.0)
-	mode.spend(pid, targets[0])
+	for victim: int in prepared:
+		sys._apply_effect(id, victim, prepared[victim], 1.0)
+		Net.match_sync.send_spell_effect(id, victim, prepared[victim], 1.0)
+	mode.spend(pid, prepared.keys()[0])  # points are charged once per send
