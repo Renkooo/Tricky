@@ -38,7 +38,6 @@
 ## 5. Continuous integration and release
 
 - `.github/workflows/desktop.yml` runs on branch pushes, pull requests, and manual dispatch.
-- To build Spacewar playtest ZIPs, manually dispatch the workflow with `steam_playtest` enabled. Tagged releases build the direct-IP edition.
 - The Ubuntu, Windows, and macOS jobs each run the full GUT suite, create their native release ZIP, verify its integrity, and briefly launch the packaged game headlessly. ZIPs are downloadable from successful jobs for 14 days. The macOS ZIP contains both Intel and Apple Silicon binaries; its CI startup check runs on Apple Silicon.
 - From the repository root, fetch the release tags and run `python3 .github/scripts/prepare_release.py --dry-run` after committing the changes. The script uses the latest reachable release tag and non-merge commits since that tag. It selects a major bump for a Conventional Commit marked breaking, a minor bump for `feat:`, and a patch bump otherwise. Use `--bump major|minor|patch` to override the choice.
 - Run the same command without `--dry-run` to update `game/project.godot`, `HOW_TO_PLAY.txt`, and `.github/RELEASE_NOTES.md`. The commit subjects are a draft. Edit the notes for players or pass `--notes-file path/to/notes.md` with the Markdown body. Commit these files and merge them to `main`.

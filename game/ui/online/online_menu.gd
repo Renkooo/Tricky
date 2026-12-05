@@ -28,17 +28,13 @@ func _ready() -> void:
 	_box.add_child(UiKit.label(tr("ONLINE_PLAYING_AS") % Net.player_name))  # edited in Settings > Profile
 
 	var steam_reason := Net.get_steam_unavailable_reason()
-	var has_steam := Engine.has_singleton("Steam")
 	_host_btn = _button(_box, tr("ONLINE_HOST_STEAM"), _on_host_steam, true)
 	_host_btn.disabled = not steam_reason.is_empty()
-	_host_btn.visible = has_steam
 	var steam_hint := UiKit.label(tr("ONLINE_STEAM_JOIN_HINT") if steam_reason.is_empty() else steam_reason)
 	steam_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	steam_hint.visible = has_steam
 	_box.add_child(steam_hint)
 	_build_steam_join(steam_reason.is_empty())
-	if has_steam:
-		_box.add_child(HSeparator.new())
+	_box.add_child(HSeparator.new())
 	_lan_toggle = _button(_box, tr("ONLINE_LAN"), _toggle_lan)
 	_lan = VBoxContainer.new()
 	_lan.visible = not steam_reason.is_empty()

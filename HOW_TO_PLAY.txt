@@ -42,12 +42,12 @@ Controls (rebinding, DAS / ARR), Audio, Video (fullscreen, UI scale), Profile (n
 
 Multiplayer
 -----------
-1. Open "Play online" and use "LAN / direct IP" over a local network or a VPN such as Tailscale.
-2. The host allows the configured UDP port (7777 by default) in the firewall. Friends join using the host's IP address.
+1. Start Steam, sign in, and open the same version of Tricky. Steam shows test builds as Spacewar (AppID 480).
+2. Host: choose "Play online" -> "Host on Steam", then invite friends from the lobby. Friends accept in Steam while Tricky is open.
+   If the Steam Overlay is unavailable, the host can copy the Steam lobby ID and friends can paste it in "Play online".
 3. In the lobby everyone clicks Ready. The host picks mode, map, difficulty, rounds and bots (up to 9, depending on open slots).
-
-In Steam playtest builds, keep Steam and Tricky open. Choose "Host on Steam" and invite friends or share the Steam lobby ID.
-Friends accept the invite or enter the ID via "Join Steam lobby". Steam shows the test build as Spacewar (AppID 480).
+For direct IP play, use the LAN option with a local network or a VPN such as Tailscale. The host allows the configured UDP port
+(7777 by default) in the firewall, and friends join using the host's IP address.
 A joining friend takes a bot slot if the lobby is full. If a player disconnects during a match, a Medium bot takes over.
 Linux, Windows and macOS players can play together using the same game version.
 

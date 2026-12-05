@@ -23,19 +23,15 @@ var _operation: Operation = Operation.IDLE
 var _attempt: int = 0
 var _game_version: String
 var _joining_id: int = 0
-## Steam may report lobby entry before the result of CreateLobby.
-var _unclaimed_lobbies: Array[int] = []
+## Steam callbacks can arrive after cancellation. Keep these until their result arrives.
+var _creation_pending: bool = false
+var _joins_pending: Dictionary[int, bool] = {}
 var _unavailable_reason: String = "Steam has not been initialized."
 
 
 func _ready() -> void:
 	if DisplayServer.get_name() != "headless" or _launch_lobby() > 0:
 		_initialize.call_deferred()
-
-
-func _process(_delta: float) -> void:
-	if _steam != null:
-		_steam.call("run_callbacks")
 
 
 func _exit_tree() -> void:
@@ -50,7 +46,7 @@ func _initialize() -> void:
 		return
 	var api: Object = Engine.get_singleton("Steam")
 	var app_id: int = int(ProjectSettings.get_setting("application/config/steam_app_id", SPACEWAR_APP_ID))
-	var result: Dictionary = api.call("steamInitEx", app_id, false)
+	var result: Dictionary = api.call("steamInitEx", app_id, true)
 	if int(result.get("status", -1)) != 0:
 		_unavailable_reason = "Start Steam and sign in, then try again."
 		return
@@ -75,11 +71,11 @@ func host(max_players: int, version: String) -> Error:
 	_initialize()
 	if _steam == null:
 		return ERR_UNAVAILABLE
-	if _operation != Operation.IDLE:
+	if _creation_pending:
 		return ERR_BUSY
 	_game_version = version
+	_creation_pending = true
 	_begin(Operation.CREATING)
-	# GodotSteam binds lobby_created to the latest CreateLobby call handle.
 	_steam.call("createLobby", FRIENDS_ONLY, max_players)
 	return OK
 
@@ -90,10 +86,11 @@ func join(id: int, version: String) -> Error:
 	_initialize()
 	if _steam == null:
 		return ERR_UNAVAILABLE
-	if _operation != Operation.IDLE:
+	if _joins_pending.has(id):
 		return ERR_BUSY
 	_game_version = version
 	_joining_id = id
+	_joins_pending[id] = true
 	_begin(Operation.JOINING)
 	_steam.call("joinLobby", id)
 	return OK
@@ -103,7 +100,6 @@ func leave() -> void:
 	_attempt += 1
 	_operation = Operation.IDLE
 	_joining_id = 0
-	_leave_unclaimed_lobbies()
 	if lobby_id != 0:
 		_steam.call("leaveLobby", lobby_id)
 		lobby_id = 0
@@ -143,10 +139,7 @@ func _begin(operation: Operation) -> void:
 
 func _on_timeout(attempt: int) -> void:
 	if attempt == _attempt and _operation != Operation.IDLE:
-		var reason := "Steam did not create the lobby in time. Try again."
-		if _operation == Operation.JOINING:
-			reason = "Could not join the Steam lobby in time. It may be full or closed."
-		_fail(reason)
+		_fail("Steam did not respond in time. Try again shortly.")
 
 
 func _fail(reason: String) -> void:
@@ -154,14 +147,10 @@ func _fail(reason: String) -> void:
 	failed.emit(reason)
 
 
-func _leave_unclaimed_lobbies() -> void:
-	for id in _unclaimed_lobbies:
-		if id != lobby_id:
-			_steam.call("leaveLobby", id)
-	_unclaimed_lobbies.clear()
-
-
 func _on_lobby_created(result: int, id: int) -> void:
+	if not _creation_pending:
+		return
+	_creation_pending = false
 	if _operation != Operation.CREATING:
 		if result == RESULT_OK:
 			_steam.call("leaveLobby", id)
@@ -170,7 +159,6 @@ func _on_lobby_created(result: int, id: int) -> void:
 		_fail("Steam could not create the lobby (result %d)." % result)
 		return
 	lobby_id = id
-	_leave_unclaimed_lobbies()
 	var peer: MultiplayerPeer = _new_peer()
 	var error: Error = peer.call("host_with_lobby", id)
 	if error != OK:
@@ -187,16 +175,15 @@ func _on_lobby_created(result: int, id: int) -> void:
 
 
 func _on_lobby_joined(id: int, _permissions: int, _locked: bool, result: int) -> void:
-	# LobbyEnter carries a lobby ID but no request handle. A late failure cannot
-	# be assigned to a specific retry. Only a successful entry advances the join.
-	if result != RESULT_OK or id <= 0 or id == lobby_id:
-		return
-	if _operation == Operation.CREATING:
-		if id not in _unclaimed_lobbies:
-			_unclaimed_lobbies.append(id)
+	# Steam also emits lobby_joined when it creates a lobby. Only a client join uses this callback.
+	if not _joins_pending.erase(id):
 		return
 	if _operation != Operation.JOINING or _joining_id != id:
-		_steam.call("leaveLobby", id)
+		if result == RESULT_OK:
+			_steam.call("leaveLobby", id)
+		return
+	if result != RESULT_OK:
+		_fail("Steam could not join the lobby (result %d). It may be full or closed." % result)
 		return
 	lobby_id = id
 	if str(_steam.call("getLobbyData", id, GAME_KEY)) != GAME_VALUE:
