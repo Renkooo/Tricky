@@ -1,10 +1,13 @@
-Tricky 1.1.0: až 10 hráčov a nové kúzla.
+# Tricky 1.2.0
 
-- hrať môže až 10 hráčov naraz (online aj tréning s 1–9 botmi); pri 7+ hráčoch sú súperi na obrazovke v 2 radoch
-- temné kúzla a sabotáž zasiahnu všetkých súperov naraz (nikdy nie spoluhráča v co-op); výber cieľa klávesmi 1–6 je preč
-- kúzla sa zobrazujú ako dve ikonky pod postavičkou každého hráča; vľavo hore krátke hlásenia, kto čo zoslal
-- sieť: veľké správy sa delia, aby hra s 10 hráčmi bežala aj cez internet
+- Tricky je teraz dostupné aj pre Linux (x86-64). Rozbaľ archív a spusti `./Tricky.x86_64`.
+- Windows a macOS zostávajú v ponuke. Linux, Windows a macOS môžu hrať spolu v jednej hre až pre 10 hráčov. Všetci musia mať rovnakú verziu hry.
+- Každé vydanie prejde automatickými testami a kontrolou štartu na všetkých troch platformách.
 
-**Stiahnutie:** `Tricky_v1.1.0_Windows.zip` alebo `Tricky_v1.1.0_Mac.zip`. Aplikácia nie je podpísaná, postup prvého spustenia je v README a v `HOW_TO_PLAY.txt`.
+**Stiahnutie**
 
-Všetci hráči v sieťovej hre musia mať rovnakú verziu (1.1.0).
+- Linux: `Tricky_v1.2.0_Linux_x86_64.zip`
+- Windows: `Tricky_v1.2.0_Windows.zip`
+- macOS (Intel aj Apple Silicon): `Tricky_v1.2.0_Mac.zip`
+
+Postup prvého spustenia nájdeš v `HOW_TO_PLAY.txt` v archíve.

@@ -13,22 +13,33 @@
 ## 3. Performance targets
 60 FPS with 6 towers × ~80 pieces each on a mid-range laptop; snapshot bandwidth < 30 KB/s per client. Remote towers are visual only; settled pieces that are asleep cost nothing on the network.
 
-## 4. Export (Windows + macOS)
+## 4. Export (Windows, macOS, Linux)
 - Export preset **"Windows Desktop"**: x86_64, embed PCK into exe, app icon (.ico), product name "Tricky", version from `project.godot`.
-- Export preset **"macOS"**: universal binary (arm64 + x86_64), bundle id `sk.renkooo.tricky`, app icon (.icns), **ad-hoc code signing** (no Apple developer account, no notarization). Mac build is made on René's Mac (codesign tool available there).
-- Maps/presets/campaign stay **outside** the PCK so René can add maps without rebuilding. Game loads `res://` defaults first, then overrides/adds from the user data folder:
+- Export preset **"macOS"**: universal binary (arm64 + x86_64), bundle id `sk.renkooo.tricky`, app icon (.icns), **ad-hoc code signing** (no Apple developer account, no notarization). Godot can export the ad-hoc-signed ZIP on both Linux and macOS.
+- Export preset **"Linux"**: x86_64, embed the PCK in `Tricky.x86_64`.
+- Defaults ship inside the PCK. The game loads them first and then checks the user data folder for additions and overrides:
   - Windows: `<exe_dir>/data/` (copied by build script)
   - macOS: `~/Library/Application Support/Tricky/data/` (an `.app` bundle must not be modified, it would break the signature). It holds only René's own or edited files (maps saved by the editor, overrides); defaults always come from res://, so updates are never shadowed by stale copies. Settings menu has a button "Otvoriť priečinok s mapami" (`OS.shell_open`).
+  - Linux: `$XDG_DATA_HOME/Tricky/data/` or `~/.local/share/Tricky/data/` if unset. Only custom or edited files go here.
   - One helper `autoload/Paths.gd` resolves these paths; nothing else knows about OS differences.
 - Export templates for the exact Godot version must be installed (Editor → Manage Export Templates).
-- `build.sh` (runs on René's Mac, builds both):
+- `build.sh` (all three by default on Linux or macOS; pass target names to choose):
   1. run tests (fail = stop)
-  2. Windows: `godot --headless --path game --export-release "Windows Desktop" ../export/win/Tricky/Tricky.exe`, copy `game/maps`, `game/presets`, `game/campaign` to `export/win/Tricky/data/`, add `HOW_TO_PLAY.txt` and `Tricky Editor.bat` → zip `export/Tricky_v<version>_Windows.zip`
+  2. Windows: `godot --headless --path game --export-release "Windows Desktop" ../export/win/Tricky/Tricky.exe`, copy `game/maps`, `game/presets`, `game/campaign`, and `game/config` to `export/win/Tricky/data/`, add `HOW_TO_PLAY.txt` and `Tricky Editor.bat` → zip `export/Tricky_v<version>_Windows.zip`
   3. macOS: `godot --headless --path game --export-release "macOS" ../export/mac/Tricky.zip` (Godot outputs a zipped .app), add `HOW_TO_PLAY.txt` → `export/Tricky_v<version>_Mac.zip`
-  4. print both paths + sizes
+  4. Linux: `godot --headless --path game --export-release "Linux" ../export/linux/Tricky/Tricky.x86_64`, mark the executable and include `HOW_TO_PLAY.txt` → `export/Tricky_v<version>_Linux_x86_64.zip`.
 - `build.ps1` does the Windows part only (for building on a Windows PC).
 - Editor shortcut on Mac: run `open Tricky.app --args --editor` (document in HOW_TO_PLAY).
 - Unsigned builds trigger OS warnings — document in `HOW_TO_PLAY.txt`:
   - Windows SmartScreen: "Ďalšie informácie → Spustiť aj tak". Firewall prompt on first host: allow on private networks.
   - macOS Gatekeeper: first launch via right-click → Otvoriť → Otvoriť; if macOS says the app is damaged, run `xattr -dr com.apple.quarantine /cesta/k/Tricky.app` once. Firewall: allow incoming connections for the host.
-- Cross-platform check before every release: Mac host + Windows client and Windows host + Mac client, one full match each.
+- Cross-platform check before every release: extract and launch each package on its native OS, then play a full match with Linux, Windows and macOS clients. Rotate the host across the three systems.
+
+## 5. Continuous integration and release
+
+- `.github/workflows/desktop.yml` runs on branch pushes, pull requests, and manual dispatch.
+- The Ubuntu, Windows, and macOS jobs each run the full GUT suite, create their native release ZIP, verify its integrity, and briefly launch the packaged game headlessly. ZIPs are downloadable from successful jobs for 14 days. The macOS ZIP contains both Intel and Apple Silicon binaries; its CI startup check runs on Apple Silicon.
+- From the repository root, fetch the release tags and run `python3 .github/scripts/prepare_release.py --dry-run` after committing the changes. The script uses the latest reachable release tag and non-merge commits since that tag. It selects a major bump for a Conventional Commit marked breaking, a minor bump for `feat:`, and a patch bump otherwise. Use `--bump major|minor|patch` to override the choice.
+- Run the same command without `--dry-run` to update `game/project.godot`, `HOW_TO_PLAY.txt`, and `.github/RELEASE_NOTES.md`. The commit subjects are a draft. Edit the notes for players or pass `--notes-file path/to/notes.md` with the Markdown body. Commit these files and merge them to `main`.
+- To publish, create and push a new matching tag on the merged commit, for example `git tag -a v1.2.0 -m "Tricky 1.2.0"` and `git push origin v1.2.0`. The three jobs validate the tag, game version, guide, and notes. If all jobs pass, GitHub publishes their tested ZIPs with the committed release notes. Untagged pushes, pull requests and manual runs never publish.
+- Headless startup does not replace a graphical playtest or a real cross-platform multiplayer match.

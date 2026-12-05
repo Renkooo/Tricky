@@ -1,6 +1,6 @@
 # Tricky
 
-Fyzikálna párty hra: skladaj padajúce kocky do čo najstabilnejšej veže. Hraj sám, proti botom alebo s kamarátmi po sieti (max. 10 hráčov, Windows a Mac spolu).
+Fyzikálna párty hra: skladaj padajúce kocky do čo najstabilnejšej veže. Hraj sám, proti botom alebo s kamarátmi po sieti (max. 10 hráčov, Linux, Windows a Mac spolu).
 
 ## Inštalácia
 
@@ -15,6 +15,19 @@ xattr -dr com.apple.quarantine /cesta/k/Tricky.app
 ```
 
 Aplikácia nie je podpísaná vývojárskym certifikátom, preto sa systém pýta.
+
+**Linux (x86-64):** rozbaľ `Tricky_v*_Linux_x86_64.zip` a v rozbalenom priečinku spusti `./Tricky.x86_64`. Ak rozbaľovací program nezachoval právo na spustenie, použi `chmod +x Tricky.x86_64`.
+
+## Vývoj a zostavenie
+
+Otvor `game/project.godot` v štandardnej verzii Godot 4.7.2 alebo spusti `godot --path game` z koreňa repozitára po prvom importe projektu. Na export nainštaluj aj exportné šablóny pre tú istú verziu Godotu.
+
+- **Linux alebo macOS:** `./build.sh` vytvorí všetky tri ZIP súbory vrátane univerzálneho macOS buildu (Intel aj Apple Silicon). Pre jeden systém zadaj cieľ, napr. `./build.sh linux`.
+- **Windows:** `powershell -File .\build.ps1` vytvorí Windows ZIP.
+
+Výsledky sú v priečinku `export/`. Ak Godot nie je v `PATH`, nastav premennú `GODOT` na cestu k binárke.
+
+GitHub Actions spúšťa testy, export a skúšku štartu na Linuxe, Windowse a macOS pri každom pushi vetvy a pull requeste. Úspešné ZIP súbory sú v artefaktoch behu. Tag `v<verzia>` vydá všetky tri ZIP súbory na GitHub Releases, len ak prejdú všetky tri platformy. Podrobnosti sú v [testovaní a vydaní](docs/09_TESTING_RELEASE.md).
 
 ## Ovládanie
 
@@ -54,7 +67,7 @@ Kúzlo získaš, keď sa padajúcou kockou dotkneš čarovnej guľôčky. Na ob�
 
 - **Play solo** – ľubovoľný režim, mapa a obťažnosť.
 - **Campaign** – 19 levelov, v každom až 3 hviezdičky. Ďalší level odomkne aspoň 1 hviezdička.
-- **Training vs bots** – 1 až 5 botov, Easy, Medium alebo Hard.
+- **Training vs bots** – 1 až 9 botov, Easy, Medium alebo Hard.
 
 ## Hra s kamarátmi
 
@@ -73,3 +86,4 @@ V *Settings → Profile* si nastavíš meno, jednu zo 6 postavičiek, štýl koc
 
 - **Windows:** spusti `Tricky Editor.bat`. Mapy a nastavenia hry sú v priečinku `data` vedľa `Tricky.exe`.
 - **macOS:** v Termináli spusti `open Tricky.app --args --editor`. Vlastné mapy sú v `~/Library/Application Support/Tricky/data/`.
+- **Linux:** spusti `./Tricky.x86_64 --editor`. Vlastné mapy sú v `${XDG_DATA_HOME:-~/.local/share}/Tricky/data/maps/`.
