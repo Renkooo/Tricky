@@ -40,3 +40,21 @@ func test_spawn_is_centred_on_platform() -> void:
 		for size: int in [1, 2, 3, 4]:
 			var o: Vector2 = TowerSpawn.origin(map, Vector2i(40, 40), size, 0.0, 5.0)
 			assert_almost_eq(o.x + size * Grid.CELL * 0.5, mid, Grid.HALF_CELL * 0.5 + 0.01, "span %s size %d" % [span, size])
+
+
+func test_tall_platform_raises_spawn() -> void:
+	var map: Dictionary = {"platform": [{"x": 5, "y": 0}, {"x": 5, "y": 5}]}
+	var o: Vector2 = TowerSpawn.origin(map, Vector2i(40, 60), 2, 0.0, Tuning.spawn_clearance_cells)
+	assert_gte(-(o.y / Grid.CELL) - 2, 6.0 + Tuning.spawn_clearance_cells - 0.001)
+
+
+func test_flat_platform_unchanged() -> void:
+	var map: Dictionary = {"platform": [{"x": 5, "y": 0}]}
+	var a: Vector2 = TowerSpawn.origin(map, Vector2i(40, 60), 2, 3.0, Tuning.spawn_clearance_cells)
+	var b: Vector2 = TowerSpawn.origin({}, Vector2i(40, 60), 2, 3.0, Tuning.spawn_clearance_cells)
+	assert_eq(a.y, b.y)
+
+
+func test_spawn_floor_puts_piece_above_laser() -> void:
+	var o: Vector2 = TowerSpawn.origin({}, Vector2i(40, 60), 2, 0.0, Tuning.spawn_clearance_cells, 0, 1, 18.0)
+	assert_gte(-(o.y / Grid.CELL) - 2, 18.0 - 0.001)

@@ -164,3 +164,4 @@
 - 2026-12-05 modes (#28): finish-line hold freezes the holder's falling piece + holds spawns (Tower.set_hold_paused, driven by HUD state `holding` in MatchNet, so host and clients use the same data, no new RPC); countdown digits via HoldCountdown (ceil(hold_left), 0 on reach); bots idle while Tower.hold_paused.
 2026-12-05 Local player name: `Net.display_name()` = Steam persona name when Steam is available, else the Settings name; `Net.player_name` always mirrors it, the saved Settings name is never overwritten (#30).
 2026-12-05 Next-piece panel: equal slots, pieces centred by cell bounding box, first piece large, following ones smaller/dimmer, "NEXT" caption (#29).
+2026-12-06: Spawn height = max(settled top, platform top edge if platform rises above row 0) + clearance; Tower.spawn_min_cells (set by Puzzle = laser row + 1) is a floor so pieces start above the laser (capped at grid top). Camera follows via spawn_top_y.
