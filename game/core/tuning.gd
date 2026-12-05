@@ -18,6 +18,9 @@ static var camera_margin_cells: float = 1.0
 static var camera_headroom_cells: float = 2.0
 static var camera_side_cells: float = 4.0
 static var camera_smooth: float = 5.0
+static var camera_endgame_margin_cells: float = 1.0  ## spare cells around the whole tower in the round/match-end view
+static var camera_endgame_reserve_top: float = 0.14  ## column height share kept free at the top (result card)
+static var camera_endgame_reserve_bottom: float = 0.08  ## column height share kept free at the bottom (action bar)
 # --- piece ---
 static var piece_lock_delay: float = 0.0
 static var piece_max_lock_resets: int = 8

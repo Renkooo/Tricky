@@ -48,8 +48,8 @@ static func fit_fixed(bottom_y: float, top_y: float, viewport: Vector2, min_widt
 ## Local y (px, up = negative) the column must show at its top: the higher of the newest piece spawn and the
 ## highest settled piece edge (fresh every call, no lagging height), minus Tuning.camera_headroom_cells.
 ## `frame` = a Tower or a RemoteTowerView (duck-typed: settled pieces or the latest snapshot pieces).
-static func column_top_y(frame: Node2D) -> float:
-	var top: float = frame.get_spawn_top_y()
+static func column_top_y(frame: Node2D, with_spawn: bool = true) -> float:
+	var top: float = frame.get_spawn_top_y() if with_spawn else frame.get_base_y()
 	if frame is Tower:
 		for p: SettledPiece in (frame as Tower).get_settled_pieces():
 			if is_instance_valid(p):
@@ -61,7 +61,35 @@ static func column_top_y(frame: Node2D) -> float:
 			if int(d.get("kind", -1)) >= 0:
 				top = minf(top, -(RemotePiece.top_cells(int(d["kind"]), int(d["rot_index"]), float(d["x"]),
 						float(d["y"]), float(d["rot"]), int(d.get("variant", 0))) + 1.0) * Grid.CELL)
-	return top - Tuning.camera_headroom_cells * Grid.CELL
+	return top - (Tuning.camera_headroom_cells if with_spawn else 0.0) * Grid.CELL
+
+
+## Pure helper, endgame view (#22): the WHOLE tower from `bottom_y` to the highest block `top_y` fits, with
+## `camera.endgame_margin_cells` spare and `endgame_reserve_top/bottom` (fractions of the column height) kept free
+## for the result card / action bar. Never closer than `cells` rows (the normal framing); ignores max_visible_cells.
+static func fit_whole(bottom_y: float, top_y: float, viewport: Vector2, min_width: float = 0.0,
+		cells: float = 0.0) -> Dictionary:
+	var margin: float = Tuning.camera_endgame_margin_cells * Grid.CELL
+	var rt: float = Tuning.camera_endgame_reserve_top
+	var rb: float = Tuning.camera_endgame_reserve_bottom
+	var need: float = (bottom_y - top_y + 2.0 * margin) / maxf(0.2, 1.0 - rt - rb)
+	var visible: float = maxf(need, (cells if cells > 0.0 else Tuning.camera_local_visible_cells) * Grid.CELL)
+	if min_width > 0.0:
+		visible = maxf(visible, min_width * viewport.y / viewport.x)
+	var view_bottom: float = bottom_y + margin + rb * visible
+	return {"zoom": viewport.y / visible, "center_y": view_bottom - visible * 0.5}
+
+
+## Frame one column at the endgame view (see fit_whole). Smoothed by _process like every framing.
+func frame_whole(bottom_y: float, top_y: float, center_x: float, viewport: Vector2, min_width: float = 0.0,
+		cells: float = 0.0) -> void:
+	var f: Dictionary = fit_whole(bottom_y, top_y, viewport, min_width, cells)
+	_target_zoom = f["zoom"]
+	_target_pos = Vector2(center_x, f["center_y"])
+	if _snap:
+		_snap = false
+		zoom = Vector2.ONE * _target_zoom
+		position = _target_pos
 
 
 ## Frame one column with fit_fixed. `viewport` = size of the viewport this camera renders into.

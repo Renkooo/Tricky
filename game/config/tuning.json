@@ -7,7 +7,7 @@
     "clearance_cells": 17
   },
   "camera": {
-    "_help": "min/max_visible_cells = how many cells tall the camera view is (min = closest zoom; max = the view never zooms out further, a taller tower makes the camera scroll up after the local tower instead). margin_cells = spare room above/below. local_visible_cells / opponent_visible_cells = rows visible in the local player's (wide) column / in the narrower opponent columns. local_share = fraction of the screen width for the local column (opponents split the rest). opponent_rows_from_players = with this many players or more the opponents are arranged in a grid of rows (first rows get the extra column: 9 opponents = 5 + 4) instead of one row; opponent_max_rows = how many rows that grid has (each row column is 1/rows of the height and shows opponent_visible_cells / rows cell rows; a narrow column still widens its view to fit the platform). headroom_cells = room above the piece spawn point. side_cells = room at the sides of the platform. smooth = camera catch-up speed (higher = faster).",
+    "_help": "min/max_visible_cells = how many cells tall the camera view is (min = closest zoom; max = the view never zooms out further, a taller tower makes the camera scroll up after the local tower instead). margin_cells = spare room above/below. local_visible_cells / opponent_visible_cells = rows visible in the local player's (wide) column / in the narrower opponent columns. local_share = fraction of the screen width for the local column (opponents split the rest). opponent_rows_from_players = with this many players or more the opponents are arranged in a grid of rows (first rows get the extra column: 9 opponents = 5 + 4) instead of one row; opponent_max_rows = how many rows that grid has (each row column is 1/rows of the height and shows opponent_visible_cells / rows cell rows; a narrow column still widens its view to fit the platform). headroom_cells = room above the piece spawn point. side_cells = room at the sides of the platform. smooth = camera catch-up speed (higher = faster). endgame_* = round/match-end view showing the whole tower (ignores max_visible_cells): endgame_margin_cells = spare cells around it; endgame_reserve_top / _bottom = share of the column height kept free for the result card / action bar.",
     "min_visible_cells": 10.7,
     "max_visible_cells": 18.7,
     "local_visible_cells": 22.7,
@@ -18,7 +18,10 @@
     "margin_cells": 1,
     "headroom_cells": 2,
     "side_cells": 4,
-    "smooth": 5
+    "smooth": 5,
+    "endgame_margin_cells": 1.0,
+    "endgame_reserve_top": 0.14,
+    "endgame_reserve_bottom": 0.08
   },
   "piece": {
     "_help": "lock_delay = seconds of contact before a piece is released (0 = released on the first touch). max_lock_resets = how many times a move/rotation may extend lock_delay. soft_drop_accel / soft_drop_decel (cells/s^2) = how fast the fall speeds up while S is held / slows back after release; soft_drop_max (cells/s) = fastest soft drop. tuck_step/tuck_max (px) = how far a piece may nudge up/down to slide over an edge. probe_skin (px) = how much smaller a piece is during collision tests. sweep_step (px) = step used to push a blocked move up against the tower. graze_overlap_max (px) = a falling piece that clips something by no more than this (plus probe_skin) per side keeps falling. side_release_min (px) = a sideways move that stops at least this short of its target releases the piece. kickback_self / kickback_other (cells/s) = bounce of the released piece / push given to the bumped piece after a half-cell bump; nudge_kickback = the same for a full-cell nudge (both pieces). blocked_rotation_release = a rotation that is blocked turns the piece part way and releases it. ghost_refresh = seconds between ghost beam updates. ghost_alpha_top / ghost_alpha_bottom = beam opacity under the piece / at the landing end. ghost_edge_alpha = opacity of the thin line at the landing spot. rotation_kicks = offsets (in cells) tried when rotating.",
