@@ -7,7 +7,7 @@
     "clearance_cells": 17
   },
   "camera": {
-    "_help": "min/max_visible_cells = how many cells tall the camera view is (min = closest zoom; max = the view never zooms out further, a taller tower makes the camera scroll up after the local tower instead). margin_cells = spare room above/below. local_visible_cells / opponent_visible_cells = rows visible in the local player's (wide) column / in the narrower opponent columns. local_share = fraction of the screen width for the local column (opponents split the rest). opponent_rows_from_players = with this many players or more the opponents are arranged in a grid of rows (first rows get the extra column: 9 opponents = 5 + 4) instead of one row; opponent_max_rows = how many rows that grid has (each row column is 1/rows of the height and shows opponent_visible_cells / rows cell rows; a narrow column still widens its view to fit the platform). headroom_cells = room above the piece spawn point. side_cells = room at the sides of the platform. smooth = camera catch-up speed (higher = faster). endgame_* = round/match-end view showing the whole tower (ignores max_visible_cells): endgame_margin_cells = spare cells around it; endgame_reserve_top / _bottom = share of the column height kept free for the result card / action bar.",
+    "_help": "min/max_visible_cells = how many cells tall the camera view is (min = closest zoom; max = the view never zooms out further, a taller tower makes the camera scroll up after the local tower instead). margin_cells = spare room above/below. local_visible_cells / opponent_visible_cells = rows visible in the local player's (wide) column / in the narrower opponent columns. local_share = fraction of the screen width for the local column (opponents split the rest). opponent_rows_from_players = with this many players or more the opponents are arranged in a grid of rows (first rows get the extra column: 9 opponents = 5 + 4) instead of one row; opponent_max_rows = how many rows that grid has (each row column is 1/rows of the height and shows opponent_visible_cells / rows cell rows; a narrow column still widens its view to fit the platform). headroom_cells = room above the piece spawn point. side_cells = room at the sides of the platform. smooth = camera catch-up speed (higher = faster). tower_anchor = once the tower is tall the highest block of ANY player stays this fraction of the view height above the bottom (reference game: 20 of 41.54 rows; the piece spawn is above the view). low_margin = view fraction kept free under the LOWEST tower: all columns share the highest and lowest tower, so the views zoom out when towers differ (reference: 10 of 41.54 rows). zoom_out_max = the view never grows beyond this many times local/opponent_visible_cells (the own tower stays in view). endgame_* = round/match-end view showing the whole tower (ignores max_visible_cells): endgame_margin_cells = spare cells around it; endgame_reserve_top / _bottom = share of the column height kept free for the result card / action bar.",
     "min_visible_cells": 10.7,
     "max_visible_cells": 18.7,
     "local_visible_cells": 22.7,
@@ -19,6 +19,9 @@
     "headroom_cells": 2,
     "side_cells": 4,
     "smooth": 5,
+    "tower_anchor": 0.4815,
+    "low_margin": 0.2407,
+    "zoom_out_max": 2.0,
     "endgame_margin_cells": 1.0,
     "endgame_reserve_top": 0.14,
     "endgame_reserve_bottom": 0.08

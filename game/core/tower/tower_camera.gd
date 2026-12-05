@@ -45,6 +45,30 @@ static func fit_fixed(bottom_y: float, top_y: float, viewport: Vector2, min_widt
 	return {"zoom": viewport.y / visible, "center_y": view_top + visible * 0.5}
 
 
+## Pure helper, reference-style follow. All heights are px ABOVE `floor_y`: `high` = highest block of any tower in the
+## match, `low` = lowest tower, `own` = this column's highest block. The view is `cells` rows tall (wider if `min_width`
+## needs it); once the highest block passes `camera.tower_anchor` of that height the view scrolls so it stays at that
+## fraction. If the towers differ the view zooms out to also show the lowest one (`camera.low_margin` of the view under
+## it), up to `camera.zoom_out_max` times the base height; beyond that the own highest block still stays in view.
+## Follows the tower down when it collapses: nothing is delayed or held back.
+static func fit_follow(floor_y: float, high: float, low: float, own: float, viewport: Vector2,
+		min_width: float = 0.0, cells: float = 0.0) -> Dictionary:
+	var base: float = (cells if cells > 0.0 else Tuning.camera_local_visible_cells) * Grid.CELL
+	if min_width > 0.0:
+		base = maxf(base, min_width * viewport.y / viewport.x)
+	var top_h: float = maxf(high + base * (1.0 - Tuning.camera_tower_anchor), base)
+	var bottom_h: float = minf(top_h - base, maxf(low - base * Tuning.camera_low_margin, 0.0))
+	var visible: float = top_h - bottom_h
+	var cap: float = base * maxf(1.0, Tuning.camera_zoom_out_max)
+	if visible > cap:  # too far apart: keep the top, crop the bottom, but never lose our own tower top
+		visible = cap
+		bottom_h = top_h - cap
+		var shift: float = bottom_h - (own - Grid.CELL)
+		if shift > 0.0:
+			bottom_h -= shift
+	return {"zoom": viewport.y / visible, "center_y": floor_y - bottom_h - visible * 0.5}
+
+
 ## Local y (px, up = negative) the column must show at its top: the higher of the newest piece spawn and the
 ## highest settled piece edge (fresh every call, no lagging height), minus Tuning.camera_headroom_cells.
 ## `frame` = a Tower or a RemoteTowerView (duck-typed: settled pieces or the latest snapshot pieces).
@@ -96,6 +120,18 @@ func frame_whole(bottom_y: float, top_y: float, center_x: float, viewport: Vecto
 func frame_fixed(bottom_y: float, top_y: float, center_x: float, viewport: Vector2, min_width: float = 0.0,
 		cells: float = 0.0) -> void:
 	var f: Dictionary = fit_fixed(bottom_y, top_y, viewport, min_width, cells)
+	_target_zoom = f["zoom"]
+	_target_pos = Vector2(center_x, f["center_y"])
+	if _snap:
+		_snap = false
+		zoom = Vector2.ONE * _target_zoom
+		position = _target_pos
+
+
+## Frame one column with fit_follow (see there). `viewport` = size of the viewport this camera renders into.
+func frame_follow(floor_y: float, high: float, low: float, own: float, center_x: float, viewport: Vector2,
+		min_width: float = 0.0, cells: float = 0.0) -> void:
+	var f: Dictionary = fit_follow(floor_y, high, low, own, viewport, min_width, cells)
 	_target_zoom = f["zoom"]
 	_target_pos = Vector2(center_x, f["center_y"])
 	if _snap:

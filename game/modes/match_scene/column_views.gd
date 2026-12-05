@@ -124,6 +124,16 @@ func _layout() -> void:
 	var endgame: bool = Match.phase in [Match.Phase.ROUND_END, Match.Phase.MATCH_END]
 	var min_w: float = TowerBuilder.platform_width_px(Match.ctx.map) + 2.0 * maxf(PAD_CELLS,
 			MatchCosmetics.side_pad_cells(Match.ctx.map)) * Grid.CELL
+	var heights: Dictionary = _tower_heights()
+	var high: float = 0.0
+	var low: float = 0.0
+	if not heights.is_empty():
+		high = -INF
+		low = INF
+		for hh: float in heights.values():
+			high = maxf(high, hh)
+			low = minf(low, hh)
+	var below: float = MatchCosmetics.below_px()
 	for i in ids.size():
 		var c: Dictionary = _cols[ids[i]]
 		var f: Node2D = scene.frames[ids[i]]
@@ -146,10 +156,20 @@ func _layout() -> void:
 			cam.frame_whole(bottom, f.position.y + TowerCamera.column_top_y(f, false), f.position.x + mid,
 					r.size, min_w, cells[i])
 		else:
-			cam.frame_fixed(bottom, f.position.y + TowerCamera.column_top_y(f), f.position.x + mid, r.size,
-					min_w, cells[i])
+			cam.frame_follow(bottom, high + below, low + below, float(heights.get(ids[i], 0.0)) + below,
+					f.position.x + mid, r.size, min_w, cells[i])
 		if local_col:
 			_bg_cam.position = FAR + cam.position
+
+
+## Height (px above the platform base) of the highest block of every tower. All columns share the highest and the
+## lowest of them (reference camera), so the views zoom out together when the towers differ.
+func _tower_heights() -> Dictionary:
+	var out: Dictionary = {}
+	for id: int in scene.frames:
+		var f: Node2D = scene.frames[id]
+		out[id] = maxf(0.0, f.get_base_y() - TowerCamera.column_top_y(f, false))
+	return out
 
 
 func _platform_mid_x() -> float:
