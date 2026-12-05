@@ -134,6 +134,9 @@ func _plan(piece: ControlledPiece) -> bool:
 	if bool(hints.get("clear", false)):
 		plan = _away_plan(piece)
 		return true
+	var reach: int = Tuning.controls_max_side_cells * 2
+	var c0: int = roundi(piece.spawn_x / Grid.HALF_CELL)
+	hints["x_range"] = Vector2i(c0 - reach, c0 + reach)
 	hints["ahead_top"] = int(_common.lookahead_top)
 	hints = PlacementSearch.prepare(hints)
 	var options: Array[Dictionary] = PlacementSearch.base_search(piece.kind, piece.variant, _surface, hints)
