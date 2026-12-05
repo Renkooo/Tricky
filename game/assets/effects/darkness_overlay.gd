@@ -5,8 +5,7 @@ extends RefCounted
 ## "darkness" effect {radius_cells, fade_cells, opacity}.
 
 const SHADER: Shader = preload("res://assets/shaders/darkness.gdshader")
-const MARGIN_X_CELLS := 1.0  ## cover slightly past the play area sideways
-const MARGIN_Y_CELLS := 60.0  ## and far above / below, so the whole column view is dark
+const MARGIN_CELLS := 300.0  ## cover far past the play area: no edge shows at any camera zoom
 
 
 static func make_material() -> ShaderMaterial:
@@ -17,8 +16,7 @@ static func make_material() -> ShaderMaterial:
 
 ## Cover rectangle for a tower's play rect.
 static func cover_rect(play_rect: Rect2) -> Rect2:
-	return play_rect.grow_individual(MARGIN_X_CELLS * Grid.CELL, MARGIN_Y_CELLS * Grid.CELL,
-			MARGIN_X_CELLS * Grid.CELL, MARGIN_Y_CELLS * Grid.CELL)
+	return play_rect.grow(MARGIN_CELLS * Grid.CELL)
 
 
 ## radius_cells = distance where it is fully dark; fade_cells = width of the soft edge inside that.
