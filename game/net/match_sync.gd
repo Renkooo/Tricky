@@ -209,7 +209,7 @@ func clear_control_swap() -> void:
 
 func send_hud(states: Dictionary) -> void:
 	if Match.online and Net.is_host():
-		Net.send_unreliable(_cl, &"_cl_hud", 0, [states])
+		HudChunks.send(_cl, states)
 
 
 func _broadcast(method: StringName, args: Array) -> void:
