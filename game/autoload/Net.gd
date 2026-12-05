@@ -23,11 +23,13 @@ enum State { OFFLINE, HOSTING, CONNECTING, CONNECTED, STEAM_STARTING }
 var game_version: String = str(ProjectSettings.get_setting("application/config/version", "0"))
 var player_name: String = DEFAULT_NAME
 ## Non-empty = the host rejects new peers with this reason (lobby sets it while a match runs).
+## The Steam lobby itself is never closed (docs/DECISIONS.md 2026-12-05); clearing the lock only
+## re-asserts "joinable" so a Steam lobby can never stay closed after a match.
 var join_lock: String = "":
 	set(value):
 		join_lock = value
-		if is_host() and is_steam():
-			_steam.set_joinable(value.is_empty())
+		if value.is_empty() and is_host() and is_steam():
+			_steam.set_joinable(true)
 var lobby: NetLobby
 var match_sync: MatchSync  ## gameplay RPC hub (net/match_sync.gd), /root/Net/Sync
 var tower_sync: TowerSync  ## snapshots (net/tower_sync.gd), /root/Net/TowerSync
@@ -118,7 +120,7 @@ func get_steam_lobby_id() -> int:
 
 
 func can_invite_steam_friends() -> bool:
-	return is_steam() and is_host() and join_lock.is_empty() and _steam.can_invite()
+	return is_steam() and _steam.can_invite()
 
 
 func invite_steam_friends() -> Error:
@@ -194,8 +196,6 @@ func _on_steam_failed(reason: String) -> void:
 
 func leave() -> void:
 	var peer: MultiplayerPeer = multiplayer.multiplayer_peer
-	if is_steam() and is_host():
-		_steam.set_joinable(false)
 	_state = State.OFFLINE
 	_using_steam = false
 	if peer != null:

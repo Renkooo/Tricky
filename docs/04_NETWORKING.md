@@ -50,6 +50,7 @@ Effects that change *your* tower (wind, ice, lightning on you…) are **sent to 
   godot --headless --path game res://net/dev/match_smoke.tscn -- role=client transport=steam lobby=LOBBY_ID
   ```
 
+- Steam invite: `Net.can_invite_steam_friends()` is true for any member of a Steam lobby; `Net.invite_steam_friends()` opens the overlay invite dialog or, if the overlay is not hooked, the Steam friends window (`steam://open/friends`). The lobby ID stays copyable as the last resort. The Steam lobby stays joinable for the whole session; `join_lock` rejects late joiners in the handshake.
 - In exported builds, also test accepting an invite with Tricky open and from a closed game when Steam can launch the build, joining across separate networks, and losing the host mid-match. The smoke scene covers the lobby handshake and gameplay RPCs. The Steam overlay and launch arguments need an interactive check.
 
 ## 6. Implemented in M3-N1 (foundation)

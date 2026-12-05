@@ -38,6 +38,13 @@ func _exit_tree() -> void:
 	leave()
 
 
+## Steam callbacks (lobby events, overlay) only fire while pumped. Pumping next to GodotSteam's
+## embedded callbacks is harmless.
+func _process(_delta: float) -> void:
+	if _steam != null:
+		_steam.call("run_callbacks")
+
+
 func _initialize() -> void:
 	if _steam != null:
 		return
@@ -108,12 +115,13 @@ func leave() -> void:
 	_operation = Operation.IDLE
 	_joining_id = 0
 	if lobby_id != 0:
-		_steam.call("leaveLobby", lobby_id)
+		if _steam != null:
+			_steam.call("leaveLobby", lobby_id)
 		lobby_id = 0
 
 
 func set_joinable(value: bool) -> void:
-	if lobby_id != 0:
+	if lobby_id != 0 and _steam != null:
 		_steam.call("setLobbyJoinable", lobby_id, value)
 
 
@@ -127,15 +135,13 @@ func has_member(steam_id: int) -> bool:
 	return false
 
 
+## Any lobby member may invite (Steam allows it); the overlay itself is checked in invite().
 func can_invite() -> bool:
-	return lobby_id != 0 and bool(_steam.call("isOverlayEnabled"))
+	return _steam != null and lobby_id != 0
 
 
-func invite() -> Error:
-	if not can_invite():
-		return ERR_UNAVAILABLE
-	_steam.call("activateGameOverlayInviteDialog", lobby_id)
-	return OK
+func invite(opener: Callable = Callable()) -> Error:
+	return SteamInvite.open(_steam, lobby_id, opener) if can_invite() else ERR_UNAVAILABLE
 
 
 func _begin(operation: Operation) -> void:
