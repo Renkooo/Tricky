@@ -12,10 +12,10 @@ func test_short_range_clamps_to_min_visible() -> void:
 
 
 func test_mid_range_fits_with_margin() -> void:
-	var f: Dictionary = TowerCamera.fit(0.0, -20.0 * C, VIEW)
-	var visible: float = (20.0 + 2.0 * Tuning.camera_margin_cells) * C
+	var f: Dictionary = TowerCamera.fit(0.0, -12.0 * C, VIEW)
+	var visible: float = (12.0 + 2.0 * Tuning.camera_margin_cells) * C
 	assert_almost_eq(float(f["zoom"]), VIEW.y / visible, 0.0001)
-	assert_almost_eq(float(f["center_y"]), -10.0 * C, 0.01)
+	assert_almost_eq(float(f["center_y"]), -6.0 * C, 0.01)
 
 
 func test_tall_range_scrolls_instead_of_zooming_out() -> void:
