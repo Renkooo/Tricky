@@ -10,7 +10,7 @@ func _lay(n: int, has_local: bool = true) -> Dictionary:
 
 
 func test_up_to_six_players_one_row() -> void:
-	for n in [1, 2, 4, 6]:
+	for n: int in [1, 2, 4, 6]:
 		var rects: Array[Rect2] = _lay(n)["rects"]
 		assert_eq(rects.size(), n)
 		for r in rects:
