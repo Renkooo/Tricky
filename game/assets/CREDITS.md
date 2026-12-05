@@ -8,3 +8,4 @@
 | Godot Engine 4.x (runtime inside every export) | Godot contributors | MIT | https://godotengine.org/license |
 | Default UI font (Godot's built-in fallback font, Open Sans family, no font file shipped in the repo) | Steve Matteson / Google, bundled with Godot | Apache 2.0 | https://godotengine.org/license |
 | Campaign levels, maps, presets, strings | Tricky agents | Original | n/a |
+| Wind / earthquake SFX, darkness shader, meteor fire (synth.gd, shaders, particles) | Tricky agents | Original, procedural | n/a |

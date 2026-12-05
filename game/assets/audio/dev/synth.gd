@@ -9,7 +9,7 @@ const SFX_DIR := "res://assets/audio/sfx/"
 const MUSIC_DIR := "res://assets/audio/music/"
 const SFX_IDS: Array[String] = ["rotate", "move", "soft_drop", "hard_drop", "land", "piece_dropped", "spell_cast",
 		"spell_hit", "orb_pickup", "win", "lose", "countdown_tick", "countdown_go", "ui_click", "ui_hover",
-		"chaos_warning", "crumble"]
+		"chaos_warning", "crumble", "wind", "earthquake"]
 
 ## id -> {bpm, root (melody base midi), scale (semitone offsets), bars, arp/mel/pad/bass levels, chords (midi lists: bass + 3 voices, one per bar)}
 const TRACKS: Dictionary = {
@@ -135,6 +135,45 @@ func _noise(b: PackedFloat32Array, t0: float, dur: float, amp: float, lp0: float
 		var t: float = float(k) / RATE
 		y += lerpf(lp0, lp1, t / dur) * (_rng.randf_range(-1.0, 1.0) - y)
 		_put(b, s + k, y * minf(t / attack, 1.0) * exp(-t * decay) * amp)
+
+
+## Noise with a smooth swell envelope (sin^2 over `dur`); the lowpass opens up to `lp_peak` at the middle.
+func _swell(b: PackedFloat32Array, t0: float, dur: float, amp: float, lp_lo: float, lp_peak: float, fm: float = 0.0) -> void:
+	var s: int = int(t0 * RATE)
+	var y1: float = 0.0
+	var y2: float = 0.0
+	for k in int(dur * RATE):
+		var t: float = float(k) / RATE
+		var env: float = pow(sin(PI * t / dur), 2.0)
+		var lp: float = lerpf(lp_lo, lp_peak, env) * (1.0 + fm * sin(TAU * 0.9 * t))
+		y1 += lp * (_rng.randf_range(-1.0, 1.0) - y1)
+		y2 += lp * (y1 - y2)
+		_put(b, s + k, y2 * env * amp)
+
+
+## Wind: airy whoosh (swelling noise) with a faint high whistle.
+func _sfx_wind() -> PackedFloat32Array:
+	var b := _buf(3.2)
+	_swell(b, 0.0, 3.2, 3.0, 0.03, 0.22, 0.25)
+	for k in int(3.2 * RATE):
+		var t: float = float(k) / RATE
+		var env: float = pow(sin(PI * t / 3.2), 2.0)
+		b[k] += sin(TAU * (620.0 + 140.0 * sin(TAU * 0.5 * t)) * t) * env * 0.05
+	return b
+
+
+## Earthquake: deep rumble (sub sines with tremolo + dark noise) with a few low thuds.
+func _sfx_earthquake() -> PackedFloat32Array:
+	var b := _buf(3.2)
+	_swell(b, 0.0, 3.2, 3.5, 0.015, 0.07, 0.5)
+	for k in int(3.2 * RATE):
+		var t: float = float(k) / RATE
+		var env: float = pow(sin(PI * t / 3.2), 1.5)
+		var trem: float = 0.65 + 0.35 * sin(TAU * 11.0 * t)
+		b[k] += (sin(TAU * 42.0 * t) + 0.6 * sin(TAU * 57.0 * t + 1.0)) * env * trem * 0.35
+	for t0: float in [0.5, 1.3, 1.9, 2.5]:
+		_sweep(b, t0, 90.0, 38.0, 0.25, 0.5, 14.0)
+	return b
 
 
 # ---- SFX ----------------------------------------------------------------------------------------
