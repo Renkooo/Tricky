@@ -1,6 +1,6 @@
 # Tricky
 
-Fyzikálna párty hra: skladaj padajúce kocky do čo najstabilnejšej veže. Hraj sám, proti botom alebo s kamarátmi po sieti (max. 6 hráčov, Windows a Mac spolu).
+Fyzikálna párty hra: skladaj padajúce kocky do čo najstabilnejšej veže. Hraj sám, proti botom alebo s kamarátmi po sieti (max. 10 hráčov, Windows a Mac spolu).
 
 ## Inštalácia
 
@@ -27,8 +27,7 @@ Aplikácia nie je podpísaná vývojárskym certifikátom, preto sa systém pýt
 | Medzerník, M | otočenie doprava |
 | N | otočenie doľava |
 | J | kúzlo, ktoré pomôže tebe |
-| K | kúzlo proti súperovi |
-| 1–6 | výber súpera pre kúzlo |
+| K | kúzlo proti všetkým súperom naraz |
 | Esc | pauza |
 
 Všetky klávesy sa dajú zmeniť v *Settings → Controls*.

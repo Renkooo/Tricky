@@ -20,7 +20,7 @@ _Last update: 2026-12-05_
 | M8.1 UI overhaul + M9 art & audio | ✅ merged to `main` 2026-12-03, René approved the layout; audio still to be listened to |
 | M10 campaign + release 1.0.0 | 🟡 merged to `main` and pushed 2026-12-03 on René's request; still to playtest: Windows .exe, Mac↔Windows match, level fairness, audio |
 | Reference-game feel + release 1.0.1 | 🟡 physics/controls, effects/character timing and the Puzzle drop fix merged to `main`, pushed and tagged `v1.0.1` 2026-12-05 on René's request; details to tune after his playtest |
-| 10 players (branch `m11-ten-players`) | 🟡 10 players + harmful spells hit everyone + spell icons under every character + cast feed, 418/418 tests 2026-12-05; not yet in `main`; waiting for René's playtest |
+| 10 players + spells hit everyone + release 1.1.0 | 🟡 merged to `main`, pushed and tagged `v1.1.0` 2026-12-05 on René's request; to playtest: 10 players over network, spell balance, perf |
 
 ## Environment
 - Godot 4.7.2 (`/opt/homebrew/bin/godot`, Homebrew cask), export templates 4.7.2 installed on René's Mac.
