@@ -1,32 +1,23 @@
-# Tricky 1.4.0
+# Tricky 1.5.0
 
-**Cieľová čiara s odpočtom**
+**Lasery vodorovne aj zvislo**
 
-- Keď veža stabilne dosiahne cieľovú čiaru, padajúca kocka sa zastaví a nad vežou beží veľký odpočet 3 → 2 → 1 → 0. Ak veža klesne pod čiaru, odpočet sa zruší a kocka padá ďalej.
+- V editore máp má nástroj Laser prepínač Horizontal / Vertical (kláves X). Laserov môže byť na mape viac; klik na existujúci laser ho zmaže.
+- Zvislý laser: kocka, ktorá ho pretína, zhorí rovnako ako nad vodorovným laserom. Kocky celé na jednej strane ostanú. Funguje aj online.
+- Trest za pustenú kocku posúva nadol len vodorovné lasery.
 
-**Editor máp**
+**Blesky**
 
-- Jednoduchší editor: nástroje vľavo, nastavenia a kontroly mapy vpravo, tooltip na každom prvku. Playtest jedným klikom, spawny sa počítajú samé.
+- Keď kocka zhorí na laseri, prebehnú cez ňu elektrické blesky.
 
-**Obraz a HUD**
+**Puzzle**
 
-- Nastavenia → Video → Display mode: okno, fullscreen (borderless) alebo exkluzívny fullscreen; Alt+Enter prepína.
-- Okno s ďalšími kockami: kocky sú vycentrované, najbližšia je väčšia, nápis NEXT.
-- Karty výsledkov sa zmestia do stĺpca a ukazujú mená. Tma z kúzla sa na konci kola zruší.
-
-**Steam a profil**
-
-- Keď beží Steam, tvoje Steam meno sa používa všade (sólo, tréning, kampaň, online, výsledky).
-- Boti už nedostanú rovnakú farbu, akú si si vybral ty.
-
-**Keď hra spadne**
-
-- Hra zapisuje logy na Windowse, macOSe aj Linuxe. Po páde ukáže hlásenie s tlačidlom Open folder; logy nájdeš aj v Nastavenia → Profile → Open logs folder. Pošli najnovší `crash_*.log` do GitHub issue.
+- Nová kocka sa objaví vysoko nad plošinou aj nad laserom (predtým sa objavovala tesne nad vysokou plošinou, niekedy až pod laserom).
 
 **Stiahnutie**
 
-- Linux: `Tricky_v1.4.0_Linux_x86_64.zip`
-- Windows: `Tricky_v1.4.0_Windows.zip`
-- macOS (Intel aj Apple Silicon): `Tricky_v1.4.0_Mac.zip`
+- Linux: `Tricky_v1.5.0_Linux_x86_64.zip`
+- Windows: `Tricky_v1.5.0_Windows.zip`
+- macOS (Intel aj Apple Silicon): `Tricky_v1.5.0_Mac.zip`
 
 Všetci hráči musia mať rovnakú verziu hry. Postup prvého spustenia nájdeš v `HOW_TO_PLAY.txt` v archíve.
