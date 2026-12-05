@@ -39,6 +39,9 @@ func _process(_delta: float) -> void:
 
 ## First key bound to an input action (live from the key bindings, so rebinding updates it).
 static func key_for(action: String) -> String:
+	if PadBinding.gamepad_last:
+		var codes: Array = Settings.pad_of(action)
+		return PadBinding.label(str(codes[0])) if not codes.is_empty() else ""
 	var keys: Array = Settings.keys_of(action)
 	return HudFormat.key_label(int(keys[0])) if not keys.is_empty() else ""
 

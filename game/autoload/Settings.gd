@@ -66,6 +66,29 @@ func keys_of(action: String) -> Array:
 	return config.get_value("input", action, DEFAULT_KEYS.get(action, []))
 
 
+## Pad binding strings of an action (see PadBinding), saved or default.
+func pad_of(action: String) -> Array:
+	return config.get_value("input_pad", action, PadBinding.DEFAULTS.get(action, []))
+
+
+## Binds pad `codes` (max PadBinding.MAX_PER_ACTION) to an action; keys stay untouched.
+func set_pad(action: String, codes: Array) -> void:
+	config.set_value("input_pad", action, codes.slice(0, PadBinding.MAX_PER_ACTION))
+	apply_key_bindings()
+	save()
+
+
+func reset_all_pad() -> void:
+	if config.has_section("input_pad"):
+		config.erase_section("input_pad")
+	apply_key_bindings()
+	save()
+
+
+func _input(event: InputEvent) -> void:
+	PadBinding.track(event)
+
+
 ## Binds `keys` (max MAX_KEYS_PER_ACTION) to an action, applies and saves.
 func set_keys(action: String, keys: Array) -> void:
 	config.set_value("input", action, keys.slice(0, MAX_KEYS_PER_ACTION))
@@ -76,6 +99,8 @@ func set_keys(action: String, keys: Array) -> void:
 func reset_action(action: String) -> void:
 	if config.has_section_key("input", action):
 		config.erase_section_key("input", action)
+	if config.has_section_key("input_pad", action):
+		config.erase_section_key("input_pad", action)
 	apply_key_bindings()
 	save()
 
@@ -133,6 +158,11 @@ func apply_key_bindings() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = keycode as Key
 			InputMap.action_add_event(action, ev)
+		for code: String in config.get_value("input_pad", action, PadBinding.DEFAULTS.get(action, [])):
+			var pev := PadBinding.to_event(code)
+			if pev != null:
+				InputMap.action_add_event(action, pev)
+		InputMap.action_set_deadzone(action, PadBinding.AXIS_DEADZONE)
 
 
 ## Saves the current settings to disk.

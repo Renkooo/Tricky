@@ -22,6 +22,10 @@ CTRL_ARR,"ARR (repeat interval, s)"
 CTRL_CONFLICT,Warning: the same key is used for several actions (highlighted).
 CTRL_DAS,"DAS (delay before repeat, s)"
 CTRL_PRESS_KEY,Press a key...
+CTRL_PRESS_BTN,Press a button...
+CTRL_KEYBOARD,Keyboard
+CTRL_CONTROLLER,Controller
+CTRL_RESET_PAD,Reset controller to defaults
 CTRL_RESET,Reset
 CTRL_RESET_ALL,Reset all keys to defaults
 DIFFICULTY,Difficulty

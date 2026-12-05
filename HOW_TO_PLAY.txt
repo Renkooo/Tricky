@@ -14,6 +14,11 @@ J            cast your light spell   K  cast your dark spell
 Esc          pause menu (Resume, Settings, Main menu)
 Holding a move key repeats it (DAS / ARR can be tuned in Settings).
 
+Controller (any XInput-style pad; via Steam, PlayStation / Switch pads work too; rebind in Settings -> Controls)
+D-pad / left stick  move, down = soft drop     D-pad Up or Y   hard drop
+A  rotate clockwise     B or X  rotate counter-clockwise     LT / RT  full-cell nudge left / right
+LB  light spell     RB  dark spell     Start  pause.   Menus: D-pad / stick, A = OK, B = back.
+
 Game modes
 ----------
 Race (reach the finish line), Survival (3 lives, limited pieces), Puzzle (shared laser, stack above it),

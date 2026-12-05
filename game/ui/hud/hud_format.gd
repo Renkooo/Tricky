@@ -148,6 +148,8 @@ static func spell_name(id: String) -> String:
 
 ## Current key (first binding) of an input action, e.g. "J".
 static func key_name(action: String) -> String:
+	if PadBinding.gamepad_last and not Settings.pad_of(action).is_empty():
+		return PadBinding.label(str(Settings.pad_of(action)[0]))
 	var keys: Array = Settings.keys_of(action)
 	return OS.get_keycode_string(keys[0] as Key) if not keys.is_empty() else "-"
 

@@ -47,6 +47,8 @@ GitHub Actions spúšťa testy, export a skúšku štartu na Linuxe, Windowse a 
 
 Všetky klávesy sa dajú zmeniť v *Settings → Controls*.
 
+Ovládač (XInput štýl, cez Steam aj PlayStation/Switch): D-pad/ľavá páčka = pohyb a spomalenie, D-pad hore alebo Y = hard drop, A = otočiť doprava, B/X = doľava, LT/RT = posun o celú bunku, LB = svetlé kúzlo, RB = tmavé kúzlo, Start = pauza. Menu: D-pad/páčka, A = OK, B = späť. Zmena v *Settings → Controls*.
+
 ## Režimy
 
 | Režim | Cieľ |
