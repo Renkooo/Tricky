@@ -5,10 +5,10 @@ extends RefCounted
 
 signal changed  ## the document (or the tool) changed: redraw / refresh panels
 
-enum Tool { SOLID, CRUMBLE, PIVOT, ERASER, FINISH, LASER, SPAWN, PREVIEW }
+enum Tool { SOLID, CRUMBLE, ERASER, FINISH, LASER }
 
-const TOOL_NAMES: Array[String] = ["Solid", "Crumble", "Pivot", "Eraser", "Finish", "Laser", "Spawn", "Preview"]
-const PAINT_TYPES: Dictionary = {Tool.SOLID: "solid", Tool.CRUMBLE: "crumble", Tool.PIVOT: "pivot"}
+const TOOL_NAMES: Array[String] = ["Solid", "Crumble", "Eraser", "Finish line", "Laser line"]
+const PAINT_TYPES: Dictionary = {Tool.SOLID: "solid", Tool.CRUMBLE: "crumble"}
 
 var doc: EditorMap
 var stack: EditorCommandStack
@@ -35,13 +35,9 @@ func set_tool(t: Tool) -> void:
 
 ## Mouse press on cell `p`. `erase` = right button. Painting tools open one undo group until release().
 func press(p: Vector2i, erase: bool) -> void:
-	if tool == Tool.PREVIEW:
-		return
 	if not erase and tool in [Tool.FINISH, Tool.LASER]:
 		var kind: String = "finish" if tool == Tool.FINISH else "laser"
 		stack.edit("Set " + kind, doc.toggle_line.bind(kind, p.y))
-	elif not erase and tool == Tool.SPAWN:
-		stack.edit("Toggle spawn", doc.toggle_spawn.bind(p))
 	else:
 		stack.begin_group("Erase" if erase else "Paint")
 		_dragging = true
@@ -83,9 +79,8 @@ func redo() -> void:
 
 
 # --- files -----------------------------------------------------------------------
-
-func new_from_preset(index: int) -> void:
-	set_doc(EditorPresets.make(index))
+func new_map() -> void:
+	set_doc(EditorMap.new_default())
 	doc.dirty = false
 
 
@@ -122,6 +117,12 @@ func playtest_modes() -> Array[String]:
 		if Registry.modes.has(m):
 			out.append(m)
 	return out
+
+
+## Difficulty used for play-tests: medium when the map allows it, else its first one.
+func playtest_difficulty() -> String:
+	var l: Array = doc.meta.get("difficulties", [])
+	return "medium" if l.is_empty() or "medium" in l else str(l[0])
 
 
 ## Solo match on this map (extra bots only if a mode ever needs more than one player). Map must be saved.

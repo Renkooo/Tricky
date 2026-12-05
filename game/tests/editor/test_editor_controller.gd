@@ -25,9 +25,6 @@ func test_tools_map_to_edits() -> void:
 	c.press(Vector2i(1, 5), false)
 	c.release()
 	assert_false(c.doc.cells.has(Vector2i(1, 5)))
-	c.set_tool(EditorController.Tool.SPAWN)
-	c.press(Vector2i(2, 20), false)
-	assert_true(Vector2i(2, 20) in c.doc.spawns)
 	c.set_tool(EditorController.Tool.LASER)
 	c.press(Vector2i(0, 12), false)
 	assert_eq(c.doc.laser, 12)
@@ -60,12 +57,12 @@ func test_unsaved_guard_state() -> void:
 	c.press(Vector2i(0, 3), false)
 	c.release()
 	assert_true(c.needs_confirm())
-	c.new_from_preset(0)
+	c.new_map()
 	assert_false(c.needs_confirm())
 
 
 func test_save_registry_playtest_cfg() -> void:
-	c.new_from_preset(0)
+	c.new_map()
 	c.doc.set_id(TMP_ID)
 	assert_false(c.has_errors())
 	assert_eq(c.save(), OK)

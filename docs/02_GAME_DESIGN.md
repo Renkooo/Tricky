@@ -191,5 +191,5 @@ Each player chooses in the lobby (synced to everyone): name, character (wizard-l
 
 ## 14. Map editor (dev tool for René)
 - Opened from the main menu (the button is always visible, issue #21), with `--editor`, or via F12 in a dev build.
-- Paint platform cells on a grid (solid / crumble / pivot), set finish line row, laser row, spawn points, background, supported modes, allowed difficulties, mode-specific values, mirror tool, undo/redo, scale preview piece, validation, save/load JSON to `maps/`.
+- Simple by design (#25): paint solid/crumble cells (right mouse or Eraser removes) on a fixed-size grid, click a row for the Finish or Laser line, Mirror, Clear, undo/redo, name + scenery + mode ticks, plain-language checks, Open/Save/New, one-click Play-test. Spawns are placed automatically (centred over the platform, two for co-op); grid size, difficulties, modifiers, mode values, ids, presets, pivot and shift are no longer exposed but stay in the JSON and are preserved when a map is edited. Every control has a tooltip.
 - Details: `agents/07_map_editor.md`.

@@ -16,6 +16,7 @@ var laser: Variant = null
 var meta: Dictionary = {}  ## every other top-level key (id, name, modes, ...)
 var id_edited: bool = false
 var dirty: bool = false
+var auto_spawns: bool = true  ## spawns follow the platform (new maps; maps without spawns)
 
 
 static func new_default() -> EditorMap:
@@ -27,6 +28,7 @@ static func new_default() -> EditorMap:
 		"lines": {"finish": 28, "laser": null}, "spawns": [{"x": 5, "y": 38}],
 		"mode_values": {}, "modifiers": {"wind": 0.0, "gravity_tilt": 0.0}})
 	m.id_edited = false
+	m.auto_spawns = true
 	return m
 
 
@@ -53,6 +55,7 @@ func from_dict(d: Dictionary) -> void:
 	var mods: Dictionary = meta.get("modifiers", {})
 	meta["modifiers"] = {"wind": float(mods.get("wind", 0.0)), "gravity_tilt": float(mods.get("gravity_tilt", 0.0))}
 	id_edited = true
+	auto_spawns = spawns.is_empty()
 	dirty = false
 
 
@@ -64,6 +67,7 @@ func to_dict() -> Dictionary:
 	var plat: Array = []
 	for p: Vector2i in keys:
 		plat.append({"x": p.x, "y": p.y, "type": cells[p]})
+	_sync_spawns()
 	var sp: Array = []
 	for s: Vector2i in spawns:
 		sp.append({"x": s.x, "y": s.y})
@@ -80,6 +84,30 @@ func to_dict() -> Dictionary:
 		if not out.has(k):
 			out[k] = all[k]
 	return out
+
+
+## Spawns are not edited by hand: one centred above the platform (two for team modes). Hand-made
+## spawns of loaded maps are kept while they are enough.
+func _sync_spawns() -> void:
+	var need: int = 1
+	for m: String in meta.get("modes", []):
+		if Registry.modes.get(m, {}).get("teams", false):
+			need = 2
+	if not auto_spawns and spawns.size() >= need:
+		return
+	auto_spawns = true
+	var lo: int = w
+	var hi: int = -1
+	for p: Vector2i in cells:
+		lo = mini(lo, p.x)
+		hi = maxi(hi, p.x)
+	var mid: int = w / 2 if hi < 0 else (lo + hi) / 2
+	var xs: Array[int] = [mid]
+	if need > 1:
+		xs = [clampi(w / 4, 0, w - 1), clampi(w - 1 - w / 4, 0, w - 1)]
+	spawns.clear()
+	for x: int in xs:
+		spawns.append(Vector2i(x, h - 2))
 
 
 func to_json() -> String:
@@ -127,16 +155,6 @@ func _set_line(kind: String, v: Variant) -> void:
 	dirty = true
 
 
-func toggle_spawn(p: Vector2i) -> void:
-	if not in_grid(p):
-		return
-	if p in spawns:
-		spawns.erase(p)
-	else:
-		spawns.append(p)
-	dirty = true
-
-
 # --- meta --------------------------------------------------------------------
 
 ## Setting the name also updates the id unless the id was edited by hand.
@@ -158,38 +176,12 @@ func set_meta_value(key: String, v: Variant) -> void:
 	dirty = true
 
 
-func set_modifier(key: String, v: float) -> void:
-	meta["modifiers"][key] = clampf(v, 0.0, 1.0)
-	dirty = true
-
-
-func set_mode_value(mode: String, key: String, v: Variant) -> void:
-	if not meta["mode_values"].has(mode):
-		meta["mode_values"][mode] = {}
-	meta["mode_values"][mode][key] = v
-	dirty = true
-
-
 func toggle_in_list(key: String, item: String, on: bool) -> void:
 	var l: Array = meta[key]
 	if on and item not in l:
 		l.append(item)
 	elif not on:
 		l.erase(item)
-	dirty = true
-
-
-## Resizes the grid (clamped to 6-16 x 20-60) and drops cells, spawns and lines that fall outside.
-func set_grid(nw: int, nh: int) -> void:
-	w = clampi(nw, 6, 16)
-	h = clampi(nh, 20, 60)
-	for p: Vector2i in cells.keys():
-		if not in_grid(p):
-			cells.erase(p)
-	spawns = spawns.filter(func(s: Vector2i) -> bool: return in_grid(s))
-	for kind: String in ["finish", "laser"]:
-		if get(kind) != null and get(kind) >= h:
-			set(kind, null)
 	dirty = true
 
 
@@ -211,21 +203,6 @@ func clear() -> void:
 	spawns.clear()
 	finish = null
 	laser = null
-	dirty = true
-
-
-## Moves all cells and lines by dy rows (cells pushed outside the grid are lost). Spawns stay.
-func shift(dy: int) -> void:
-	var moved: Dictionary = {}
-	for p: Vector2i in cells:
-		var q := Vector2i(p.x, p.y + dy)
-		if in_grid(q):
-			moved[q] = cells[p]
-	cells = moved
-	for kind: String in ["finish", "laser"]:
-		if get(kind) != null:
-			var r: int = int(get(kind)) + dy
-			set(kind, r if r >= 0 and r < h else null)
 	dirty = true
 
 

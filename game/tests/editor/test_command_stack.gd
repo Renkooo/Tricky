@@ -41,10 +41,10 @@ func test_new_edit_clears_redo_and_noop_not_recorded() -> void:
 	assert_false(stack.can_undo())
 
 
-func test_meta_and_grid_undo() -> void:
-	stack.edit("size", func() -> void: doc.set_grid(8, 30))
+func test_meta_undo() -> void:
+	stack.edit("name", func() -> void: doc.set_name("Other"))
 	stack.undo()
-	assert_eq([doc.w, doc.h], [10, 40])
+	assert_eq(doc.meta["name"], "New map")
 	stack.edit("mirror", func() -> void: doc.mirror())
 	stack.undo()
 	assert_eq(doc.cells.size(), 4)
