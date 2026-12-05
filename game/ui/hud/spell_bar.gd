@@ -24,13 +24,13 @@ func _process(_delta: float) -> void:
 		_feed.position = Vector2(r.position.x + GAP, r.position.y + 120.0)
 	if scene.spells == null or scene.mode == null:
 		return
-	var cols: Dictionary = scene.columns.get("_cols")  # no public zoom accessor yet (see report)
 	for id: int in scene.frames:
 		var marks: SpellMarks = _marks_of(scene.frames[id])
 		if marks == null:
 			continue
-		if cols.has(id):
-			marks.set_zoom((cols[id]["cam"] as Camera2D).zoom.x)
+		var zoom: float = scene.columns.zoom_of(id)
+		if zoom > 0.0:
+			marks.set_zoom(zoom)
 		marks.position = Vector2(-2.0 * (marks.scale.x - 1.0) * SpellMarks.R, BELOW_FEET_PX + SpellMarks.R * marks.scale.x)
 		_update(marks)
 

@@ -73,6 +73,11 @@ func shake(id: int, spec: Array) -> void:
 		(_cols[id]["cam"] as TowerCamera).shake_by(spec)
 
 
+## Camera zoom (x) of the column of frame `id` (0.0 when there is none).
+func zoom_of(id: int) -> float:
+	return (_cols[id]["cam"] as TowerCamera).zoom.x if _cols.has(id) else 0.0
+
+
 ## World rect the column of frame `id` currently shows (Rect2() when there is none).
 func view_rect(id: int) -> Rect2:
 	if not _cols.has(id):

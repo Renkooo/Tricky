@@ -20,7 +20,7 @@ _Last update: 2026-12-05_
 | M8.1 UI overhaul + M9 art & audio | ✅ merged to `main` 2026-12-03, René approved the layout; audio still to be listened to |
 | M10 campaign + release 1.0.0 | 🟡 merged to `main` and pushed 2026-12-03 on René's request; still to playtest: Windows .exe, Mac↔Windows match, level fairness, audio |
 | Reference-game feel + release 1.0.1 | 🟡 physics/controls, effects/character timing and the Puzzle drop fix merged to `main`, pushed and tagged `v1.0.1` 2026-12-05 on René's request; details to tune after his playtest |
-| 10 players (branch `m11-ten-players`) | 🟡 10 players + harmful spells hit everyone + new spell HUD (cards, icons, cast feed), 418/418 tests 2026-12-05; not yet in `main`; waiting for René's playtest |
+| 10 players (branch `m11-ten-players`) | 🟡 10 players + harmful spells hit everyone + spell icons under every character + cast feed, 418/418 tests 2026-12-05; not yet in `main`; waiting for René's playtest |
 
 ## Environment
 - Godot 4.7.2 (`/opt/homebrew/bin/godot`, Homebrew cask), export templates 4.7.2 installed on René's Mac.
@@ -39,7 +39,7 @@ _Last update: 2026-12-05_
 - M8 manual: Settings (Controls rebinding / DAS-ARR, Audio, Video, Profile = character/block style/colour). Lobby: own look picker, match presets, Custom difficulty. Cosmetics gallery: `godot --path game res://assets/dev/cosmetics_gallery.tscn`.
 - M6 manual: Training vs bots → mode Sabotage / Battle royale / Chaos / Co-op (Team size + Base goal options). Online lobby: host picks mode, team size (co-op), base goal (chaos). Sandbox F1: map picker + crumble / low gravity / ice / grow / meteor buttons.
 - M5 manual: main menu → Training vs bots → choose 1–5 bots and Easy/Medium/Hard. Online host adjusts bot count/skill in lobby. A joining human takes one bot slot if full; a player who disconnects during a match is replaced by a Medium bot.
-- M4 manual: lobby host toggles spells/individual allowed spells; touch a gold or purple orb with the falling piece, press J/K to cast (dark spells hit every opponent since 2026-12-05). HUD = spell cards bottom-left + cast feed.
+- M4 manual: lobby host toggles spells/individual allowed spells; touch a gold or purple orb with the falling piece, press J/K to cast (dark spells hit every opponent since 2026-12-05). HUD = two spell icons under each character (no text) + cast feed top-left.
 
 ## René's standing wishes (don't lose these)
 - Talk to René in Slovak; **all in-game text in English**.
