@@ -67,7 +67,7 @@ Windows
 2. SmartScreen ("Windows protected your PC"): click "More info" -> "Run anyway". The game is not signed.
 3. When hosting for the first time, allow it through the firewall on private networks.
 Maps, presets and campaign levels: the data\ folder next to Tricky.exe (add your own maps there).
-Map editor: run "Tricky Editor.bat".
+Map editor: main menu -> Map editor.
 
 macOS
 -----
@@ -79,7 +79,7 @@ The app is not notarized, so Gatekeeper blocks the first launch.
      xattr -dr com.apple.quarantine /path/to/Tricky.app
 4. When hosting, allow incoming connections in the macOS firewall prompt.
 Your own maps and settings: ~/Library/Application Support/Tricky/data/.
-Map editor: in Terminal  open Tricky.app --args --editor
+Map editor: main menu -> Map editor.
 
 
 Linux (x86-64)
@@ -87,4 +87,4 @@ Linux (x86-64)
 1. Unzip the whole folder and run ./Tricky.x86_64 from that folder.
 2. If the file is not executable, run chmod +x Tricky.x86_64 first.
 Your own maps and settings: $XDG_DATA_HOME/Tricky/data/, or ~/.local/share/Tricky/data/ by default.
-Map editor: run ./Tricky.x86_64 --editor.
+Map editor: main menu -> Map editor.

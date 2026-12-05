@@ -188,6 +188,6 @@ Each player chooses in the lobby (synced to everyone): name, character (wizard-l
 - Details: `agents/05_ai_bots.md`.
 
 ## 14. Map editor (dev tool for René)
-- Opened from the main menu when the game is started with `--editor` or via F12 in a dev build.
+- Opened from the main menu (the button is always visible, issue #21), with `--editor`, or via F12 in a dev build.
 - Paint platform cells on a grid (solid / crumble / pivot), set finish line row, laser row, spawn points, background, supported modes, allowed difficulties, mode-specific values, mirror tool, undo/redo, scale preview piece, validation, save/load JSON to `maps/`.
 - Details: `agents/07_map_editor.md`.

@@ -89,6 +89,6 @@ V *Settings → Profile* si nastavíš meno, jednu zo 6 postavičiek, štýl koc
 
 ## Vlastné mapy
 
-- **Windows:** spusti `Tricky Editor.bat`. Mapy a nastavenia hry sú v priečinku `data` vedľa `Tricky.exe`.
-- **macOS:** v Termináli spusti `open Tricky.app --args --editor`. Vlastné mapy sú v `~/Library/Application Support/Tricky/data/`.
-- **Linux:** spusti `./Tricky.x86_64 --editor`. Vlastné mapy sú v `${XDG_DATA_HOME:-~/.local/share}/Tricky/data/maps/`.
+- **Windows:** hlavné menu → Map editor. Mapy a nastavenia hry sú v priečinku `data` vedľa `Tricky.exe`.
+- **macOS:** hlavné menu → Map editor. Vlastné mapy sú v `~/Library/Application Support/Tricky/data/`.
+- **Linux:** hlavné menu → Map editor. Vlastné mapy sú v `${XDG_DATA_HOME:-~/.local/share}/Tricky/data/maps/`.

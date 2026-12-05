@@ -24,8 +24,7 @@ func _ready() -> void:
 	%TrainingButton.pressed.connect(training_requested.emit)
 	%SandboxButton.visible = OS.is_debug_build()  # dev tool
 	%SandboxButton.pressed.connect(_on_sandbox)
-	%EditorButton.visible = OS.is_debug_build() or "--editor" in OS.get_cmdline_args() \
-			or "--editor" in OS.get_cmdline_user_args()  # dev tool
+	%EditorButton.visible = true  # issue #21: the map editor is part of the game
 	%EditorButton.pressed.connect(EditorSession.open_from.bind(self))
 	%CampaignButton.pressed.connect(campaign_requested.emit)
 	var progress := CampaignProgress.new()
