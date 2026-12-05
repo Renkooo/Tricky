@@ -16,6 +16,10 @@ ACTION_TARGET_3,Target player 3
 ACTION_TARGET_4,Target player 4
 ACTION_TARGET_5,Target player 5
 ACTION_TARGET_6,Target player 6
+ACTION_TARGET_7,Target player 7
+ACTION_TARGET_8,Target player 8
+ACTION_TARGET_9,Target player 9
+ACTION_TARGET_10,Target player 10
 AUDIO_MASTER,Master volume
 AUDIO_MUSIC,Music volume
 AUDIO_MUTE,Mute all

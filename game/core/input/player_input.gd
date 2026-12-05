@@ -8,7 +8,7 @@ enum Cmd { MOVE_L_HALF, MOVE_R_HALF, MOVE_L_FULL, MOVE_R_FULL, ROTATE_CW, ROTATE
 
 signal command(cmd: int, arg: int)  ## arg is used by SELECT_TARGET (1..6)
 
-const TARGET_COUNT := 6
+const TARGET_COUNT := 10
 
 ## Actions that auto-repeat while held.
 const _REPEATING: Dictionary[String, Cmd] = {

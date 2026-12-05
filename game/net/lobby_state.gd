@@ -3,7 +3,7 @@ extends RefCounted
 ## Pure lobby data: slots + host settings. No networking.
 ## Slot = {peer_id, name, ready, is_bot, character, skin, color (hex "rrggbb")}.
 
-const MAX_SLOTS := 6
+const MAX_SLOTS := 10
 const MAX_NAME_LEN := 16
 const DEFAULT_NAME := "Player"
 const MIN_ROUNDS := 1

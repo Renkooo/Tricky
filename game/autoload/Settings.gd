@@ -21,6 +21,10 @@ const DEFAULT_KEYS: Dictionary[String, Array] = {
 	"target_4": [KEY_4],
 	"target_5": [KEY_5],
 	"target_6": [KEY_6],
+	"target_7": [KEY_7],
+	"target_8": [KEY_8],
+	"target_9": [KEY_9],
+	"target_10": [KEY_0],
 	"pause": [KEY_ESCAPE],
 }
 
