@@ -37,6 +37,6 @@ func test_spawn_is_centred_on_platform() -> void:
 	for span: Array in [[0, 9], [10, 19], [5, 12], [7, 7]]:
 		var map: Dictionary = _map(span[0], span[1])
 		var mid: float = (span[0] + span[1] + 1) * 0.5 * Grid.CELL
-		for size in [1, 2, 3, 4]:
+		for size: int in [1, 2, 3, 4]:
 			var o: Vector2 = TowerSpawn.origin(map, Vector2i(40, 40), size, 0.0, 5.0)
 			assert_almost_eq(o.x + size * Grid.CELL * 0.5, mid, Grid.HALF_CELL * 0.5 + 0.01, "span %s size %d" % [span, size])
