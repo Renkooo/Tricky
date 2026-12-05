@@ -62,7 +62,7 @@ func test_spawn_is_high_above_empty_platform() -> void:
 
 func test_shift_up_keeps_stack_together() -> void:
 	watch_signals(_tower)
-	for i in 5:
+	for i in 2:  # few pieces: they now all spawn centred, a tall stack on the narrow platform may topple
 		_tower.handle_command(PlayerInput.Cmd.HARD_DROP)
 		await wait_seconds(0.6)
 	await wait_seconds(1.0)

@@ -29,7 +29,8 @@ func spawn(t: Tower) -> void:
 	var kind: int = queue.pop()
 	var variant: int = t.spell_state.next_variant()
 	var size: int = PieceDefs.box_size(kind, variant)
-	var origin: Vector2 = TowerSpawn.origin(t._map, t._grid, size, t._height, Tuning.spawn_clearance_cells, index, count)
+	var top_now: float = maxf(t._height, TowerSpawn.highest_top_cells(t._settled))  # fresh, incl. pieces still moving
+	var origin: Vector2 = TowerSpawn.origin(t._map, t._grid, size, top_now, Tuning.spawn_clearance_cells, index, count)
 	spawn_top_y = origin.y
 	current = _CONTROLLED.instantiate()
 	current_material = t.spell_state.next_material(t.material_id)

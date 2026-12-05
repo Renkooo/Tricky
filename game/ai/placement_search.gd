@@ -50,7 +50,12 @@ static func base_search(kind: int, variant: int, surface: Array[float], hints: D
 		for c in cells:
 			min_x = mini(min_x, c.x)
 			max_x = maxi(max_x, c.x)
-		for half_x in range(-min_x * 2, surface.size() - (max_x + 1) * 2 + 1):
+		var lo: int = -min_x * 2
+		var hi: int = surface.size() - (max_x + 1) * 2
+		if hints.has("x_range"):  # half-cells the piece can reach (Tuning.controls_max_side_cells)
+			lo = maxi(lo, int(hints.x_range.x))
+			hi = mini(hi, int(hints.x_range.y))
+		for half_x in range(lo, hi + 1):
 			var key: String = "%s:%d" % [cells_key, half_x]  # rotations that look alike
 			if seen.has(key):
 				continue

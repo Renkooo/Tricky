@@ -8,10 +8,10 @@
   },
   "camera": {
     "_help": "min/max_visible_cells = how many cells tall the camera view is (min = closest zoom; max = the view never zooms out further, a taller tower makes the camera scroll up after the local tower instead). margin_cells = spare room above/below. local_visible_cells / opponent_visible_cells = rows visible in the local player's (wide) column / in the narrower opponent columns. local_share = fraction of the screen width for the local column (opponents split the rest). opponent_rows_from_players = with this many players or more the opponents are arranged in a grid of rows (first rows get the extra column: 9 opponents = 5 + 4) instead of one row; opponent_max_rows = how many rows that grid has (each row column is 1/rows of the height and shows opponent_visible_cells / rows cell rows; a narrow column still widens its view to fit the platform). headroom_cells = room above the piece spawn point. side_cells = room at the sides of the platform. smooth = camera catch-up speed (higher = faster).",
-    "min_visible_cells": 16,
-    "max_visible_cells": 28,
-    "local_visible_cells": 34,
-    "opponent_visible_cells": 40,
+    "min_visible_cells": 10.7,
+    "max_visible_cells": 18.7,
+    "local_visible_cells": 22.7,
+    "opponent_visible_cells": 26.7,
     "local_share": 0.6,
     "opponent_rows_from_players": 7,
     "opponent_max_rows": 2,
@@ -44,6 +44,10 @@
     "ghost_alpha_bottom": 0.3,
     "ghost_edge_alpha": 0.5,
     "blocked_rotation_release": true
+  },
+  "controls": {
+    "_help": "max_side_cells = how many cells the falling piece may be moved to the left and to the right of where it spawned (bots obey it too). Wind and spells can still push it further.",
+    "max_side_cells": 10
   },
   "input": {
     "_help": "das_delay = seconds before a held key starts repeating, das_interval = seconds between repeats.",

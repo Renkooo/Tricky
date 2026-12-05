@@ -32,6 +32,7 @@ var fall_multiplier: float = 1.0
 var _ghost_y: float = INF  # absolute y (parent space) of the hard-drop spot, INF = none
 var _ghost_timer: float = 0.0
 var _proxy: FallingProxy
+var spawn_x: float = 0.0  ## x at setup(); sideways moves are limited around it (Tuning.controls_max_side_cells)
 var _tilt: float = 0.0  # rad, visual lean after a nudge (Tuning.fx_nudge_tilt_*)
 
 
@@ -46,6 +47,7 @@ func setup(p_id: int, p_kind: int, rules: RuleSet, origin: Vector2, fall_cells: 
 	kind = p_kind
 	_rules = rules
 	position = origin
+	spawn_x = origin.x
 
 
 func _ready() -> void:
@@ -166,6 +168,10 @@ func _space() -> PhysicsDirectSpaceState2D:
 ## Half-cell move, or a full-cell nudge (`nudge`). A move that stops at least
 ## Tuning.piece_side_release_min short is a real bump: both pieces get a kick and this one is released.
 func _try_move(dx: float, nudge: bool = false) -> void:
+	var reach: float = float(Tuning.controls_max_side_cells) * Grid.CELL
+	dx = clampf(position.x + dx, spawn_x - reach, spawn_x + reach) - position.x  # at most max_side_cells either side of the spawn
+	if is_zero_approx(dx):
+		return
 	var cells: Array[Vector2i] = PieceDefs.cells(kind, rot_index, variant)
 	var off: Vector2 = PieceMotion.move_offset(_space(), cells, global_position, dx, probe_mask)
 	if off != Vector2.ZERO:
