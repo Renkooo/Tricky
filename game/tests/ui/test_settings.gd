@@ -39,6 +39,16 @@ func test_rebind_round_trip() -> void:
 	assert_eq(Settings.keys_of("hard_drop"), [KEY_X, KEY_C])
 
 
+func test_fps_limit_persists_and_applies() -> void:
+	var ticks: int = Engine.physics_ticks_per_second
+	Settings.set_value("video", "max_fps", 144)
+	assert_eq(Engine.max_fps, 144)
+	assert_eq(Settings.config.get_value("video", "max_fps"), 144)
+	Settings.set_value("video", "max_fps", 0)
+	assert_eq(Engine.max_fps, 0)
+	assert_eq(Engine.physics_ticks_per_second, ticks, "physics tick untouched")
+
+
 func test_max_two_keys() -> void:
 	Settings.set_keys("hard_drop", [KEY_X, KEY_C, KEY_V])
 	assert_eq(Settings.keys_of("hard_drop").size(), 2)

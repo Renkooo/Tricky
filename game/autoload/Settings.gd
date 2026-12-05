@@ -3,6 +3,8 @@ extends Node
 
 var path := "user://settings.cfg"  ## var so tests can redirect it
 
+const FPS_CAPS: Array[int] = [30, 60, 120, 144, 240, 0]  ## video/max_fps choices; 0 = unlimited
+
 ## Default key per input action (docs/02_GAME_DESIGN.md §3). Action -> keycodes.
 const DEFAULT_KEYS: Dictionary[String, Array] = {
 	"move_left_half": [KEY_A],
@@ -109,8 +111,9 @@ func apply_audio() -> void:
 		AudioServer.set_bus_mute(bus, mute if pair[0] == "Master" else false)
 
 
-## Fullscreen, vsync and UI scale.
+## Fullscreen, vsync, FPS limit (0 = unlimited; the physics tick is separate) and UI scale.
 func apply_video() -> void:
+	Engine.max_fps = maxi(int(config.get_value("video", "max_fps", 0)), 0)
 	var fs: bool = config.get_value("video", "fullscreen", false)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if config.get_value("video", "vsync", true) \

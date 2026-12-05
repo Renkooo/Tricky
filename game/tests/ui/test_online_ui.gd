@@ -59,17 +59,33 @@ func test_screens_instantiate_while_hosting() -> void:
 	assert_string_contains(lobby._rows[0].text, "(host)")
 	Net.leave()
 	await wait_process_frames(1)
-	assert_string_contains(lobby._rows[0].text, "(empty)")
+	assert_eq(lobby._rows.size(), 0, "no placeholder rows offline")
 
 
-func test_direct_ip_controls_can_be_shown_or_hidden() -> void:
+func test_online_menu_shows_both_sections() -> void:
 	var online := OnlineMenu.new()
 	add_child_autofree(online)
-	var steam_available := Net.get_steam_unavailable_reason().is_empty()
-	assert_eq(online._host_btn.disabled, not steam_available)
-	assert_eq(online._lan.visible, not steam_available)
-	online._lan_toggle.pressed.emit()
-	assert_eq(online._lan.visible, steam_available)
+	assert_true(online._lan.is_visible_in_tree())
+	assert_eq(online._host_btn.disabled, not Net.get_steam_unavailable_reason().is_empty())
+
+
+func test_lobby_shows_only_present_players_and_bot_buttons() -> void:
+	assert_eq(Net.host(TEST_PORT), OK)
+	var lobby := LobbyScreen.new()
+	add_child_autofree(lobby)
+	await wait_process_frames(2)
+	assert_eq(lobby._rows.size(), 1)
+	lobby._add_bot.pressed.emit()
+	lobby._add_bot.pressed.emit()
+	assert_eq(lobby._rows.size(), 3)
+	assert_eq(lobby._bot_count(), 2)
+	lobby._rows[2].remove_requested.emit()
+	assert_eq(lobby._rows.size(), 2)
+	for i in 12:
+		lobby._add_bot.pressed.emit()
+	assert_eq(lobby._rows.size(), LobbyState.MAX_SLOTS)
+	assert_true(lobby._add_bot.disabled)
+	Net.leave()
 
 
 func test_manual_steam_join_rejects_noncanonical_lobby_id() -> void:
