@@ -174,6 +174,7 @@ Each player chooses in the lobby (synced to everyone): name, character (wizard-l
 ## 12. Camera & screen layout
 - The camera frames a **vertical range** of world height: from the lowest interesting point (platform / tower base) up to the spawn area. Zoom adapts so the whole range fits; while the tower is short you see the whole tower plus the spawn area.
 - The camera shows blocks 1.5x larger than the original framing (issue #11): `camera.*_visible_cells` in `config/tuning.json` are divided by 1.5; grid and physics unchanged.
+- Tall towers (issue #20): each column always shows the highest settled block (freshest measure, any piece, also moving; remote towers from the snapshot pieces) and the spawn point above it, plus `camera.headroom_cells`; the bottom is cropped when it does not fit.
 - A new piece spawns centred on the platform middle line and at least `spawn.clearance_cells` above the highest piece (moving pieces included); the player may move it at most `controls.max_side_cells` (10) cells either side of that spawn point.
 - Zoom has a limit (max visible height). When the range is taller than that, the view keeps the **spawn area and the top part** of the tower; the lower part is cropped.
 - Pieces spawn high enough above the tower top that the player has time to aim (constant `SPAWN_CLEARANCE_CELLS`, tuned by playtest).

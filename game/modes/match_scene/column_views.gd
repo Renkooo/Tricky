@@ -141,7 +141,7 @@ func _layout() -> void:
 		var cam: TowerCamera = c["cam"]
 		var local_col: bool = _is_local(ids[i])
 		cam.frame_fixed(f.position.y + f.get_base_y() + MatchCosmetics.below_px(),
-				f.position.y + f.get_spawn_top_y() - Grid.CELL, f.position.x + mid, r.size, min_w,
+				f.position.y + TowerCamera.column_top_y(f), f.position.x + mid, r.size, min_w,
 				cells[i])
 		if local_col:
 			_bg_cam.position = FAR + cam.position

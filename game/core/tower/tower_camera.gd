@@ -45,6 +45,25 @@ static func fit_fixed(bottom_y: float, top_y: float, viewport: Vector2, min_widt
 	return {"zoom": viewport.y / visible, "center_y": view_top + visible * 0.5}
 
 
+## Local y (px, up = negative) the column must show at its top: the higher of the newest piece spawn and the
+## highest settled piece edge (fresh every call, no lagging height), minus Tuning.camera_headroom_cells.
+## `frame` = a Tower or a RemoteTowerView (duck-typed: settled pieces or the latest snapshot pieces).
+static func column_top_y(frame: Node2D) -> float:
+	var top: float = frame.get_spawn_top_y()
+	if frame is Tower:
+		for p: SettledPiece in (frame as Tower).get_settled_pieces():
+			if is_instance_valid(p):
+				top = minf(top, p.top_y())
+	elif frame.has_method("latest_pieces"):
+		var pieces: Dictionary = frame.latest_pieces()
+		for id: Variant in pieces:
+			var d: Dictionary = pieces[id]
+			if int(d.get("kind", -1)) >= 0:
+				top = minf(top, -(RemotePiece.top_cells(int(d["kind"]), int(d["rot_index"]), float(d["x"]),
+						float(d["y"]), float(d["rot"]), int(d.get("variant", 0))) + 1.0) * Grid.CELL)
+	return top - Tuning.camera_headroom_cells * Grid.CELL
+
+
 ## Frame one column with fit_fixed. `viewport` = size of the viewport this camera renders into.
 func frame_fixed(bottom_y: float, top_y: float, center_x: float, viewport: Vector2, min_width: float = 0.0,
 		cells: float = 0.0) -> void:
@@ -108,5 +127,5 @@ func _process(delta: float) -> void:
 
 func _frame_tower() -> void:
 	var bottom: float = _tower.position.y + _tower.get_base_y()
-	var top: float = _tower.position.y + _tower.get_spawn_top_y() - Tuning.camera_headroom_cells * Grid.CELL
+	var top: float = _tower.position.y + column_top_y(_tower)
 	frame_range(bottom, top, _tower.position.x + _center_x, _min_width)
