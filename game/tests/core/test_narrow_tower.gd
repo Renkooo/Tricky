@@ -30,9 +30,11 @@ func _drop(kind: int, col: float) -> void:
 	_tower.handle_command(PlayerInput.Cmd.HARD_DROP)
 
 
-## Returns [pieces lost, height]; seeds the layer pattern.
+## Returns [pieces lost, height, pieces placed]; seeds the layer pattern.
 func _run(preset: String, seed_value: int) -> Array:
 	_build(preset, seed_value)
+	# Give the solver the same number of steps between drops on every runner.
+	var ticks_per_drop := roundi(0.05 * Engine.physics_ticks_per_second)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var dropped: Array[int] = [0]
@@ -42,16 +44,16 @@ func _run(preset: String, seed_value: int) -> Array:
 		var shift: float = [0.0, 0.0, 0.5, -0.5][rng.randi() % 4]
 		if rng.randi() % 2 == 0:
 			_drop(PieceDefs.Kind.O, 3.0 + shift)
-			await wait_seconds(0.05)
+			await wait_physics_frames(ticks_per_drop)
 			_drop(PieceDefs.Kind.O, 5.0 + shift)
 			count += 2
 		else:
 			_drop(PieceDefs.Kind.I, 3.0)
 			count += 1
-		await wait_seconds(0.05)
+		await wait_physics_frames(ticks_per_drop)
 	_tower._current.queue_free()
 	_tower._current = null
-	await wait_seconds(2.0)
+	await wait_physics_frames(2 * Engine.physics_ticks_per_second)
 	return [dropped[0], _tower.get_top_height_cells(), count]
 
 
