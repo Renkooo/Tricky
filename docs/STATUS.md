@@ -44,6 +44,7 @@ _Last update: 2026-12-05_
 
 ## René's standing wishes (don't lose these)
 - Talk to René in Slovak; **all in-game text in English**.
+- GitHub issues workflow: watch Renkooo/Tricky for new issues, assign each to Renkooo, comment when work starts and when done (Slovak, short), commits carry `Fixes #N`, push to `main` closes them. **Release (tag) only when René explicitly says so.**
 - **Never pop up game windows on René's screen** from agents/tests: use `--headless`; for screenshots launch off-screen (`--position -10000,-10000`), unfocused, and auto-quit. Only open a visible game when René asks to play/see it.
 - All tuning in data: `game/config/tuning.json` (global feel), `game/presets/difficulty_*.json`, `game/core/materials/materials.json`, `game/modes/*/mode.json` (incl. `by_difficulty`).
 - Camera: frames platform→spawn, zooms out up to a cap, then crops the bottom. Multiplayer = ONE shared view framing all players' ranges.
