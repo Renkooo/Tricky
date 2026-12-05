@@ -1,4 +1,4 @@
-TRICKY v1.2.0 - how to play and run
+TRICKY v1.3.0 - how to play and run
 ===================================
 
 Tricky is a physics Tetris-like party game: stack falling pieces into a stable tower, up to 10 players.
