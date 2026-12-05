@@ -95,3 +95,21 @@ func test_camera_moves_up_after_a_higher_landing() -> void:
 		cam._process(1.0 / 60.0)
 	var rect_top: float = cam.position.y - vp.y / cam.zoom.y * 0.5
 	assert_lte(rect_top, -45.0 * C, "new highest block in view within ~0.5 s")
+
+
+# --- endgame view (#22) ---
+
+func test_whole_tower_fits_with_reserved_margins() -> void:
+	var bottom: float = 2.0 * C
+	var top: float = -60.0 * C  # far taller than max_visible_cells
+	var f: Dictionary = TowerCamera.fit_whole(bottom, top, VIEW, 0.0, 18.7)
+	var visible: float = VIEW.y / float(f["zoom"])
+	assert_gt(visible, Tuning.camera_max_visible_cells * C, "max_visible_cells is ignored")
+	var view_top: float = float(f["center_y"]) - visible * 0.5
+	assert_gte(top - view_top, Tuning.camera_endgame_reserve_top * visible - 0.5, "room for the result card")
+	assert_gte(view_top + visible - bottom, Tuning.camera_endgame_reserve_bottom * visible - 0.5, "room for the action bar")
+
+
+func test_whole_short_tower_keeps_normal_scale() -> void:
+	var f: Dictionary = TowerCamera.fit_whole(0.0, -2.0 * C, VIEW, 0.0, 18.7)
+	assert_almost_eq(VIEW.y / float(f["zoom"]), 18.7 * C, 0.01, "a tiny tower is not zoomed in")

@@ -121,6 +121,7 @@ func _layout() -> void:
 	var cells: Array[float] = lay["cells"]
 	var px: float = get_viewport().get_final_transform().get_scale().x  # window pixels per UI px: stay sharp
 	var mid: float = _platform_mid_x()
+	var endgame: bool = Match.phase in [Match.Phase.ROUND_END, Match.Phase.MATCH_END]
 	var min_w: float = TowerBuilder.platform_width_px(Match.ctx.map) + 2.0 * maxf(PAD_CELLS,
 			MatchCosmetics.side_pad_cells(Match.ctx.map)) * Grid.CELL
 	for i in ids.size():
@@ -140,9 +141,13 @@ func _layout() -> void:
 		sub.size_2d_override_stretch = true
 		var cam: TowerCamera = c["cam"]
 		var local_col: bool = _is_local(ids[i])
-		cam.frame_fixed(f.position.y + f.get_base_y() + MatchCosmetics.below_px(),
-				f.position.y + TowerCamera.column_top_y(f), f.position.x + mid, r.size, min_w,
-				cells[i])
+		var bottom: float = f.position.y + f.get_base_y() + MatchCosmetics.below_px()
+		if endgame:  # frozen tower: show it whole (#22)
+			cam.frame_whole(bottom, f.position.y + TowerCamera.column_top_y(f, false), f.position.x + mid,
+					r.size, min_w, cells[i])
+		else:
+			cam.frame_fixed(bottom, f.position.y + TowerCamera.column_top_y(f), f.position.x + mid, r.size,
+					min_w, cells[i])
 		if local_col:
 			_bg_cam.position = FAR + cam.position
 
