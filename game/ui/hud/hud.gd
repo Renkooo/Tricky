@@ -7,7 +7,6 @@ extends Control
 var scene: MatchScene  ## set by MatchScene before add_child
 
 var _bar_label: Label
-var _local_label: Label  ## spells / sabotage of the local player (second row of the top bar)
 var _ticks: Label  ## spell milestone progress (piece-limit modes): filled = reached
 var _count: Label
 var _modehud: ModeHud
@@ -24,6 +23,9 @@ func _ready() -> void:
 	var next := NextQueue.new()
 	next.scene = scene
 	add_child(next)
+	var bar_spells := SpellBar.new()
+	bar_spells.scene = scene
+	add_child(bar_spells)
 	var bar := PanelContainer.new()
 	bar.theme_type_variation = &"HudPanel"
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -36,11 +38,6 @@ func _ready() -> void:
 	rows.add_theme_constant_override("separation", 0)
 	bar.add_child(rows)
 	rows.add_child(_bar_label)
-	_local_label = UiKit.label("", &"HudLabel")  # local spells / target / sabotage points
-	_local_label.add_theme_font_size_override("font_size", 26)
-	_local_label.add_theme_color_override("font_color", Color("f2c14e"))
-	_local_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rows.add_child(_local_label)
 	_ticks = UiKit.label("", &"HudLabel")
 	_ticks.add_theme_font_size_override("font_size", 20)
 	_ticks.add_theme_color_override("font_color", SpellLineOverlay.COLOR)
@@ -83,8 +80,6 @@ func _process(delta: float) -> void:
 	parts.append_array(HudFormat.global_rows(state))
 	parts.append_array(HudFormat.royale_rows(state))
 	_bar_label.text = "   ·   ".join(parts)
-	_local_label.text = _local_text(state)
-	_local_label.visible = _local_label.text != ""
 	_ticks.text = _tick_text()
 	_ticks.visible = _ticks.text != ""
 	_tick_alert(_wind, delta)
@@ -97,21 +92,6 @@ func _process(delta: float) -> void:
 	_modehud.update(state, delta, "   ".join(alerts))
 
 
-## Local spells + target + sabotage points ("" when the match has neither).
-func _local_text(state: Dictionary) -> String:
-	var lines: PackedStringArray = []
-	if scene.spells != null:
-		var bag: Dictionary = scene.spells.inventory_for(Match.local_player_id)
-		var target: int = scene.spells.selected_target
-		var k1: String = HudFormat.key_name("cast_light")
-		var k2: String = HudFormat.key_name("cast_dark")
-		if not state.has("points"):  # sabotage has its own points line
-			lines.append(tr("HUD_SPELL_LINE") % [k1, _pretty(bag.light), k2, _pretty(bag.dark),
-					HudFormat.name_of(target) if target >= 0 else tr("NONE")])
-	var sab: String = HudFormat.sabotage_text(state, HudFormat.key_name("cast_light"), HudFormat.key_name("cast_dark"))
-	if sab != "":
-		lines.append(sab)
-	return "  ·  ".join(lines)
 
 
 func _unhandled_input(event: InputEvent) -> void:

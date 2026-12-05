@@ -183,9 +183,6 @@ func _on_command(cmd: int, arg: int) -> void:
 			PlayerInput.Cmd.CAST_DARK:
 				if spells != null:
 					spells.cast("sab_send" if spells.sabotage else "dark")
-			PlayerInput.Cmd.SELECT_TARGET:
-				if spells != null:
-					spells.select_slot(arg)
 			_:
 				if not Net.match_sync.route_command(lp, cmd, arg) and towers.has(lp):
 					towers[lp].handle_command(cmd, arg, slot_of_player.get(lp, 0))

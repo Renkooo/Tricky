@@ -15,16 +15,6 @@ const DEFAULT_KEYS: Dictionary[String, Array] = {
 	"rotate_ccw": [KEY_N],
 	"cast_light": [KEY_J],
 	"cast_dark": [KEY_K],
-	"target_1": [KEY_1],
-	"target_2": [KEY_2],
-	"target_3": [KEY_3],
-	"target_4": [KEY_4],
-	"target_5": [KEY_5],
-	"target_6": [KEY_6],
-	"target_7": [KEY_7],
-	"target_8": [KEY_8],
-	"target_9": [KEY_9],
-	"target_10": [KEY_0],
 	"pause": [KEY_ESCAPE],
 }
 
