@@ -35,9 +35,9 @@ game/
     spell_runtime.gd   # timed effects on the tower owner's machine
     spell_orb.gd       # visual pickup + cell contact
     spell_catalog.gd   # validated data and seeded selection
-    spell_system.gd    # host inventory, orbs, casting, targeting
+    spell_system.gd    # host inventory, orbs, casting (harmful casts hit all opponents)
     orb_scheduler.gd   # host orb timing
-    spell_rules.gd     # static targeting / strength helpers
+    spell_rules.gd     # static helpers: victims (all opponents except teammates) / strength
     sabotage_caster.gd # host sabotage casts
     spell_list.json
     <spell_id>.gd       # one file per spell
@@ -65,7 +65,7 @@ game/
 | `SettledPiece` | physics body, material, id | input |
 | `Tower` | one player's platform + pieces; emits `piece_settled`, `piece_dropped`, `height_changed` | rules/scoring |
 | `GameMode` | rules: win/lose, scoring, mode HUD data | physics, networking details |
-| `SpellSystem` | spell inventory, orbs, casting & targeting | rule decisions |
+| `SpellSystem` | spell inventory, orbs, casting (no target selection) | rule decisions |
 | `ChaosScheduler` | picking/announcing/applying chaos events | — |
 | `Match` (autoload) | players, rounds, scores, RuleSet, phase | per-tower physics |
 | `Net` + `net/*` | connections, lobby, snapshots, RPCs | game rules |

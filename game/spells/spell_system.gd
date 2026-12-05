@@ -4,14 +4,12 @@ extends Node
 ## target's owner runs the effect on its local Tower.
 
 signal inventory_changed
-signal target_changed
 ## Every peer: a milestone line was reached (`granted` = {kind: spell id}, may be empty).
 signal line_claimed(player_id: int, index: int, granted: Dictionary)
 ## Every peer, when a cast is applied. `caster_id` -1 = unknown (debug / orb-less effects).
 signal spell_cast(caster_id: int, spell_id: String)
 
 var scene: MatchScene
-var selected_target: int = -1
 var sabotage: bool = false  ## Sabotage mode: no orbs; J cycles an item, K buys + sends it
 var inventory: Dictionary[int, Dictionary] = {}
 var orbs: Dictionary[int, Dictionary] = {}
@@ -23,7 +21,6 @@ var _next_orb_id: int = 1
 var milestones := SpellMilestones.new()
 var _overlays := SpellLineOverlays.new()
 
-
 ## Configure for one round, after MatchScene has added towers and views.
 func setup(p_scene: MatchScene, ctx: MatchContext) -> void:
 	scene = p_scene
@@ -33,7 +30,6 @@ func setup(p_scene: MatchScene, ctx: MatchContext) -> void:
 	for pid in ctx.player_ids:
 		inventory[pid] = {"light": "", "dark": ""}
 		_sched.add_player(pid, ctx.rules.orb_interval_s, ctx.rules.orb_height_step_cells)
-	selected_target = SpellRules.first_opponent()
 	milestones = SpellMilestones.create(Registry.modes[ctx.mode_id], ctx, Match.spells_enabled)
 	if milestones.by == "height":
 		_overlays.add(scene, ctx, milestones.rows)
@@ -46,7 +42,6 @@ func setup(p_scene: MatchScene, ctx: MatchContext) -> void:
 	sync.spell_applied.connect(_apply_effect)
 	sync.spell_line_claimed.connect(_on_line_claimed)
 
-
 ## Disconnect before a new round is built in the same frame.
 func teardown() -> void:
 	set_process(false)
@@ -58,7 +53,6 @@ func teardown() -> void:
 	sync.cast_requested.disconnect(_cast_host)
 	sync.spell_applied.disconnect(_apply_effect)
 	sync.spell_line_claimed.disconnect(_on_line_claimed)
-
 
 func _process(delta: float) -> void:
 	if not Match.spells_enabled or sabotage or Match.phase != Match.Phase.PLAYING:
@@ -81,47 +75,35 @@ func _process(delta: float) -> void:
 		for o: Dictionary in _sched.tick(delta, orbs, inventory, scene.mode.ctx.towers, _rng):
 			_spawn(o.pid, o.kind, o.height)
 
-
-## Select a player using the 1-based lobby slot keys.
-func select_slot(slot: int) -> void:
-	if slot < 1 or slot > Match.player_ids.size():
-		return
-	var pid: int = Match.player_ids[slot - 1]
-	if pid != Match.local_player_id:
-		selected_target = pid
-		target_changed.emit()
-
-
 ## Request a cast from the local inventory (J/K).
 func cast(kind: String) -> void:
 	if not (Match.spells_enabled or sabotage) or Match.phase != Match.Phase.PLAYING:
 		return
-	Net.match_sync.request_spell_cast(Match.local_player_id, kind, selected_target)
-
+	Net.match_sync.request_spell_cast(Match.local_player_id, kind, -1)
 
 ## Host-owned bot casts through the same validation path as a human request.
+## `target` is ignored, kept for RPC compatibility (harmful casts hit every opponent).
 func cast_for(pid: int, kind: String, target: int) -> void:
 	if Match.is_authority() and not Match.bot_skill(pid).is_empty():
 		_cast_host(pid, kind, target)
-
 
 ## Inventory of one player for the HUD.
 func inventory_for(pid: int) -> Dictionary:
 	return inventory.get(pid, {"light": "", "dark": ""})
 
-
-## Debug build: apply any spell to the selected target, or to the host in solo play.
+## Debug build: apply any spell to every opponent, or to the host in solo play.
 func debug_apply(id: String) -> void:
 	if not OS.is_debug_build() or not Match.is_authority() or not Registry.spells.has(id):
 		return
-	var victim: int = selected_target if selected_target in Match.player_ids else Match.local_player_id
-	var params: Dictionary = prepare_effect(id, scene.mode.ctx.towers[victim])
-	if params.is_empty():
-		return
+	var towers: Dictionary = scene.mode.ctx.towers
+	var victims: Array[int] = SpellRules.targets(Match.local_player_id, "all", towers)
+	if victims.is_empty():
+		victims = [Match.local_player_id] as Array[int]
+	var prepared: Dictionary = prepare_all(id, victims, towers, Match.local_player_id)
 	var strength: float = SpellRules.strength(Registry.spells[id])
-	_apply_effect(id, victim, params, strength)
-	Net.match_sync.send_spell_effect(id, victim, params, strength)
-
+	for victim: int in prepared:
+		_apply_effect(id, victim, prepared[victim], strength)
+		Net.match_sync.send_spell_effect(id, victim, prepared[victim], strength)
 
 func _spawn(pid: int, kind: String, height: float) -> void:
 	var width: int = int(scene.mode.ctx.map.get("grid", {}).get("w", Tower.DEFAULT_GRID.x))
@@ -131,7 +113,6 @@ func _spawn(pid: int, kind: String, height: float) -> void:
 	_next_orb_id += 1
 	_show_orb(pid, id, kind, x, y)
 	Net.match_sync.send_orb_spawn(pid, id, kind, x, y)
-
 
 func _show_orb(pid: int, id: int, kind: String, x: float, y: float) -> void:
 	_remove_orb(pid, -1)
@@ -144,13 +125,11 @@ func _show_orb(pid: int, id: int, kind: String, x: float, y: float) -> void:
 	orbs[pid] = {"id": id, "kind": kind, "node": orb,
 			"left": float(_cfg.get("lifetime_s", 20.0))}
 
-
 func _remove_orb(pid: int, id: int) -> void:
 	if not orbs.has(pid) or (id >= 0 and orbs[pid].id != id):
 		return
 	(orbs[pid].node as SpellOrb).queue_free()
 	orbs.erase(pid)
-
 
 func _claim_orb(pid: int, id: int) -> void:
 	if not Match.is_authority() or not orbs.has(pid) or orbs[pid].id != id:
@@ -166,7 +145,6 @@ func _claim_orb(pid: int, id: int) -> void:
 	inventory[pid][kind] = spell_id
 	Net.match_sync.send_inventory(pid, inventory[pid].light, inventory[pid].dark)
 	inventory_changed.emit()
-
 
 ## Host: grant spells to players whose progress crossed a milestone line.
 func _check_lines() -> void:
@@ -184,30 +162,27 @@ func _check_lines() -> void:
 			Net.match_sync.send_spell_line(pid, index, got)
 			_on_line_claimed(pid, index, got)
 
-
 ## Height in cells or pieces used, whichever the mode's lines are measured in.
 func _progress(pid: int) -> float:
 	if milestones.by == "height":
 		return scene.mode.ctx.towers[pid].get_top_height_cells()
 	return milestones.goal - float(scene.mode.get_hud_state(pid).get("pieces_left", milestones.goal))
 
-
 func _on_line_claimed(pid: int, index: int, granted: Dictionary) -> void:
 	milestones.advance(pid, milestones.rows[index])  # clients: keep tick state in step
 	_overlays.claim(pid, index)
 	line_claimed.emit(pid, index, granted)
 
-
 func _set_inventory(pid: int, light: String, dark: String) -> void:
 	inventory[pid] = {"light": light, "dark": dark}
 	inventory_changed.emit()
 
-
+## `target` is ignored, kept for RPC compatibility.
 func _cast_host(pid: int, kind: String, target: int) -> void:
 	if not Match.is_authority() or Match.phase != Match.Phase.PLAYING or not (Match.spells_enabled or sabotage):
 		return
 	if kind.begins_with("sab_"):
-		SabotageCaster.cast(self, pid, kind, target)
+		SabotageCaster.cast(self, pid, kind)
 		return
 	if not inventory.has(pid) or kind not in ["light", "dark"]:
 		return
@@ -215,21 +190,31 @@ func _cast_host(pid: int, kind: String, target: int) -> void:
 	if id.is_empty() or id in Match.disabled_spells or not Registry.spells.has(id):
 		return
 	var entry: Dictionary = Registry.spells[id]
-	var targets: Array[int] = SpellRules.targets(pid, target, entry.target)
+	var targets: Array[int] = SpellRules.targets(pid, entry.target, scene.mode.ctx.towers)
 	if targets.is_empty():
 		return
-	for victim in targets:
-		var params: Dictionary = prepare_effect(id, scene.mode.ctx.towers[victim])
-		if params.is_empty():
-			return
-		params["caster"] = pid
-		var strength: float = SpellRules.strength(entry)
-		_apply_effect(id, victim, params, strength)
-		Net.match_sync.send_spell_effect(id, victim, params, strength)
+	var prepared: Dictionary = prepare_all(id, targets, scene.mode.ctx.towers, pid)
+	if prepared.is_empty():
+		return
+	var strength: float = SpellRules.strength(entry)
+	for victim: int in prepared:
+		_apply_effect(id, victim, prepared[victim], strength)
+		Net.match_sync.send_spell_effect(id, victim, prepared[victim], strength)
 	inventory[pid][kind] = ""
 	Net.match_sync.send_inventory(pid, inventory[pid].light, inventory[pid].dark)
 	inventory_changed.emit()
 
+## Roll the effect for every victim; victims whose tower cannot take it are skipped.
+## Returns {victim pid: params}, each carrying `params.caster`.
+func prepare_all(id: String, victims: Array[int], towers: Dictionary, caster: int) -> Dictionary:
+	var out: Dictionary = {}
+	for victim in victims:
+		var params: Dictionary = prepare_effect(id, towers[victim])
+		if params.is_empty():
+			continue
+		params["caster"] = caster
+		out[victim] = params
+	return out
 
 ## Roll an effect's params on the host; empty when `tower` cannot take the spell.
 ## Non-empty results always carry "caster" (-1 = unknown) so a legit empty roll isn't mistaken.
@@ -241,7 +226,6 @@ func prepare_effect(id: String, tower: Object) -> Dictionary:
 	effect.host_prepare(tower, params)
 	params["caster"] = -1
 	return params
-
 
 func _apply_effect(id: String, victim: int, params: Dictionary, strength: float) -> void:
 	spell_cast.emit(int(params.get("caster", -1)), id)
