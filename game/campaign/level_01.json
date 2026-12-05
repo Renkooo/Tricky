@@ -9,7 +9,7 @@
   "difficulty": "easy",
   "goal": {
     "finish_line": 10,
-    "hold_time_s": 1.0
+    "hold_time_s": 3.0
   },
   "stars": {
     "1": {

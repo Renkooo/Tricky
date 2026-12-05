@@ -58,7 +58,7 @@ Wind and gravity tilt are **modifiers** (part of the RuleSet), not a separate mo
 Every mode = a `GameMode` script + default rules JSON. Every mode works with any compatible map (map declares which modes it supports, see `05_DATA_FORMATS.md`).
 
 ### Race
-- Goal: be first to have your tower reach the **finish line** and stay stable above it for 3 s (countdown shown).
+- Goal: be first to have your tower reach the **finish line** and stay stable above it for 3 s (countdown shown). The whole tower must be at rest (no piece moving or spinning) for the full 3 s; any movement or dropping below the line restarts the countdown (issue #17).
 - Dropped pieces: no penalty (just lost time).
 - Spells: on by default.
 

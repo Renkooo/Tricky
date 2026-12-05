@@ -47,6 +47,7 @@ static var input_das_interval: float = 0.05
 # --- tower ---
 static var tower_drop_line_cells: float = 3.0  ## below the lowest platform cell
 static var tower_stable_speed: float = 20.0  ## px/s, slower pieces count for the height
+static var tower_stable_spin: float = 0.3  ## rad/s, a finish-line win needs every piece below this
 static var tower_height_interval: float = 0.2
 # --- platform ---
 static var platform_crumble_warning: float = 1.0  ## s a crumble cell shakes before it vanishes
