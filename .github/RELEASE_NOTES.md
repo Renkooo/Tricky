@@ -1,20 +1,32 @@
-# Tricky 1.3.0
+# Tricky 1.4.0
 
-**Kamera ako v Tricky Towers**
+**Cieľová čiara s odpočtom**
 
-- Kamera sleduje najvyššiu kocku zo všetkých hráčov a drží vrch veže v strede obrazu. Keď sa veže hráčov veľmi líšia, všetky pohľady sa spolu plynule oddialia.
-- Nová kocka sa objaví bližšie nad vežou (11,3 riadka namiesto 17), takže ju vidíš hneď od začiatku. Kocky ostávajú väčšie.
-- Na konci kola aj zápasu sa kamera oddiali, aby bolo vidno celé veže.
+- Keď veža stabilne dosiahne cieľovú čiaru, padajúca kocka sa zastaví a nad vežou beží veľký odpočet 3 → 2 → 1 → 0. Ak veža klesne pod čiaru, odpočet sa zruší a kocka padá ďalej.
 
-**Ovládač a menu**
+**Editor máp**
 
-- V menu funguje ovládač: A potvrdzuje, B ide späť, D-pad aj ľavá páčka sa pohybujú medzi tlačidlami. V pauze B pokračuje v hre.
-- Editor máp je vždy v hlavnom menu (Map editor).
+- Jednoduchší editor: nástroje vľavo, nastavenia a kontroly mapy vpravo, tooltip na každom prvku. Playtest jedným klikom, spawny sa počítajú samé.
+
+**Obraz a HUD**
+
+- Nastavenia → Video → Display mode: okno, fullscreen (borderless) alebo exkluzívny fullscreen; Alt+Enter prepína.
+- Okno s ďalšími kockami: kocky sú vycentrované, najbližšia je väčšia, nápis NEXT.
+- Karty výsledkov sa zmestia do stĺpca a ukazujú mená. Tma z kúzla sa na konci kola zruší.
+
+**Steam a profil**
+
+- Keď beží Steam, tvoje Steam meno sa používa všade (sólo, tréning, kampaň, online, výsledky).
+- Boti už nedostanú rovnakú farbu, akú si si vybral ty.
+
+**Keď hra spadne**
+
+- Hra zapisuje logy na Windowse, macOSe aj Linuxe. Po páde ukáže hlásenie s tlačidlom Open folder; logy nájdeš aj v Nastavenia → Profile → Open logs folder. Pošli najnovší `crash_*.log` do GitHub issue.
 
 **Stiahnutie**
 
-- Linux: `Tricky_v1.3.0_Linux_x86_64.zip`
-- Windows: `Tricky_v1.3.0_Windows.zip`
-- macOS (Intel aj Apple Silicon): `Tricky_v1.3.0_Mac.zip`
+- Linux: `Tricky_v1.4.0_Linux_x86_64.zip`
+- Windows: `Tricky_v1.4.0_Windows.zip`
+- macOS (Intel aj Apple Silicon): `Tricky_v1.4.0_Mac.zip`
 
 Všetci hráči musia mať rovnakú verziu hry. Postup prvého spustenia nájdeš v `HOW_TO_PLAY.txt` v archíve.
