@@ -22,7 +22,7 @@ static func rows(final: bool) -> Array[Dictionary]:
 		for r in Match.round_results:
 			total += _pieces(r, id)
 		out.append({"player_id": id, "rank": int(o["rank"]), "name": HudFormat.player_name(id), "local": id == Match.local_player_id,
-				"pieces": _pieces(last, id), "pieces_total": total,
+				"pieces": _pieces(last, id), "height": float(((last.get("stats", {}) as Dictionary).get(id, {}) as Dictionary).get("height", 0.0)), "pieces_total": total,
 				"cups": int((last.get("points", {}) as Dictionary).get(id, 0)), "cups_total": int(Match.scores.get(id, 0))})
 	return out
 

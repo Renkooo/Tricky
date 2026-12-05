@@ -48,3 +48,17 @@ func test_offline_roster_has_profile_name_and_look() -> void:
 	assert_eq(p.name, Net.player_name)
 	for k: String in Net.lobby.my_saved_cosmetics():
 		assert_has(p, k)
+
+
+func test_round_results_overlay_has_card_per_player_and_bar() -> void:
+	_play([[2, 0, 1, 3]])
+	var res := Results.new()
+	var actions: Array[String] = []
+	res.chosen.connect(func(a: String) -> void: actions.append(a))
+	add_child_autofree(res)
+	assert_eq(res.cards.size(), 4)
+	assert_eq(res.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	assert_true(res.buttons.has("next") and res.buttons.has("menu"))
+	res.buttons["next"].pressed.emit()
+	res.buttons["menu"].pressed.emit()
+	assert_eq(actions, ["next", "menu"])
