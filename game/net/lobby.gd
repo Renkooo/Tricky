@@ -23,7 +23,7 @@ func _ready() -> void:
 ## Host: fresh lobby with the host as the only player. Called by Net.host().
 func reset_as_host() -> void:
 	state = LobbyState.new()
-	state.add_player(Net.HOST_ID, Net.player_name, my_saved_cosmetics())
+	state.add_player(Net.HOST_ID, Net.display_name(), my_saved_cosmetics())
 	lobby_changed.emit()
 
 
@@ -49,9 +49,9 @@ func set_ready(value: bool) -> void:
 func set_my_name(p_name: String) -> void:
 	Net.set_player_name(p_name)
 	if Net.is_host():
-		_apply_name(Net.HOST_ID, p_name)
+		_apply_name(Net.HOST_ID, Net.player_name)
 	elif Net.is_online():
-		_srv_set_name.rpc_id(Net.HOST_ID, p_name)
+		_srv_set_name.rpc_id(Net.HOST_ID, Net.player_name)
 
 
 ## [player] character / skin / color from Settings (missing ones left out -> host default).

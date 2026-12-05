@@ -20,7 +20,7 @@ static func difficulty_name(id: String) -> String:
 
 ## Roster entry of the offline human (id 0): name and look from Settings > Profile.
 static func local_player() -> Dictionary:
-	var p: Dictionary = {"player_id": 0, "peer_id": 0, "is_bot": false, "name": Net.player_name}
+	var p: Dictionary = {"player_id": 0, "peer_id": 0, "is_bot": false, "name": Net.display_name()}
 	p.merge(Net.lobby.my_saved_cosmetics())
 	return p
 

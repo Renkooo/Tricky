@@ -185,8 +185,8 @@ func _focus_default() -> void:
 
 
 ## Steam play uses the Steam nickname (when known), LAN the name from Settings > Profile.
-func _use_name(steam: bool) -> void:
-	Net.set_player_name(_steam_name if steam and not _steam_name.is_empty() else _lan_name())
+func _use_name(_steam_play: bool) -> void:
+	Net.set_player_name(_lan_name())  # display_name() swaps in the Steam name when Steam is available
 
 
 func _lan_name() -> String:

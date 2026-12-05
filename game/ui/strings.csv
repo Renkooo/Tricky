@@ -238,3 +238,5 @@ CRASH_NOTICE_OK,OK
 CRASH_NOTICE_OPEN,Open folder
 SETTINGS_OPEN_LOGS,Open logs folder
 SETTINGS_LOGS_HINT,"If the game crashes, send the newest files from this folder (and the crash_reports folder next to it) to the developer."
+HUD_NEXT,NEXT
+PROFILE_STEAM_NAME,"Using your Steam name. Your own name below is used when Steam is not running."
