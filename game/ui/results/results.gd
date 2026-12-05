@@ -7,7 +7,6 @@ extends Control
 signal chosen(action: String)
 
 const BAR_H := 76.0
-const CARD_MAX_W := 320.0
 const CARD_WIDE_W := 260.0  ## columns at least this wide also show the cups
 
 var final: bool = false
@@ -42,9 +41,10 @@ func _build_cards() -> void:
 		if rect.size.x <= 0.0:
 			fallback.add_child(card)
 			continue
-		var w: float = clampf(rect.size.x - 8.0, 60.0, CARD_MAX_W)
+		var w: float = ResultsCard.fit_width(rect.size.x, size.x)
 		card.custom_minimum_size.x = w
-		card.position = Vector2(rect.position.x + (rect.size.x - w) * 0.5, rect.position.y + 6.0)
+		var x: float = rect.position.x + (rect.size.x - w) * 0.5
+		card.position = Vector2(clampf(x, 0.0, maxf(size.x - w, 0.0)), rect.position.y + 6.0)
 		card.size = Vector2(w, 0.0)
 		add_child(card)
 
@@ -53,6 +53,8 @@ func _build_bar() -> void:
 	var bar := PanelContainer.new()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bar.offset_top = -BAR_H
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN  # taller content grows upward, never off the bottom edge
+	bar.name = "ActionBar"
 	add_child(bar)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER

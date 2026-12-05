@@ -26,8 +26,11 @@ const DEFAULT_SKIN := "s1"
 const DEFAULT_COLOR := "e8665d"  ## first entry of the colour catalog (Cosmetics)
 const UI_SCALE_MIN := 0.75
 const UI_SCALE_MAX := 1.5
+const DISPLAY_MODES: Array[String] = ["windowed", "fullscreen", "exclusive"]  ## [video] display_mode values
+const WINDOWED_SIZE := Vector2i(1600, 900)
 
 var config := ConfigFile.new()
+var _applied_mode: int = -1  ## last WindowMode we set (windowed size/position only on a real change)
 
 
 func _ready() -> void:
@@ -87,6 +90,10 @@ func reset_all_pad() -> void:
 
 func _input(event: InputEvent) -> void:
 	PadBinding.track(event)
+	var k := event as InputEventKey
+	if k != null and k.pressed and not k.echo and k.alt_pressed and k.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		toggle_fullscreen()
+		get_viewport().set_input_as_handled()
 
 
 ## Binds `keys` (max MAX_KEYS_PER_ACTION) to an action, applies and saves.
@@ -136,14 +143,60 @@ func apply_audio() -> void:
 		AudioServer.set_bus_mute(bus, mute if pair[0] == "Master" else false)
 
 
-## Fullscreen, vsync, FPS limit (0 = unlimited; the physics tick is separate) and UI scale.
+## Display mode, vsync, FPS limit (0 = unlimited; the physics tick is separate) and UI scale.
 func apply_video() -> void:
 	Engine.max_fps = maxi(int(config.get_value("video", "max_fps", 0)), 0)
-	var fs: bool = config.get_value("video", "fullscreen", false)
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED)
+	var mode: int = window_mode_of(display_mode())
+	if mode != _applied_mode:
+		_applied_mode = mode
+		DisplayServer.window_set_mode(mode)
+		if mode == DisplayServer.WINDOW_MODE_WINDOWED:
+			_place_windowed()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if config.get_value("video", "vsync", true) \
 			else DisplayServer.VSYNC_DISABLED)
 	get_window().content_scale_factor = clampf(float(config.get_value("video", "ui_scale", 1.0)), UI_SCALE_MIN, UI_SCALE_MAX)
+
+
+## Saved display mode id ("windowed" | "fullscreen" | "exclusive"); migrates the old `fullscreen` bool
+## (true -> borderless "fullscreen"). Default windowed.
+func display_mode() -> String:
+	var m: String = str(config.get_value("video", "display_mode", ""))
+	if m in DISPLAY_MODES:
+		return m
+	return "fullscreen" if bool(config.get_value("video", "fullscreen", false)) else "windowed"
+
+
+## DisplayServer window mode for a display mode id (unknown -> windowed).
+static func window_mode_of(mode: String) -> int:
+	match mode:
+		"fullscreen":
+			return DisplayServer.WINDOW_MODE_FULLSCREEN
+		"exclusive":
+			return DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+	return DisplayServer.WINDOW_MODE_WINDOWED
+
+
+## Alt+Enter: windowed <-> the last fullscreen mode (borderless if none was chosen yet).
+func toggle_fullscreen() -> void:
+	var cur: String = display_mode()
+	if cur == "windowed":
+		var last: String = str(config.get_value("video", "last_fullscreen_mode", "fullscreen"))
+		set_value("video", "display_mode", last if last in ["fullscreen", "exclusive"] else "fullscreen")
+	else:
+		config.set_value("video", "last_fullscreen_mode", cur)
+		set_value("video", "display_mode", "windowed")
+
+
+## Windowed: resizable, 1600x900 (shrunk to fit the screen) and centred.
+func _place_windowed() -> void:
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_RESIZE_DISABLED, false)
+	var area: Rect2i = DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+	if area.size.x <= 0:
+		return
+	var size := Vector2i(mini(WINDOWED_SIZE.x, int(area.size.x * 0.9)), mini(WINDOWED_SIZE.y, int(area.size.y * 0.9)))
+	DisplayServer.window_set_size(size)
+	DisplayServer.window_set_position(area.position + (area.size - size) / 2)
 
 
 ## Registers all input actions: defaults, overridden by [input] keys saved in settings.cfg.

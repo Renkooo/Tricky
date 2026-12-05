@@ -4,8 +4,9 @@ extends SettingsTab
 
 
 func _ready() -> void:
-	add_check(tr("VIDEO_FULLSCREEN"), bool(Settings.get_value("video", "fullscreen", false)),
-			func(on: bool) -> void: Settings.set_value("video", "fullscreen", on))
+	var modes: Array[String] = [tr("VIDEO_MODE_WINDOWED"), tr("VIDEO_MODE_BORDERLESS"), tr("VIDEO_MODE_EXCLUSIVE")]
+	add_choice(tr("VIDEO_DISPLAY_MODE"), modes, Settings.DISPLAY_MODES.find(Settings.display_mode()),
+			func(i: int) -> void: Settings.set_value("video", "display_mode", Settings.DISPLAY_MODES[i]))
 	add_check(tr("VIDEO_VSYNC"), bool(Settings.get_value("video", "vsync", true)),
 			func(on: bool) -> void: Settings.set_value("video", "vsync", on))
 	var caps: Array[String] = []
