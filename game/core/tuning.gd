@@ -39,6 +39,8 @@ static var piece_ghost_alpha_top: float = 0.03  ## ghost beam alpha under the pi
 static var piece_ghost_alpha_bottom: float = 0.3  ## ghost beam alpha at the landing end
 static var piece_ghost_edge_alpha: float = 0.5  ## alpha of the thin line at the landing spot
 static var piece_rotation_kicks: Array = [0.0]  ## cells, tried in order
+# --- controls ---
+static var controls_max_side_cells: int = 10  ## the controlled piece may move this many cells left / right of its spawn x
 # --- input ---
 static var input_das_delay: float = 0.2
 static var input_das_interval: float = 0.05
