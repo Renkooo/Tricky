@@ -17,7 +17,7 @@ var _alive_time: Dictionary[int, float] = {}
 
 func setup(match_ctx: MatchContext) -> void:
 	super(match_ctx)
-	_lives.setup(ctx.player_ids, ctx.get_int("lives"))
+	_lives.setup(ctx.player_ids, ctx.get_int("lives"), float(ctx.mode_values.get("lives_cooldown_s", 1.0)))
 	_crumble_every = ctx.get_float("crumble_interval_s")
 	_lowest_every = ctx.get_float("lowest_interval_s")
 	_crumble_in = _crumble_every
@@ -29,6 +29,7 @@ func on_tick(delta: float) -> void:
 	if finished:
 		return
 	super(delta)
+	_lives.tick(delta)
 	for id in _lives.alive_players():
 		_alive_time[id] = elapsed
 	_crumble_in -= delta
@@ -50,7 +51,7 @@ func on_piece_dropped(player_id: int, _piece_id: int) -> void:
 
 func on_player_left(player_id: int) -> void:
 	while not finished and _lives.is_alive(player_id):
-		_lives.lose_life(player_id)
+		_lives.lose_life(player_id, true)
 
 
 func get_ai_hints(_player_id: int) -> Dictionary:

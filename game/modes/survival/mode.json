@@ -9,5 +9,5 @@
   "teams": false,
   "spells_default": true,
   "spell_lines": { "by": "pieces", "types": ["light", "dark"] },
-  "defaults": { "pieces": 30, "lives": 3 }
+  "defaults": { "pieces": 30, "lives": 3, "lives_cooldown_s": 1.0 }
 }

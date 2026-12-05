@@ -64,7 +64,7 @@ Every mode = a `GameMode` script + default rules JSON. Every mode works with any
 
 ### Survival
 - No height limit. Every player has a fixed **piece budget** (N pieces, default 30) and **3 lives** (fixed for the mode, independent of difficulty).
-- Each dropped piece = −1 life. 0 lives = eliminated (becomes spectator).
+- Each dropped piece = −1 life, with a **life-loss cooldown** (mode value `lives_cooldown_s`, default 1.0): after a lost life further drops of that player cost nothing for that long, so one collapse = one life (the pieces still count as used). 0 lives = eliminated (becomes spectator).
 - Winner = the **first player to use up all their pieces**, or the **last one alive**.
 - HUD: hearts + pieces left.
 

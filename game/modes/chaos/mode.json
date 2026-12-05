@@ -11,5 +11,5 @@
   "spell_lines": { "by": "base_goal", "types": ["light", "dark"] },
   "chaos": true,
   "rules": { "wind": 0.5, "gravity_tilt": 0.5 },
-  "defaults": { "base_goal": "race", "hold_time_s": 3.0, "pieces": 30, "lives": 3 }
+  "defaults": { "base_goal": "race", "hold_time_s": 3.0, "pieces": 30, "lives": 3, "lives_cooldown_s": 1.0 }
 }

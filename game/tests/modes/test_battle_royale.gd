@@ -78,6 +78,7 @@ func test_solo_no_lowest_rule() -> void:
 	assert_eq(m.get_hud_state(0).lives, 2)
 	assert_false(m.get_hud_state(0).is_lowest)
 	m.on_piece_dropped(0, 1)
+	m.on_tick(1.1)
 	m.on_piece_dropped(0, 2)
 	assert_true(m.finished)
 	assert_gt(m.get_round_result()[0].time, 99.0)

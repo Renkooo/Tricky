@@ -101,8 +101,10 @@ func test_survival_solo_loses_without_lives() -> void:
 	watch_signals(m)
 	for i in 2:
 		m.on_piece_dropped(0, i)
+		m.on_tick(1.1)
 	assert_eq(m.get_hud_state(0)["lives"], 1)
 	assert_signal_not_emitted(m, "round_finished")
+	m.on_tick(1.1)
 	m.on_piece_dropped(0, 2)
 	assert_signal_emitted(m, "player_eliminated")
 	assert_signal_emit_count(m, "round_finished", 1)
@@ -125,9 +127,11 @@ func test_survival_last_alive_wins() -> void:
 	m.on_piece_settled(2, 0)
 	for i in 3:
 		m.on_piece_dropped(1, i)
+		m.on_tick(1.1)
 	assert_signal_emit_count(m, "round_finished", 0)
 	for i in 3:
 		m.on_piece_dropped(0, i)
+		m.on_tick(1.1)
 	assert_signal_emitted_with_parameters(m, "round_finished", [[2, 0, 1]])
 
 
