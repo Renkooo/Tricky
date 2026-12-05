@@ -104,6 +104,11 @@ func get_steam_unavailable_reason() -> String:
 	return _steam.unavailable_reason()
 
 
+## The signed-in Steam user's display name, or "" when Steam is unavailable.
+func get_steam_persona_name() -> String:
+	return _steam.persona_name()
+
+
 func is_steam() -> bool:
 	return _using_steam
 

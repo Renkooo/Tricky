@@ -67,6 +67,13 @@ func unavailable_reason() -> String:
 	return _unavailable_reason
 
 
+## The signed-in Steam user's display name, or "" when Steam is unavailable.
+func persona_name() -> String:
+	if unavailable_reason() != "":
+		return ""
+	return str(_steam.call("getPersonaName"))
+
+
 func host(max_players: int, version: String) -> Error:
 	_initialize()
 	if _steam == null:
