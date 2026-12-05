@@ -4,6 +4,7 @@ extends RefCounted
 
 const MIN_ROUNDS := 1
 const MAX_ROUNDS := 15
+const MAX_BOTS := 9  ## + the local player = Net.MAX_PLAYERS (10)
 const DEFAULT_ROUNDS := 3
 
 const _DIFFICULTY_NAMES: Dictionary[String, String] = {"easy": "DIFF_EASY", "medium": "DIFF_MEDIUM", "hard": "DIFF_HARD"}
@@ -36,7 +37,7 @@ static func build(mode_id: String, map_id: String, difficulty_id: String, rounds
 static func build_training(mode_id: String, map_id: String, difficulty_id: String, rounds: int,
 		bot_count: int, bot_skill: String, extra: Dictionary = {}) -> Dictionary:
 	var cfg: Dictionary = build(mode_id, map_id, difficulty_id, rounds, extra)
-	var count: int = clampi(bot_count, 1, 5)
+	var count: int = clampi(bot_count, 1, MAX_BOTS)
 	var skill: String = bot_skill if bot_skill in ["easy", "medium", "hard"] else "medium"
 	var ids: Array[int] = [0]
 	var players: Array[Dictionary] = [local_player()]

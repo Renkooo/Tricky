@@ -1,6 +1,6 @@
 class_name LobbyScreen
 extends Control
-## Online lobby: 6 slots, Ready toggle, host settings panel (read-only for clients), Start, Leave.
+## Online lobby: up to LobbyState.MAX_SLOTS (10) compact slot rows, Ready toggle, host settings panel (read-only for clients), Start, Leave.
 ## Reads Net.lobby and sends changes through it; emits `leave_requested`.
 
 signal leave_requested
@@ -41,6 +41,7 @@ func _build_controls(frame: ScreenFrame) -> void:
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_stretch_ratio = 0.8
+	left.add_theme_constant_override("separation", 4)
 	cols.add_child(left)
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -53,10 +54,8 @@ func _build_controls(frame: ScreenFrame) -> void:
 	_ready_btn.text = tr("LOBBY_READY")
 	_ready_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_ready_btn.toggled.connect(Net.lobby.set_ready)
-	left.add_child(_ready_btn)
 	_hint = Label.new()
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	left.add_child(_hint)
 	_presets = PresetBar.new()
 	_presets.save_requested.connect(_save_preset)
 	_presets.load_requested.connect(_load_preset)
@@ -66,7 +65,7 @@ func _build_controls(frame: ScreenFrame) -> void:
 	box.add_child(_options)
 	_bot_count = SpinBox.new()
 	_bot_count.min_value = 0
-	_bot_count.max_value = 5
+	_bot_count.max_value = LobbyState.MAX_SLOTS - 1
 	_bot_count.value_changed.connect(_bots_changed)
 	box.add_child(UiKit.row(tr("BOTS"), _bot_count))
 	_bot_skill = OptionButton.new()
@@ -75,6 +74,8 @@ func _build_controls(frame: ScreenFrame) -> void:
 	_bot_skill.select(1)
 	_bot_skill.item_selected.connect(func(_i: int) -> void: _bots_changed(0.0))
 	box.add_child(UiKit.row(tr("BOT_SKILL"), _bot_skill))
+	box.add_child(_ready_btn)
+	box.add_child(_hint)
 	_start = UiKit.button(tr("START"), Net.lobby.start, true)
 	frame.footer.add_child(_start)
 	frame.footer.add_child(UiKit.button(tr("LEAVE"), leave_requested.emit))
