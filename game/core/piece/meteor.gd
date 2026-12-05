@@ -16,6 +16,9 @@ func setup(pos: Vector2, p_free_y: float) -> void:
 	var cs := CollisionShape2D.new()
 	cs.shape = shape
 	add_child(cs)
+	var fire := MeteorFire.new()  # visual only (assets/effects/meteor_fire.gd)
+	fire.setup(shape.radius)
+	add_child(fire)
 
 
 func _physics_process(_delta: float) -> void:
