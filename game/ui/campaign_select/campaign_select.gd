@@ -61,6 +61,12 @@ func _ready() -> void:
 	select(start)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if PadMenu.is_back(event):
+		back_requested.emit()
+		get_viewport().set_input_as_handled()
+
+
 func _default_level() -> String:
 	for info in levels:
 		if info.unlocked and info.stars == 0:

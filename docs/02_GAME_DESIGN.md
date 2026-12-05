@@ -34,7 +34,7 @@ All numbers here are **starting values**; they live in data files and will be tu
 
 Holding a move key auto-repeats after a short delay (DAS-style, configurable in settings). Soft drop and hard drop can be disabled by difficulty/mode rules.
 
-**Gamepad defaults** (native Godot joypad, same actions; Steam Input maps other pads to the Xbox layout): D-pad / left stick = move (half cell, DAS/ARR like keys) and soft drop (down); D-pad Up or Y = hard drop; A = rotate CW; B or X = rotate CCW; LT / RT = full-cell nudge L / R; LB = light spell; RB = dark spell; Start = pause. Menus use Godot's built-in `ui_*` joypad defaults (D-pad/stick, A accept, B cancel). Bindings are stored separately from keys (`[input_pad]`).
+**Gamepad defaults** (native Godot joypad, same actions; Steam Input maps other pads to the Xbox layout): D-pad / left stick = move (half cell, DAS/ARR like keys) and soft drop (down); D-pad Up or Y = hard drop; A = rotate CW; B or X = rotate CCW; LT / RT = full-cell nudge L / R; LB = light spell; RB = dark spell; Start = pause. Menus: `PadMenu.ensure_ui_events()` guarantees the `ui_*` pad events at startup (D-pad/left stick navigate, A accept, B back; B resumes in the pause menu). Bindings are stored separately from keys (`[input_pad]`).
 
 ## 4. Difficulty presets (`presets/difficulty_*.json`)
 Presets fill a `RuleSet`; **Custom** lets the host edit every field.

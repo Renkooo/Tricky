@@ -163,6 +163,7 @@ func apply_key_bindings() -> void:
 			if pev != null:
 				InputMap.action_add_event(action, pev)
 		InputMap.action_set_deadzone(action, PadBinding.AXIS_DEADZONE)
+	PadMenu.ensure_ui_events()  # menus: A accept, B back, D-pad / stick navigate
 
 
 ## Saves the current settings to disk.
