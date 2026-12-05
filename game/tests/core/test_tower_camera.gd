@@ -165,3 +165,25 @@ func test_follow_smoothing_approaches_target_without_overshoot() -> void:
 	cam._process(0.1)
 	assert_lt(cam.position.y, y0, "moves up")
 	assert_gt(cam.position.y, cam._target_pos.y, "but not past the target")
+
+
+## René 2026-12-05: reference proportions scaled 1/1.5 -> the spawn point is visible from the moment a piece appears.
+func _spawn_visible(high: float, low: float, own: float) -> void:
+	var v: Array[float] = _view(TowerCamera.fit_follow(0.0, high, low, own, VIEW, 0.0, Tuning.camera_local_visible_cells))
+	var spawn: float = own + Tuning.spawn_clearance_cells * C
+	assert_gte(spawn, v[1], "spawn above the view bottom")
+	assert_lte(spawn + 2.0 * C, v[1] + v[0], "spawn (plus a 2-row piece) below the view top")
+
+
+func test_spawn_visible_floor_rest() -> void:
+	_spawn_visible(3.0 * C, 3.0 * C, 3.0 * C)
+	_spawn_visible(0.0, 0.0, 0.0)
+
+
+func test_spawn_visible_tall_tower() -> void:
+	_spawn_visible(80.0 * C, 80.0 * C, 80.0 * C)
+
+
+func test_spawn_visible_zoomed_out_multiplayer() -> void:
+	_spawn_visible(60.0 * C, 40.0 * C, 40.0 * C)  # lowest player
+	_spawn_visible(60.0 * C, 40.0 * C, 60.0 * C)  # leader
