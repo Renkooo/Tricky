@@ -142,6 +142,43 @@ def smoke(target):
             print(output)
         if "Registry:" not in output or re.search(r"^(SCRIPT ERROR|ERROR):", output, re.MULTILINE):
             raise SystemExit("The exported game did not initialize cleanly")
+        crash_log_smoke(target, binary, Path(temp))
+
+
+def user_dir(target):
+    """Godot's user:// for Tricky (config/custom_user_dir_name) on each OS."""
+    if target == "windows":
+        return Path(os.environ["APPDATA"]) / "Tricky"
+    if target == "macos":
+        return Path.home() / "Library" / "Application Support" / "Tricky"
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "Tricky"
+
+
+def crash_log_smoke(target, binary, temp):
+    """Issue #27: a stale session marker becomes a crash report and a clean quit leaves no marker."""
+    data = user_dir(target)
+    sessions = data / "sessions"
+    reports = data / "crash_reports"
+    sessions.mkdir(parents=True, exist_ok=True)
+    before = set(reports.glob("crash_*.log")) if reports.is_dir() else set()
+    (sessions / "0.txt").write_text("CI fake crashed session\n", encoding="utf-8")
+    log = temp / "crashlog.log"
+    try:
+        subprocess.run(
+            [str(binary), "--headless", "--quit-after", "120", "--log-file", str(log), "--", "crashlog=1"],
+            cwd=binary.parent, check=True, timeout=60,
+        )
+    finally:
+        output = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+        print(output)
+    new_reports = set(reports.glob("crash_*.log")) - before if reports.is_dir() else set()
+    if "previous session did not quit normally" not in output or not new_reports:
+        raise SystemExit(f"Crash log: the stale marker did not become a crash report in {reports}")
+    if "CI fake crashed session" not in next(iter(new_reports)).read_text(encoding="utf-8", errors="replace"):
+        raise SystemExit("Crash log: the crash report does not contain the crashed session's marker")
+    if "session ended normally" not in output or list(sessions.glob("*.txt")):
+        raise SystemExit(f"Crash log: a clean quit left a session marker in {sessions}")
+    print(f"Crash log OK on {target}: report {next(iter(new_reports)).name} in {reports}")
 
 
 if __name__ == "__main__":

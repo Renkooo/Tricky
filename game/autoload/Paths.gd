@@ -30,6 +30,9 @@ func crash_reports_dir() -> String:
 
 
 ## Opens a folder in the OS file browser (created first so the browser never errors).
+## shell_show_in_file_manager is Godot's cross-platform call (Explorer / Finder / xdg file manager);
+## shell_open is the fallback if it fails (e.g. a Linux desktop without a FileManager1 service).
 func open_folder(path: String) -> void:
 	DirAccess.make_dir_recursive_absolute(path)
-	OS.shell_open(path)
+	if OS.shell_show_in_file_manager(path, true) != OK:
+		OS.shell_open(path)
