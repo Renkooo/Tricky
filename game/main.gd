@@ -92,6 +92,7 @@ func show_lobby() -> void:
 
 
 func _leave_online() -> void:
+	CrashLog.note("Online: left")
 	Net.leave()
 	Match.reset()
 	if not screen is MainMenu:
@@ -119,12 +120,24 @@ func _set_screen(node: Node) -> void:
 		screen.queue_free()
 	screen = node
 	add_child(node)
+	CrashLog.note("Screen: %s" % _screen_name(node))
 	if node.has_signal("solo_requested"):
 		CampaignRunner.clear()  # every way back to the main menu leaves the campaign
 		node.solo_requested.connect(show_solo_setup)
 		node.online_requested.connect(show_online)
 		node.training_requested.connect(show_training_setup)
 		node.campaign_requested.connect(show_campaign_select)
+
+
+## "LobbyScreen (host)" etc. for the crash-log breadcrumbs.
+static func _screen_name(node: Node) -> String:
+	var s: Script = node.get_script()
+	var n: String = String(s.get_global_name()) if s != null else ""
+	if n == "":
+		n = String(node.name)
+	if Net.is_online():
+		n += " (online %s)" % ("host" if Net.is_host() else "client")
+	return n
 
 
 func _on_phase(phase: int) -> void:

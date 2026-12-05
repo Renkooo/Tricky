@@ -88,3 +88,11 @@ Linux (x86-64)
 2. If the file is not executable, run chmod +x Tricky.x86_64 first.
 Your own maps and settings: $XDG_DATA_HOME/Tricky/data/, or ~/.local/share/Tricky/data/ by default.
 Map editor: main menu -> Map editor.
+
+If the game crashes
+-------------------
+Tricky writes a log every time it runs. After a crash, the next start says "Tricky closed unexpectedly
+last time. A crash report was saved." -> click "Open folder". Settings -> Profile -> "Open logs folder" opens the logs.
+Folders: Windows %APPDATA%\Tricky\ , macOS ~/Library/Application Support/Tricky/ , Linux ~/.local/share/Tricky/
+(subfolders crash_reports and logs). Send the newest crash_*.log (or the newest godot*.log files) to the developer,
+e.g. attached to a GitHub issue, and say what you were doing.

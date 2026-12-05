@@ -135,6 +135,9 @@ Sections: `[player]` name, character ("c1".."c6"), skin ("s1".."s6"), color (hex
 
 **Match presets** (`user://match_presets.cfg`, ConfigFile, host only): one section per preset name (<= 24 chars) with `settings` (= `LobbyState.settings`: mode_id, map_id, difficulty_id, rounds, spells_enabled, disabled_spells, team_size, mode_values, rule_overrides) and `bots` {count, skill}. **Custom difficulty** = non-empty `rule_overrides` (flat RuleSet field names incl. wind / gravity_tilt, validated by `RuleFields.clean`); `difficulty_id` then stays the preset the rules started from. Same key flows through `Match.configure` -> `MatchSetup.resolve_rules`.
 
+## 6b. Crash log files (user folder, plain text, diagnostics only)
+`sessions/<pid>.txt` = session header ("Key: value" lines), "Breadcrumbs:" lines, "Recent errors / warnings:" lines; exists only while that game runs. `crash_reports/crash_<YYYY-MM-DDTHH.MM.SS>.log` = that marker text + the previous Godot log, newest 5 kept. Read back only to detect an unclean exit (docs/09 §6).
+
 ## 7. Examples
 See `data/maps/*.json` and `data/presets/*.json` in this instruction folder — copy them into `game/maps` and `game/presets` in M0.
 Optional mode.json key `rules` (object of RuleSet fields, wind/gravity_tilt allowed): forced over the difficulty preset, under host `rule_overrides` (chaos: `{"wind": 1.0, "gravity_tilt": 1.0}`). Chaos mode `defaults`: `{"base_goal": "race|survival", "hold_time_s": 3.0, "pieces": 30, "lives": 3}`, flags `"chaos": true`, `spells_default` true.

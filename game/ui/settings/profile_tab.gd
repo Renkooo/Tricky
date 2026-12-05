@@ -19,6 +19,7 @@ func _ready() -> void:
 	box.add_child(cosmetics)
 	picker = CosmeticsSection.new()
 	cosmetics.add_child(picker)
+	box.add_child(LogsSection.new())
 
 
 ## Cleans + stores the name and applies it to Net.
