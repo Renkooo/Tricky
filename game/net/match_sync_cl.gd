@@ -3,6 +3,7 @@ extends Node
 ## Client-side receivers of host -> client RPCs. Child of MatchSync (so the RPC path stays under /root/Net/Sync); public API is MatchSync.
 
 @onready var sync: MatchSync = get_parent()
+var _hud: Dictionary = {}  ## HUD chunks of the current update, merged
 
 
 @rpc("authority", "reliable")
@@ -110,6 +111,10 @@ func _cl_spell_effect(id: String, target: int, params: Dictionary, strength: flo
 
 
 @rpc("authority", "unreliable_ordered")
-func _cl_hud(states: Dictionary) -> void:
+func _cl_hud(states: Dictionary, part: int = 0, parts: int = 1) -> void:
 	Net.note_rx(var_to_bytes(states).size())
-	sync.hud_received.emit(states)
+	if part == 0:
+		_hud.clear()
+	_hud.merge(states, true)
+	if part >= parts - 1:  # whole set arrived (docs/04 §3: HUD split into chunks)
+		sync.hud_received.emit(_hud.duplicate())

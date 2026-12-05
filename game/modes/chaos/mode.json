@@ -5,7 +5,7 @@
   "script": "res://modes/chaos/chaos_mode.gd",
   "needs": ["finish"],
   "min_players": 1,
-  "max_players": 6,
+  "max_players": 10,
   "teams": false,
   "spells_default": true,
   "spell_lines": { "by": "base_goal", "types": ["light", "dark"] },

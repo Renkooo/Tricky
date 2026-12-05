@@ -1,7 +1,7 @@
-TRICKY v1.0.1 - how to play and run
+TRICKY v1.1.0 - how to play and run
 ===================================
 
-Tricky is a physics Tetris-like party game: stack falling pieces into a stable tower, up to 6 players.
+Tricky is a physics Tetris-like party game: stack falling pieces into a stable tower, up to 10 players.
 
 Controls (default, rebind in Settings -> Controls)
 --------------------------------------------------
@@ -11,7 +11,6 @@ S            soft drop (fall faster)
 W            hard drop
 Space or M   rotate clockwise        N  rotate counter-clockwise
 J            cast your light spell   K  cast your dark spell
-1-6          choose the target of a targeted dark spell
 Esc          pause menu (Resume, Settings, Main menu)
 Holding a move key repeats it (DAS / ARR can be tuned in Settings).
 
@@ -34,7 +33,7 @@ Spells
 ------
 Touch a gold (light) or purple (dark) orb with your falling piece to collect a spell, and cast it with J / K.
 Some modes also show purple spell lines on your tower: reach a line and you get a free spell.
-A spell goes into a slot only when the slot is empty. The HUD shows your spells and the selected target.
+A spell goes into a slot only when the slot is empty. Your spells are shown as two icons under your character. Dark spells and sabotage hit every opponent at once.
 The host chooses in the lobby whether spells are on and which are allowed.
 
 Settings

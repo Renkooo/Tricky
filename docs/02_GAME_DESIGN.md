@@ -30,7 +30,6 @@ All numbers here are **starting values**; they live in data files and will be tu
 | Hard drop (instant drop to contact) | W |
 | Cast light spell (self) | J |
 | Cast dark spell (opponents) | K |
-| Choose target player for targeted spell/sabotage | 1–6 |
 | Pause / menu | Esc |
 
 Holding a move key auto-repeats after a short delay (DAS-style, configurable in settings). Soft drop and hard drop can be disabled by difficulty/mode rules.
@@ -85,12 +84,12 @@ Every mode = a `GameMode` script + default rules JSON. Every mode works with any
 
 ### Sabotage
 - Like Race, but **no spells**. Instead you earn **sabotage points** for clean placements (placed without dropping anything within 3 s).
-- Spend points to **inject a piece into a chosen opponent's queue** (pick target with 1–6, cast with K):
+- Spend points to **inject a piece into every opponent's queue** (one send hits everyone, points are spent once; cast with K):
   - Bad piece (S or Z) — 1 pt
   - Heavy stone piece (slides after landing) — 2 pt
   - Wheel (round, rolls) — 2 pt
-  - Clock (target's next piece falls 2× faster) — 1 pt
-- The target sees who sent it.
+  - Clock (opponents' next piece falls 2× faster) — 1 pt
+- Each victim sees who sent it.
 
 ### Battle royale
 - Up to 6 players, survival-style lives.
@@ -129,9 +128,9 @@ Pickup: like the original — a **spell orb** appears at certain heights/interva
 - Darkness — opponents see only around their falling piece for 8 s.
 - Mirror — opponents' left/right controls are swapped for 8 s.
 
-**Targeted dark (one chosen opponent, pick with 1–6, then K):**
-- Lightning — destroys one random settled piece in target's tower.
-- Curse — target's next 2 pieces are rubber (bouncy).
+**Dark, single-tower effects (still hit all opponents at once, key K; no target selection):**
+- Lightning — destroys one random settled piece in every opponent's tower (skipped for a tower with none).
+- Curse — every opponent's next 2 pieces are rubber (bouncy).
 
 Each spell = one script implementing the `Spell` interface (see architecture) + one entry in `spells/spell_list.json` (id, type, target, duration, strength per difficulty, icon). Spells can be enabled/disabled individually by the host.
 

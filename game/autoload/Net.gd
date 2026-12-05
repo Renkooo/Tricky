@@ -10,7 +10,7 @@ signal peer_left(id: int)  ## host: an accepted client left
 signal server_lost(reason: String)  ## client: connection to the host was lost after connecting
 
 const PORT := 7777
-const MAX_PLAYERS := 6
+const MAX_PLAYERS := 10
 const HOST_ID := 1
 const CONNECT_TIMEOUT_S := 8.0
 const KICK_DELAY_S := 0.3  ## lets the reject message reach the peer before disconnecting it
@@ -165,7 +165,7 @@ func _send_now(node: Node, method: StringName, to_peer: int, args: Array) -> voi
 	if to_peer != 0 and to_peer not in peers():
 		return  # a delayed snapshot may outlive its recipient
 	var n: int = var_to_bytes(args).size() * (peers().size() if to_peer == 0 else 1)
-	traffic.note_tx(n)
+	traffic.note_tx(n, var_to_bytes(args).size())
 	node.callv("rpc_id", [to_peer, method] + args)
 
 

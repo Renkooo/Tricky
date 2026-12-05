@@ -206,7 +206,7 @@
     {
       "id": "lightning",
       "type": "dark",
-      "target": "opponent",
+      "target": "all",
       "duration": 0,
       "script": "res://spells/lightning.gd",
       "vfx_id": "lightning",
@@ -222,7 +222,7 @@
     {
       "id": "curse",
       "type": "dark",
-      "target": "opponent",
+      "target": "all",
       "duration": 0,
       "script": "res://spells/curse.gd",
       "vfx_id": "curse",
@@ -241,7 +241,7 @@
     {
       "id": "sab_bad_piece",
       "type": "sabotage",
-      "target": "opponent",
+      "target": "all",
       "duration": 0,
       "script": "res://spells/sab_bad_piece.gd",
       "vfx_id": "sab_bad_piece",
@@ -257,7 +257,7 @@
     {
       "id": "sab_stone",
       "type": "sabotage",
-      "target": "opponent",
+      "target": "all",
       "duration": 0,
       "script": "res://spells/sab_stone.gd",
       "vfx_id": "sab_stone",
@@ -275,7 +275,7 @@
     {
       "id": "sab_wheel",
       "type": "sabotage",
-      "target": "opponent",
+      "target": "all",
       "duration": 0,
       "script": "res://spells/sab_wheel.gd",
       "vfx_id": "sab_wheel",
@@ -291,7 +291,7 @@
     {
       "id": "sab_clock",
       "type": "sabotage",
-      "target": "opponent",
+      "target": "all",
       "duration": 6,
       "script": "res://spells/sab_clock.gd",
       "vfx_id": "sab_clock",

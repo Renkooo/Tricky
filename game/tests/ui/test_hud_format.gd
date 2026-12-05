@@ -26,7 +26,6 @@ func test_mode_names_and_spell_filter() -> void:
 
 func test_mode_hud_texts() -> void:
 	var s := {"points": 3, "selected_item": "Wheel", "item_cost": 2, "last_received": {"from": 1, "item": "Wheel"}}
-	assert_eq(HudFormat.sabotage_text(s), "Points: 3 · [Wheel] 2 pt (J cycle, K send)")
 	assert_eq(HudFormat.received_text(s, func(_i: int) -> String: return "Bob"), "Bob sent you a Wheel!")
 	assert_eq(HudFormat.rows(s).size(), 0)
 	assert_eq(HudFormat.royale_rows({"next_crumble_s": 12.0, "next_lowest_s": -1.0}), ["Crumble in 12 s"] as Array[String])

@@ -17,7 +17,7 @@ static var _mat_cache: Dictionary = {}
 
 static func colors() -> Array[Color]:
 	var out: Array[Color] = []
-	for h: String in ["e8665d", "f2b84b", "9ccc4f", "3fb8a4", "5aa9e6", "7b78e0", "b36ad9", "ee7fb0"]:
+	for h: String in ["e8665d", "f2b84b", "9ccc4f", "3fb8a4", "5aa9e6", "7b78e0", "b36ad9", "ee7fb0", "f08a3c", "8a9bb0"]:
 		out.append(Color.html(h))
 	return out
 

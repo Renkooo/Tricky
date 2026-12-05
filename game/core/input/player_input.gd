@@ -4,11 +4,9 @@ extends Node
 ## RemoteInput / BotInput emit the same `command` signal later.
 
 enum Cmd { MOVE_L_HALF, MOVE_R_HALF, MOVE_L_FULL, MOVE_R_FULL, ROTATE_CW, ROTATE_CCW,
-		SOFT_DROP_ON, SOFT_DROP_OFF, HARD_DROP, CAST_LIGHT, CAST_DARK, SELECT_TARGET }
+		SOFT_DROP_ON, SOFT_DROP_OFF, HARD_DROP, CAST_LIGHT, CAST_DARK }
 
-signal command(cmd: int, arg: int)  ## arg is used by SELECT_TARGET (1..6)
-
-const TARGET_COUNT := 6
+signal command(cmd: int, arg: int)  ## arg is reserved (0 today)
 
 ## Actions that auto-repeat while held.
 const _REPEATING: Dictionary[String, Cmd] = {
@@ -48,9 +46,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		command.emit(Cmd.SOFT_DROP_ON, 0)
 	elif event.is_action_released("soft_drop"):
 		command.emit(Cmd.SOFT_DROP_OFF, 0)
-	for i in range(1, TARGET_COUNT + 1):
-		if event.is_action_pressed("target_%d" % i, false):
-			command.emit(Cmd.SELECT_TARGET, i)
 
 
 func _process(delta: float) -> void:

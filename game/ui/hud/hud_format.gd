@@ -110,12 +110,13 @@ static func listed_spells(ids: Array) -> Array[String]:
 	return out
 
 
-## "Points: 3 · [Wheel] 2 pt (J cycle, K send)" or "" when the state has no sabotage keys.
-static func sabotage_text(state: Dictionary, cycle_key: String = "J", send_key: String = "K") -> String:
-	if not state.has("points"):
-		return ""
-	return TranslationServer.translate("HUD_SAB_POINTS") % [int(state["points"]),
-			state.get("selected_item", "-"), int(state.get("item_cost", 0)), cycle_key, send_key]
+## Display name of a spell / sabotage item id (strings.csv SPELLN_<id>, else prettified id; "" -> dash).
+static func spell_name(id: String) -> String:
+	if id.is_empty():
+		return "—"
+	var key := "SPELLN_" + id
+	var t: String = TranslationServer.translate(key)
+	return t if t != key else id.replace("_", " ").capitalize()
 
 
 ## Current key (first binding) of an input action, e.g. "J".

@@ -23,7 +23,7 @@ func _ready() -> void:
 	if training:
 		_bots = SpinBox.new()
 		_bots.min_value = 1
-		_bots.max_value = 5
+		_bots.max_value = SoloSetupCfg.MAX_BOTS
 		_bots.value = 1
 		box.add_child(UiKit.row(tr("BOTS"), _bots))
 		_bot_skill = OptionButton.new()

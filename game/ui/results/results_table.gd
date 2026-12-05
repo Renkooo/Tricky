@@ -36,7 +36,7 @@ func _init(final: bool) -> void:
 	var cups: bool = Match.player_ids.size() > 1
 	columns = 6 if cups else 4
 	add_theme_constant_override("h_separation", 44)
-	add_theme_constant_override("v_separation", 14)
+	add_theme_constant_override("v_separation", 14 if Match.player_ids.size() <= 6 else 4)
 	for key: String in ["", "RESULTS_COL_NAME", "RESULTS_COL_PIECES", "RESULTS_COL_PIECES_TOTAL"] \
 			+ (["RESULTS_COL_CUPS", "RESULTS_COL_CUPS_TOTAL"] if cups else []):
 		_cell(TranslationServer.translate(key) if key != "" else "", false)

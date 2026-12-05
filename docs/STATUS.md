@@ -20,6 +20,7 @@ _Last update: 2026-12-05_
 | M8.1 UI overhaul + M9 art & audio | ✅ merged to `main` 2026-12-03, René approved the layout; audio still to be listened to |
 | M10 campaign + release 1.0.0 | 🟡 merged to `main` and pushed 2026-12-03 on René's request; still to playtest: Windows .exe, Mac↔Windows match, level fairness, audio |
 | Reference-game feel + release 1.0.1 | 🟡 physics/controls, effects/character timing and the Puzzle drop fix merged to `main`, pushed and tagged `v1.0.1` 2026-12-05 on René's request; details to tune after his playtest |
+| 10 players + spells hit everyone + release 1.1.0 | 🟡 merged to `main`, pushed and tagged `v1.1.0` 2026-12-05 on René's request; to playtest: 10 players over network, spell balance, perf |
 
 ## Environment
 - Godot 4.7.2 (`/opt/homebrew/bin/godot`, Homebrew cask), export templates 4.7.2 installed on René's Mac.
@@ -38,7 +39,7 @@ _Last update: 2026-12-05_
 - M8 manual: Settings (Controls rebinding / DAS-ARR, Audio, Video, Profile = character/block style/colour). Lobby: own look picker, match presets, Custom difficulty. Cosmetics gallery: `godot --path game res://assets/dev/cosmetics_gallery.tscn`.
 - M6 manual: Training vs bots → mode Sabotage / Battle royale / Chaos / Co-op (Team size + Base goal options). Online lobby: host picks mode, team size (co-op), base goal (chaos). Sandbox F1: map picker + crumble / low gravity / ice / grow / meteor buttons.
 - M5 manual: main menu → Training vs bots → choose 1–5 bots and Easy/Medium/Hard. Online host adjusts bot count/skill in lobby. A joining human takes one bot slot if full; a player who disconnects during a match is replaced by a Medium bot.
-- M4 manual: lobby host toggles spells/individual allowed spells; touch a gold or purple orb with the falling piece, press J/K to cast, 1–6 to select a targeted opponent. HUD shows inventory and target.
+- M4 manual: lobby host toggles spells/individual allowed spells; touch a gold or purple orb with the falling piece, press J/K to cast (dark spells hit every opponent since 2026-12-05). HUD = two spell icons under each character (no text) + cast feed top-left.
 
 ## René's standing wishes (don't lose these)
 - Talk to René in Slovak; **all in-game text in English**.
@@ -50,6 +51,7 @@ _Last update: 2026-12-05_
 - Effects + character animation follow the reference game timing too (2026-12-04, in `main` since 1.0.1, `config/tuning.json` → `fx`): shakes, contact dust, nudge trail/lean, character hovering beside the tower top, flying cross on a lost life. Needs René's playtest (is the hovering character OK in narrow opponent columns?).
 
 ## Open items / known issues
+- 10 players (2026-12-05): limit 10 everywhere (lobby, modes, 1–9 training bots, 10 colours, target keys removed later the same day: harmful spells / sabotage hit every opponent, co-op teammates never). 7+ players → opponents in 2 rows (`camera.opponent_rows_from_players` / `opponent_max_rows`). Snapshots split / HUD chunked under MTU; above 6 players towers sync at 15 Hz. Perf on René's Windows PC (race, hard bots, 1080p): 6 players 47 fps avg, 10 players 32–35 fps avg / ~21–25 fps 1 % low → needs optimisation if it feels laggy. Characters/skins repeat (6 of each). Lobby `LobbyFormat.slot_row` texts not in strings.csv. Godot on this Windows PC is only in an old Claude scratchpad (no install).
 - M10: bots slower by René's drop rule (`config/bot_profiles.json`): Race finishes (runs=3) easy 1, medium 0, hard 0; Survival 0/0/1. Campaign with a hard bot as player: L18 1/4, L9 2/4, L16 2/4 (318 s). `_cl_hud` message ~1.4 KB > MTU with 5+ players in sabotage. Perf (M5, 6 players, vsync off): race 125 avg / 66 1% low, chaos 118 / 66; tool `res://ai/dev/perf_match.tscn`.
 - M9: per-column cameras (SubViewport per tower, fixed scale `camera.max_visible_cells` 28, spawn clearance 14) — René to judge zoom. Next-piece panel can sit over a neighbour column with 4+ players. Remote painted platforms only test-verified. Font: waiting for René (OFL Nunito/Fredoka?).
 - M8: on clients a remote player's character does not play `react` when their piece drops (host/offline only). Screen shake exists since 2026-12-04 (setting turns it off). Characters/skins are procedural placeholders (ART_REQUESTS.md lists painted replacements for M9).

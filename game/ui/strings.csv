@@ -10,12 +10,6 @@ ACTION_PAUSE,Pause
 ACTION_ROTATE_CCW,Rotate counter-clockwise
 ACTION_ROTATE_CW,Rotate clockwise
 ACTION_SOFT_DROP,Soft drop
-ACTION_TARGET_1,Target player 1
-ACTION_TARGET_2,Target player 2
-ACTION_TARGET_3,Target player 3
-ACTION_TARGET_4,Target player 4
-ACTION_TARGET_5,Target player 5
-ACTION_TARGET_6,Target player 6
 AUDIO_MASTER,Master volume
 AUDIO_MUSIC,Music volume
 AUDIO_MUTE,Mute all
@@ -53,7 +47,6 @@ HUD_ROUND,Round %d / %d
 HUD_SAB_POINTS,"Points: %d · [%s] %d pt (%s cycle, %s send)"
 HUD_SAB_RECEIVED,%s sent you a %s!
 HUD_SECONDS,%.1f s
-HUD_SPELL_LINE,Spell 1 [%s]: %s  ·  Spell 2 [%s]: %s  ·  Target: %s
 HUD_GOAL,Goal: height %.0f
 HUD_PIECES_LEFT,Pieces left: %d
 HUD_SPELL_GRANT,+ Spell: %s
@@ -188,3 +181,22 @@ RESULTS_COL_PIECES,Pieces
 RESULTS_COL_PIECES_TOTAL,Pieces total
 RESULTS_COL_CUPS,Cups
 RESULTS_COL_CUPS_TOTAL,Cups total
+FEED_USED,%s used %s
+FEED_CAST_ALL,%s cast %s on everyone
+SPELLN_anchor,Anchor
+SPELLN_scaffold,Scaffold
+SPELLN_slow_time,Slow time
+SPELLN_glue,Glue
+SPELLN_shrink,Shrink
+SPELLN_ice,Ice
+SPELLN_wind,Wind
+SPELLN_earthquake,Earthquake
+SPELLN_giant,Giant
+SPELLN_darkness,Darkness
+SPELLN_mirror,Mirror
+SPELLN_lightning,Lightning
+SPELLN_curse,Curse
+SPELLN_sab_bad_piece,Bad piece
+SPELLN_sab_stone,Heavy stone
+SPELLN_sab_wheel,Wheel
+SPELLN_sab_clock,Clock
