@@ -33,19 +33,23 @@ func on_player_left(player_id: int) -> void:
 func on_tick(delta: float) -> void:
 	super(delta)
 	var heights: Dictionary = {}
+	var wins: Dictionary = {}
 	for i in ctx.teams.size():
-		heights[i] = ctx.towers[ctx.teams[i][0]].get_top_height_cells()
-	step(delta, heights)
+		var tw: Node = ctx.towers[ctx.teams[i][0]]
+		heights[i] = tw.get_top_height_cells()
+		wins[i] = tw.get_win_height_cells() if tw.has_method("get_win_height_cells") else heights[i]
+	step(delta, heights, wins)
 
 
 ## Feeds the watcher with {team index: height in cells} (on_tick calls this).
-func step(delta: float, heights: Dictionary) -> void:
+## `win_heights` (default: `heights`) is the strict resting-tower height that feeds the finish watcher.
+func step(delta: float, heights: Dictionary, win_heights: Dictionary = {}) -> void:
 	if finished:
 		return
 	for t: int in heights:
 		_heights[t] = heights[t]
 		if not _team_gone(t):
-			_watcher.update(t, heights[t], delta)
+			_watcher.update(t, win_heights.get(t, heights[t]), delta)
 
 
 func get_ai_hints(player_id: int) -> Dictionary:

@@ -103,6 +103,9 @@ func handle_external_command(cmd: int, slot: int = 0) -> void: _slots[slot].comm
 ## Highest settled-piece edge in cells above the platform's row 0 (0 = empty tower).
 func get_top_height_cells() -> float: return _height
 
+## Height for the finish-line win check: 0 unless the whole tower is at rest (fresh, every frame).
+func get_win_height_cells() -> float: return TowerSpawn.win_top_cells(_settled)
+
 ## Local y (px, up = negative) of the top of the most recently spawned piece (highest over all slots).
 func get_spawn_top_y() -> float: return TowerDrops.spawn_top_y(_slots)
 

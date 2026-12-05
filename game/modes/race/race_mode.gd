@@ -32,19 +32,22 @@ func on_player_left(player_id: int) -> void:
 func on_tick(delta: float) -> void:
 	super(delta)
 	var heights: Dictionary = {}
+	var wins: Dictionary = {}
 	for id in ctx.player_ids:
 		heights[id] = ctx.towers[id].get_top_height_cells()
-	step(delta, heights)
+		wins[id] = ctx.towers[id].get_win_height_cells() if ctx.towers[id].has_method("get_win_height_cells") else heights[id]
+	step(delta, heights, wins)
 
 
 ## Feeds the watcher with current heights {player_id: cells} (on_tick calls this).
-func step(delta: float, heights: Dictionary) -> void:
+## `win_heights` (default: `heights`) is the strict resting-tower height that feeds the finish watcher.
+func step(delta: float, heights: Dictionary, win_heights: Dictionary = {}) -> void:
 	if finished:
 		return
 	for id: int in heights:
 		_heights[id] = heights[id]
 		if not _left.has(id):
-			_watcher.update(id, heights[id], delta)
+			_watcher.update(id, win_heights.get(id, heights[id]), delta)
 
 
 ## `clear`: the tower is on the finish line, so the bot should not disturb it with new pieces.

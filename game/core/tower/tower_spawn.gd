@@ -43,6 +43,15 @@ static func stable_top_cells(settled: Array[SettledPiece]) -> float:
 	return top
 
 
+## Height that may count for a finish-line win: the stable top, but only while EVERY settled piece is
+## at rest (linear and angular). Any moving/bouncing/sliding piece makes it 0 (timer resets). Issue #17.
+static func win_top_cells(settled: Array[SettledPiece]) -> float:
+	for p in settled:
+		if is_instance_valid(p) and (p.linear_velocity.length() >= Tuning.tower_stable_speed or absf(p.angular_velocity) >= Tuning.tower_stable_spin):
+			return 0.0
+	return stable_top_cells(settled)
+
+
 ## Highest edge (cells above platform row 0) of ANY settled piece, moving or not (a new spawn must clear all of them).
 static func highest_top_cells(settled: Array[SettledPiece]) -> float:
 	var top: float = 0.0
