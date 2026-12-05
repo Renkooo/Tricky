@@ -34,11 +34,16 @@ static func build(map: Dictionary, size: Vector2) -> Dictionary:
 		cells.append(Rect2(origin + Vector2(int(c.x) * s, -(int(c.y) + 1) * s), Vector2(s, s)))
 	var lines: Array[Dictionary] = []
 	var defs: Dictionary = map.get("lines", {})
-	for k: String in ["finish", "laser"]:
-		if defs.get(k) != null:
-			var y: float = origin.y - float(defs[k]) * s
-			lines.append({"rect": Rect2(origin.x, y - 1.0, gw * s, 2.0),
-					"color": COLOR_FINISH if k == "finish" else COLOR_LASER})
+	if defs.get("finish") != null:
+		var fy: float = origin.y - float(defs["finish"]) * s
+		lines.append({"rect": Rect2(origin.x, fy - 1.0, gw * s, 2.0), "color": COLOR_FINISH})
+	for l: Dictionary in MapLasers.parse(map):
+		if l.axis == MapLasers.H:
+			var y: float = origin.y - float(l.at) * s
+			lines.append({"rect": Rect2(origin.x, y - 1.0, gw * s, 2.0), "color": COLOR_LASER})
+		else:
+			var x: float = origin.x + float(l.at) * s
+			lines.append({"rect": Rect2(x - 1.0, origin.y - gh * s, 2.0, gh * s), "color": COLOR_LASER})
 	return {"cells": cells, "lines": lines}
 
 

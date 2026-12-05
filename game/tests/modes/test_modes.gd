@@ -17,10 +17,10 @@ class FakeTower extends Tower:
 	var pieces: Array[SettledPiece] = []
 	var next: int = 0
 
-	func put(top_cells: float) -> int:
+	func put(top_cells: float, x_cells: float = 0.0) -> int:
 		var p: SettledPiece = preload("res://core/piece/settled_piece.tscn").instantiate()
 		# O piece (kind 1 rot 0): origin = top-left, so y = top edge
-		p.setup(next, PieceDefs.Kind.O, 0, RuleSet.new(), Transform2D(0.0, Vector2(0, -(top_cells + 1.0) * Grid.CELL)), Vector2.ZERO)
+		p.setup(next, PieceDefs.Kind.O, 0, RuleSet.new(), Transform2D(0.0, Vector2(x_cells * Grid.CELL, -(top_cells + 1.0) * Grid.CELL)), Vector2.ZERO)
 		next += 1
 		pieces.append(p)
 		return p.id

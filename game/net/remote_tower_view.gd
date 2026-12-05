@@ -18,6 +18,11 @@ var laser_row: float = INF:
 		if not is_equal_approx(v, laser_row):
 			laser_row = v
 			queue_redraw()
+## Vertical lasers: column boundaries in cells (fixed, from the map).
+var laser_cols: Array[float] = []:
+	set(v):
+		laser_cols = v
+		queue_redraw()
 var origin_x: float = 0.0  ## x of the map's left edge in the parent (y follows the snapshot shift)
 ## Bumped whenever the piece state changes (cache key for the proxy).
 var version: int = 0
@@ -30,6 +35,7 @@ var _cells: Dictionary[Vector2i, String] = {}  ## platform map cell -> type
 var _pivot: Vector2i = Vector2i(-1, -1)  ## see-saw hinge cell, (-1, -1) = none
 var _angle: float = 0.0
 var _width_px: float = 0.0
+var _grid_h_px: float = 0.0
 var _sprites: Dictionary[int, RemotePiece] = {}
 var _falling: RemotePiece
 var _falling_id: int = -1
@@ -42,6 +48,7 @@ func setup(p_player_id: int, map: Dictionary) -> void:
 	var g: Dictionary = map.get("grid", {})
 	var grid := Vector2i(int(g.get("w", Tower.DEFAULT_GRID.x)), int(g.get("h", Tower.DEFAULT_GRID.y)))
 	_width_px = grid.x * Grid.CELL
+	_grid_h_px = grid.y * Grid.CELL
 	var lowest: int = 0
 	for cell: Dictionary in map.get("platform", []):
 		lowest = mini(lowest, int(cell["y"]))
@@ -119,8 +126,18 @@ func latest_falling_all() -> Array:
 	return out
 
 
+## Set for Puzzle: a removed piece is a zapped one and plays the lightning effect.
+var zap_fx: bool = false
+
+
 ## Drops a piece for good (host effect / reported drop).
 func remove_piece(id: int) -> void:
+	var sp: RemotePiece = _sprites.get(id)
+	if zap_fx and sp != null and is_instance_valid(sp):
+		var centers := PackedVector2Array()
+		for c in PieceDefs.cells(sp.kind, sp.rot_index, sp.variant):
+			centers.append(sp.transform * ((Vector2(c) + Vector2(0.5, 0.5)) * Grid.CELL))
+		ZapLightning.play(self, centers)
 	_buffer.remove_piece(id)
 	version += 1
 
@@ -206,6 +223,8 @@ func _tint(material_index: int) -> Color:
 func _draw() -> void:
 	_line(finish_row, Color(0.3, 1.0, 0.4, 0.9))
 	_line(laser_row, Color(1.0, 0.2, 0.2, 0.9))
+	for x: float in laser_cols:
+		draw_line(Vector2(x * Grid.CELL, -_grid_h_px), Vector2(x * Grid.CELL, 0.0), Color(1.0, 0.2, 0.2, 0.9), LINE_WIDTH)
 
 
 func _line(row: float, col: Color) -> void:

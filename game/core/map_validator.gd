@@ -31,7 +31,7 @@ static func validate(map: Dictionary, modes: Dictionary = {}) -> Array[Dictionar
 	var top: int = -1
 	for p: Vector2i in cells:
 		top = maxi(top, p.y)
-	var lines: Dictionary = _check_lines(out, map, h, top)
+	var lines: Dictionary = _check_lines(out, map, w, h, top)
 	_check_modes(out, map, modes, lines)
 	_check_spawns(out, map, modes, w, h, lines)
 	_check_pivot(out, cells)
@@ -85,7 +85,7 @@ static func _check_platform(out: Array[Dictionary], map: Dictionary, w: int, h: 
 	return cells
 
 
-static func _check_lines(out: Array[Dictionary], map: Dictionary, h: int, top: int) -> Dictionary:
+static func _check_lines(out: Array[Dictionary], map: Dictionary, w: int, h: int, top: int) -> Dictionary:
 	var res: Dictionary = {}
 	var lines: Dictionary = map.get("lines", {}) if map.get("lines") is Dictionary else {}
 	for key: String in ["finish", "laser"]:
@@ -98,7 +98,40 @@ static func _check_lines(out: Array[Dictionary], map: Dictionary, h: int, top: i
 		res[key] = int(v)
 		if int(v) <= top:
 			_add(out, "error", "%s line (%d) must be above the highest platform cell (%d)" % [key, int(v), top])
+	_check_lasers(out, map, res, w, h, top)
 	return res
+
+
+## New `lasers` list (docs/05): horizontal rows inside the grid and above the platform, vertical
+## column boundaries strictly inside the grid. `res["laser"]` = highest horizontal row (-1 = vertical only).
+static func _check_lasers(out: Array[Dictionary], map: Dictionary, res: Dictionary, w: int, h: int, top: int) -> void:
+	var raw: Variant = map.get("lasers")
+	if raw == null:
+		return
+	if not raw is Array:
+		_add(out, "error", "lasers must be a list")
+		return
+	var best: int = -2
+	for e: Variant in raw:
+		var ok: bool = e is Dictionary and e.get("axis") in ["h", "v"] and (e.get("at") is int or e.get("at") is float)
+		if not ok or int(e["at"]) != e["at"]:
+			_add(out, "error", "a laser needs axis h or v and a whole number 'at'")
+			continue
+		var at: int = int(e["at"])
+		if e["axis"] == "h":
+			if at < 0 or at >= h or at <= top:
+				_add(out, "error", "horizontal laser (%d) must be a row inside the grid above the highest platform cell (%d)" % [at, top])
+				continue
+			best = maxi(best, at)
+		else:
+			if at < 1 or at >= w:
+				_add(out, "error", "vertical laser (%d) must be a column boundary inside the grid (1-%d)" % [at, w - 1])
+				continue
+			best = maxi(best, -1)
+	if best > -2 and not res.has("laser"):
+		res["laser"] = best
+	elif best > -2:
+		res["laser"] = maxi(int(res["laser"]), best)
 
 
 static func _check_modes(out: Array[Dictionary], map: Dictionary, modes: Dictionary, lines: Dictionary) -> void:
@@ -116,7 +149,7 @@ static func _check_modes(out: Array[Dictionary], map: Dictionary, modes: Diction
 			continue
 		for need: Variant in modes[m].get("needs", []):
 			if not lines.has(need):
-				_add(out, "error", "mode '%s' needs a %s line" % [m, need])
+				_add(out, "error", "mode '%s' needs a laser (horizontal or vertical)" % m if need == "laser" else "mode '%s' needs a %s line" % [m, need])
 	if has_crumble and not "battle_royale" in listed:
 		_add(out, "warning", "crumble cells only matter in battle_royale")
 

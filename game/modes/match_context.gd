@@ -47,6 +47,17 @@ func line(key: String) -> float:
 	return float(v) if v is float or v is int else INF
 
 
+## Map lasers ([{axis, at}], see MapLasers). A mode value `laser_line` (campaign goal / host
+## override) replaces the horizontal ones with that single row.
+func lasers() -> Array[Dictionary]:
+	var out: Array[Dictionary] = MapLasers.parse(map)
+	var o: Variant = mode_values.get("laser_line")
+	if o is float or o is int:
+		out = out.filter(func(l: Dictionary) -> bool: return l.axis != MapLasers.H)
+		out.push_front({"axis": MapLasers.H, "at": int(o)})
+	return out
+
+
 ## Mode value as float (JSON numbers may be int or float); push_error + 0 when missing.
 func get_float(key: String) -> float:
 	if not mode_values.has(key):

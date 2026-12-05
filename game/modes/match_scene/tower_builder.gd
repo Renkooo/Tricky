@@ -86,6 +86,8 @@ func add_view(id: int, x: float, ctx: MatchContext) -> void:
 	_scene.add_child(view)
 	view.setup(id, ctx.map)
 	view.finish_row = ctx.line("finish")
+	view.laser_cols = MapLasers.values(ctx.lasers(), MapLasers.V)
+	view.zap_fx = ctx.mode_id == "puzzle"
 	MatchCosmetics.add_character(view, look, ctx.map)
 	_scene.views[id] = view
 	_scene.frames[id] = view

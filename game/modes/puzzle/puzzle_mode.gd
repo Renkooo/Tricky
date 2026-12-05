@@ -1,8 +1,9 @@
 class_name PuzzleMode
 extends GameMode
-## Unlimited pieces, no lives. ONE shared laser (map `lines.laser`). Drop penalty (mode value
+## Unlimited pieces, no lives. Map lasers (`lasers`, old `lines.laser`; horizontal + vertical, see
+## MapLasers): a piece above a horizontal or crossing a vertical laser is zapped. Drop penalty (mode value
 ## `drop_penalty`): "shift_tower" = the dropper's tower moves up 1 cell towards the laser per dropped
-## piece; "lower_laser_all" = the shared laser goes down 1 row for everyone per dropped piece. Several
+## piece; "lower_laser_all" = the horizontal lasers go down 1 row for everyone per dropped piece. Several
 ## drops queue up and are applied one step at a time, `shift_interval` s apart (in on_tick, so the
 ## Tower is never modified while it iterates). After a step only the pieces sticking above the laser
 ## are zapped (removed) and that player's round ends (`zap_ends_round`); a tower whose platform
@@ -27,11 +28,13 @@ var _platform_top: float = 0.0  ## highest platform cell row
 
 func setup(match_ctx: MatchContext) -> void:
 	super(match_ctx)
-	if ctx.line("laser") == INF:
-		push_error("PuzzleMode: map '%s' has no laser line" % ctx.map.get("id", "?"))
+	var lasers: Array[Dictionary] = ctx.lasers()
+	if lasers.is_empty():
+		push_error("PuzzleMode: map '%s' has no laser" % ctx.map.get("id", "?"))
 	for c: Dictionary in ctx.map.get("platform", []):
 		_platform_top = maxf(_platform_top, float(c["y"]))
-	_laser.setup(ctx.line("laser"), _platform_top + 1.0,
+	_laser.setup_multi(MapLasers.values(lasers, MapLasers.H), MapLasers.values(lasers, MapLasers.V),
+			_platform_top + 1.0,
 			ctx.get_float("laser_tolerance_cells"))
 	for id in ctx.player_ids:
 		_done[id] = false
@@ -48,8 +51,8 @@ func on_piece_settled(player_id: int, piece_id: int) -> void:
 	var tower: Object = ctx.towers[player_id]
 	var pieces: Array = tower.get_settled_pieces()
 	for p: Object in pieces:
-		if p.id == piece_id and _laser.touches(p.top_cells(), tower.shift_cells):
-			tower.remove_piece(piece_id)
+		if p.id == piece_id and _laser.hits(p, tower.shift_cells):
+			_zap_piece(tower, p)
 			_laser_hit[player_id] = true
 			_end_player(player_id)
 			return
@@ -98,7 +101,7 @@ func _zap(id: int) -> void:
 	var tower: Object = ctx.towers[id]
 	var ids: Array[int] = _laser.touching_ids(tower.get_settled_pieces(), tower.shift_cells)
 	for pid in ids:
-		tower.remove_piece(pid)
+		_zap_piece(tower, null, pid)
 	var platform_hit: bool = _platform_top >= _laser.row(tower.shift_cells)  # platform surface (same units as top_cells)
 	if (not ids.is_empty() or platform_hit) and bool(ctx.mode_values.get("zap_ends_round", true)):
 		_laser_hit[id] = true
@@ -111,8 +114,11 @@ func get_ai_hints(player_id: int) -> Dictionary:
 
 func get_hud_state(player_id: int) -> Dictionary:
 	var score: int = _score[player_id] if _done[player_id] else _live_score(player_id)
-	return {"score": score, "laser_row": _laser.row(ctx.towers[player_id].shift_cells),
-			"done": _done[player_id]}
+	var out: Dictionary = {"score": score, "done": _done[player_id]}
+	var row: float = _laser.row(ctx.towers[player_id].shift_cells)
+	if is_finite(row):  # vertical-only maps have no row to show
+		out["laser_row"] = row
+	return out
 
 
 func get_round_result() -> Dictionary:
@@ -126,6 +132,18 @@ func get_round_result() -> Dictionary:
 func _live_score(player_id: int) -> int:
 	var tower: Object = ctx.towers[player_id]
 	return _laser.count_below(tower.get_settled_pieces(), tower.shift_cells)
+
+
+## Removes a zapped piece (given, or looked up by id) after spawning the lightning effect on it.
+## Remote towers (proxies) hold no piece nodes; their view plays the effect on remove_piece.
+func _zap_piece(tower: Object, piece: Object, piece_id: int = -1) -> void:
+	if piece == null:
+		for p: Object in tower.get_settled_pieces():
+			if p.id == piece_id:
+				piece = p
+	if piece is Node:
+		ZapLightning.play_on_piece(piece as Node)
+	tower.remove_piece(piece.id if piece != null else piece_id)
 
 
 ## Freezes the player's result and ends the round once everybody is done.

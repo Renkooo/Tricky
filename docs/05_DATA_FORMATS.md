@@ -22,6 +22,7 @@ Coordinates: grid cells, **x from left (0..w-1), y from bottom (0 = lowest row)*
     { "x": 6, "y": 0, "type": "solid" }
   ],
   "lines": { "finish": 30, "laser": null },
+  "lasers": [ { "axis": "h", "at": 20 }, { "axis": "v", "at": 5 } ],
   "spawns": [ { "x": 5, "y": 38 } ],
   "mode_values": {
     "survival": { "pieces": 30 },
@@ -31,10 +32,11 @@ Coordinates: grid cells, **x from left (0..w-1), y from bottom (0 = lowest row)*
 }
 ```
 - `type`: `solid` | `crumble` | `pivot`. A Chaos see-saw = solid cells + exactly one `pivot` cell under them.
-- `lines.finish` / `lines.laser`: row index or `null`. Race/Co-op/Chaos/Sabotage need `finish`; Puzzle needs `laser`.
+- `lines.finish` / `lines.laser`: row index or `null`. Race/Co-op/Chaos/Sabotage need `finish`; Puzzle needs at least one laser.
+- `lasers` (optional, Puzzle): any number of `{"axis": "h"|"v", "at": int}`. `h`: `at` = row (like `lines.laser`, above the platform). `v`: `at` = column boundary 1..w-1 (between columns at-1 and at); a settled piece with cells on both sides is zapped, one fully on a side is fine. When `lasers` is present it wins; when absent, `lines.laser` counts as one `h` laser (old maps keep working, shipped maps are unchanged). The editor saves `lasers` and also `lines.laser` = the first `h` laser (old readers). Parsing: `MapLasers.parse`. Drop penalty `lower_laser_all` lowers only `h` lasers. Campaign `laser_line` replaces the `h` lasers with that one row.
 - `spawns`: 1 for most modes, 2–3 for Co-op. If missing, spawn is centered at top.
 - `modifiers` are map-level extra strength added on top of the RuleSet (0..1).
-- Validation rules (used by game and editor): platform not empty; required lines present for each listed mode; co-op needs ≥2 spawns; pivot count ≤1 and supported; all cells inside grid; finish/laser above highest platform cell.
+- Validation rules (used by game and editor): platform not empty; required lines present for each listed mode; co-op needs ≥2 spawns; pivot count ≤1 and supported; all cells inside grid; finish/laser above highest platform cell; `v` lasers strictly inside the grid.
 
 ## 2. Difficulty preset (`game/presets/difficulty_<id>.json`)
 ```json

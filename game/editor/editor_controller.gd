@@ -7,13 +7,14 @@ signal changed  ## the document (or the tool) changed: redraw / refresh panels
 
 enum Tool { SOLID, CRUMBLE, ERASER, FINISH, LASER }
 
-const TOOL_NAMES: Array[String] = ["Solid", "Crumble", "Eraser", "Finish line", "Laser line"]
+const TOOL_NAMES: Array[String] = ["Solid", "Crumble", "Eraser", "Finish line", "Laser"]
 const PAINT_TYPES: Dictionary = {Tool.SOLID: "solid", Tool.CRUMBLE: "crumble"}
 
 var doc: EditorMap
 var stack: EditorCommandStack
 var lib := MapLibrary.new()
 var tool: Tool = Tool.SOLID
+var laser_axis: String = MapLasers.H  ## "h" click a row, "v" click a column boundary (Laser tool)
 var _dragging: bool = false
 
 
@@ -28,16 +29,23 @@ func set_doc(d: EditorMap) -> void:
 	changed.emit()
 
 
+func set_laser_axis(axis: String) -> void:
+	laser_axis = axis
+	changed.emit()
+
+
 func set_tool(t: Tool) -> void:
 	tool = t
 	changed.emit()
 
 
 ## Mouse press on cell `p`. `erase` = right button. Painting tools open one undo group until release().
-func press(p: Vector2i, erase: bool) -> void:
-	if not erase and tool in [Tool.FINISH, Tool.LASER]:
-		var kind: String = "finish" if tool == Tool.FINISH else "laser"
-		stack.edit("Set " + kind, doc.toggle_line.bind(kind, p.y))
+func press(p: Vector2i, erase: bool, right_half: bool = false) -> void:
+	if not erase and tool == Tool.LASER:
+		var at: int = p.y if laser_axis == MapLasers.H else clampi(p.x + (1 if right_half else 0), 1, doc.w - 1)
+		stack.edit("Laser", doc.toggle_laser.bind(laser_axis, at))
+	elif not erase and tool == Tool.FINISH:
+		stack.edit("Set finish", doc.toggle_line.bind("finish", p.y))
 	else:
 		stack.begin_group("Erase" if erase else "Paint")
 		_dragging = true
