@@ -7,7 +7,7 @@
   "soft_drop": true,
   "hard_drop": true,
   "ghost": false,
-  "friction": 0.4,
+  "friction": 0.3,
   "bounce": 0.0,
   "angular_damp": 0.05,
   "preview_count": 1,
