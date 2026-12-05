@@ -6,7 +6,7 @@ func test_every_piece_bbox_centred_in_slot() -> void:
 	var slot := Vector2.ONE * 88.0
 	for kind in PieceDefs.KIND_COUNT:
 		for rot in PieceDefs.ROTATIONS:
-			for cell in [20.0, 14.0]:
+			for cell: float in [20.0, 14.0]:
 				var o: Vector2 = PiecePreview.centered_origin(kind, rot, cell, slot)
 				var lo := Vector2(INF, INF)
 				var hi := Vector2(-INF, -INF)

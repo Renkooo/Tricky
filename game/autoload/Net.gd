@@ -21,7 +21,10 @@ const DEFAULT_NAME := "Player"
 enum State { OFFLINE, HOSTING, CONNECTING, CONNECTED, STEAM_STARTING }
 
 var game_version: String = str(ProjectSettings.get_setting("application/config/version", "0"))
-var player_name: String = DEFAULT_NAME
+var player_name: String = DEFAULT_NAME  ## effective local name = display_name(); set via set_player_name
+## Tests only: pretends Steam reports this persona name.
+var persona_override: String = ""
+var _chosen_name: String = DEFAULT_NAME  ## from Settings > Profile / set_player_name
 ## Non-empty = the host rejects new peers with this reason (lobby sets it while a match runs).
 ## The Steam lobby itself is never closed (docs/DECISIONS.md 2026-12-05); clearing the lock only
 ## re-asserts "joinable" so a Steam lobby can never stay closed after a match.
@@ -44,7 +47,8 @@ var _using_steam: bool = false
 
 
 func _ready() -> void:
-	player_name = LobbyState.clean_name(str(Settings.config.get_value("player", "name", DEFAULT_NAME)))
+	_chosen_name = LobbyState.clean_name(str(Settings.config.get_value("player", "name", DEFAULT_NAME)))
+	player_name = display_name()
 	set_sim(int(Settings.config.get_value("dev", "latency_ms", 0)),
 			float(Settings.config.get_value("dev", "loss_pct", 0.0)))
 	lobby = NetLobby.new()
@@ -91,11 +95,18 @@ func peers() -> Array[int]:
 
 
 func peer_name(id: int) -> String:
-	return player_name if id == my_id() else _names.get(id, DEFAULT_NAME)
+	return display_name() if id == my_id() else _names.get(id, DEFAULT_NAME)
 
 
 func set_player_name(p_name: String) -> void:
-	player_name = LobbyState.clean_name(p_name)
+	_chosen_name = LobbyState.clean_name(p_name)
+	player_name = display_name()
+
+
+## The local player's name everywhere: the Steam persona name when Steam is available, else the chosen name.
+func display_name() -> String:
+	var steam := get_steam_persona_name()
+	return LobbyState.clean_name(steam) if not steam.is_empty() else _chosen_name
 
 
 func set_sim(p_latency_ms: int, p_loss_pct: float) -> void:
@@ -108,6 +119,8 @@ func get_steam_unavailable_reason() -> String:
 
 ## The signed-in Steam user's display name, or "" when Steam is unavailable.
 func get_steam_persona_name() -> String:
+	if not persona_override.is_empty():
+		return persona_override
 	return _steam.persona_name()
 
 
