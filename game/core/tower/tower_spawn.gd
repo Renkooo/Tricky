@@ -16,7 +16,10 @@ static func origin(map: Dictionary, grid: Vector2i, size: int, height_cells: flo
 			spawn = Vector2i(int(spawns[slot]["x"]), int(spawns[slot]["y"]))
 	if slots > 1 and spawns.size() < slots:
 		spawn.x = int(grid.x * (slot + 0.5) / slots)
-	var x: float = Grid.snap_half((spawn.x + 0.5 - size / 2.0) * Grid.CELL)
+	var centre: float = spawn.x + 0.5
+	if slots == 1 and map.has("platform") and not map["platform"].is_empty():
+		centre = platform_centre(map)  # always the middle of the platform
+	var x: float = Grid.snap_half((centre - size / 2.0) * Grid.CELL)
 	x = clampf(x, 0.0, (grid.x - size) * Grid.CELL)
 	var spawn_y: float = -(spawn.y + 1) * Grid.CELL
 	var above_tower: float = -(height_cells + clearance + size) * Grid.CELL
@@ -38,3 +41,22 @@ static func stable_top_cells(settled: Array[SettledPiece]) -> float:
 		if p.linear_velocity.length() < Tuning.tower_stable_speed:
 			top = maxf(top, -p.top_y() / Grid.CELL - 1.0)
 	return top
+
+
+## Highest edge (cells above platform row 0) of ANY settled piece, moving or not (a new spawn must clear all of them).
+static func highest_top_cells(settled: Array[SettledPiece]) -> float:
+	var top: float = 0.0
+	for p in settled:
+		if is_instance_valid(p):
+			top = maxf(top, -p.top_y() / Grid.CELL - 1.0)
+	return top
+
+
+## Middle line of the platform in cells (map x, left edge of column 0 = 0).
+static func platform_centre(map: Dictionary) -> float:
+	var lo: int = 1 << 30
+	var hi: int = -(1 << 30)
+	for cell: Dictionary in map.get("platform", []):
+		lo = mini(lo, int(cell["x"]))
+		hi = maxi(hi, int(cell["x"]))
+	return (lo + hi + 1) * 0.5
