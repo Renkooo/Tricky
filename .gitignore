@@ -4,3 +4,4 @@ export/
 .DS_Store
 .claude/settings.local.json
 /game/addons/godotsteam/
+.claude/worktrees/
