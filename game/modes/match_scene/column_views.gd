@@ -92,7 +92,8 @@ func _is_local(id: int) -> bool:
 
 
 ## Local column first (left), always `camera.local_share` of the width (René: fixed 60 %); opponents split
-## the rest equally at their own, smaller scale. No local tower (spectator): equal columns.
+## the rest equally at their own, smaller scale (from camera.opponent_rows_from_players players in a 2-row grid, see
+## ColumnLayout). No local tower (spectator): equal columns.
 func _layout() -> void:
 	var ids: Array = _cols.keys().filter(func(i: int) -> bool: return scene.frames.has(i))
 	ids.sort_custom(func(a: int, b: int) -> bool:
@@ -103,22 +104,12 @@ func _layout() -> void:
 	var k: float = vp.y / 1080.0
 	var y0: float = MatchScene.HUD_TOP_PX * k
 	var h: float = vp.y - y0 - 8.0 * k
-	var n: int = maxi(ids.size(), 1)
 	var has_local: bool = not ids.is_empty() and _is_local(ids[0])
-	var share: float = 1.0 / n
-	if has_local and n > 1:
-		share = Tuning.camera_local_share
-	var avail: float = vp.x - (n + 1) * GAP
-	var widths: Array[float] = []
-	for i in ids.size():
-		var local: bool = has_local and i == 0
-		var cells: float = Tuning.camera_local_visible_cells if local else Tuning.camera_opponent_visible_cells
-		var w: float = avail * share if local else (avail * (1.0 - share) / (n - 1) if has_local else avail / n)
-		widths.append(minf(w, stride_px * h / (cells * Grid.CELL)))  # no neighbour in view
-	var total: float = (n - 1) * GAP
-	for w: float in widths:
-		total += w
-	var x: float = (vp.x - total) * 0.5
+	var lay: Dictionary = ColumnLayout.compute(ids.size(), has_local, vp, y0, h, stride_px, GAP,
+			Tuning.camera_local_visible_cells, Tuning.camera_opponent_visible_cells, Tuning.camera_local_share,
+			Tuning.camera_opponent_rows_from_players, Tuning.camera_opponent_max_rows)
+	var rects: Array[Rect2] = lay["rects"]
+	var cells: Array[float] = lay["cells"]
 	var px: float = get_viewport().get_final_transform().get_scale().x  # window pixels per UI px: stay sharp
 	var mid: float = _platform_mid_x()
 	var min_w: float = TowerBuilder.platform_width_px(Match.ctx.map) + 2.0 * maxf(PAD_CELLS,
@@ -126,8 +117,7 @@ func _layout() -> void:
 	for i in ids.size():
 		var c: Dictionary = _cols[ids[i]]
 		var f: Node2D = scene.frames[ids[i]]
-		var r := Rect2(x, y0, widths[i], h)
-		x += widths[i] + GAP
+		var r: Rect2 = rects[i]
 		_rect[ids[i]] = r
 		(c["back"] as ColorRect).position = r.position
 		(c["back"] as ColorRect).size = r.size
@@ -143,7 +133,7 @@ func _layout() -> void:
 		var local_col: bool = _is_local(ids[i])
 		cam.frame_fixed(f.position.y + f.get_base_y() + MatchCosmetics.below_px(),
 				f.position.y + f.get_spawn_top_y() - Grid.CELL, f.position.x + mid, r.size, min_w,
-				Tuning.camera_local_visible_cells if local_col else Tuning.camera_opponent_visible_cells)
+				cells[i])
 		if local_col:
 			_bg_cam.position = FAR + cam.position
 
