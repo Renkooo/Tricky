@@ -3,7 +3,7 @@ extends Node
 
 
 ## Folder with user-editable data (maps, presets, campaign) that overrides res:// defaults.
-## Windows: <exe_dir>/data. macOS & others: user://data (~/Library/Application Support/Tricky/data).
+## Windows exports: <exe_dir>/data. macOS, Linux, and the Godot editor: user://data.
 func data_dir() -> String:
 	if OS.has_feature("windows") and not OS.has_feature("editor"):
 		return OS.get_executable_path().get_base_dir().path_join("data")

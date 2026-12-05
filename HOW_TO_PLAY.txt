@@ -1,4 +1,4 @@
-TRICKY v1.1.0 - how to play and run
+TRICKY v1.2.0 - how to play and run
 ===================================
 
 Tricky is a physics Tetris-like party game: stack falling pieces into a stable tower, up to 10 players.
@@ -46,13 +46,13 @@ Multiplayer
 2. Host: "Play online" -> "Host game". The host's machine must accept UDP port 7777 (allow it in the firewall;
    on a home router with no VPN you would also have to forward UDP 7777 - using Tailscale or a LAN is simpler).
 3. Others: "Play online" -> "Join", type the host's IP address (LAN address, or the Tailscale 100.x.x.x address).
-4. In the lobby everyone clicks Ready; the host picks mode, map, difficulty, rounds and bots (0-5, Easy / Medium / Hard).
+4. In the lobby everyone clicks Ready; the host picks mode, map, difficulty, rounds and bots (up to 9, depending on open slots).
 A joining friend takes a bot slot if the lobby is full. If a player disconnects during a match, a Medium bot takes over.
-Mac and Windows players can play together.
+Linux, Windows and macOS players can play together using the same game version.
 
 Training
 --------
-"Training vs bots": pick mode, map, difficulty, rounds, 1-5 bots and their skill. Runs locally, no network needed.
+"Training vs bots": pick mode, map, difficulty, rounds, 1-9 bots and their skill. Runs locally, no network needed.
 Easy bots take their time; only Hard bots use hard drops.
 
 Windows
@@ -74,3 +74,11 @@ The app is not notarized, so Gatekeeper blocks the first launch.
 4. When hosting, allow incoming connections in the macOS firewall prompt.
 Your own maps and settings: ~/Library/Application Support/Tricky/data/.
 Map editor: in Terminal  open Tricky.app --args --editor
+
+
+Linux (x86-64)
+--------------
+1. Unzip the whole folder and run ./Tricky.x86_64 from that folder.
+2. If the file is not executable, run chmod +x Tricky.x86_64 first.
+Your own maps and settings: $XDG_DATA_HOME/Tricky/data/, or ~/.local/share/Tricky/data/ by default.
+Map editor: run ./Tricky.x86_64 --editor.

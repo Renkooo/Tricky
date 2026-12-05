@@ -1,0 +1,101 @@
+name: Desktop CI and release
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  build:
+    name: Build and test (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux
+            runner: ubuntu-24.04
+            archive: Linux_x86_64
+          - target: windows
+            runner: windows-2022
+            archive: Windows
+          - target: macos
+            runner: macos-15
+            archive: Mac
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Validate release tag and install Godot
+        run: python .github/scripts/desktop_ci.py setup ${{ matrix.target }}
+
+      - name: Test and export (Linux/macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: ./build.sh ${{ matrix.target }}
+
+      - name: Test and export (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Check archive and smoke-test packaged startup
+        run: python .github/scripts/desktop_ci.py smoke ${{ matrix.target }}
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tricky-${{ matrix.target }}
+          path: export/Tricky_v*_${{ matrix.archive }}.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: tricky-*
+          path: release
+          merge-multiple: true
+
+      - name: Publish the tested archives
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          assets=()
+          for platform in Linux_x86_64 Windows Mac; do
+            file="release/Tricky_v${version}_${platform}.zip"
+            unzip -tq "$file"
+            assets+=("$file")
+          done
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Tricky $version" --notes-file .github/RELEASE_NOTES.md
