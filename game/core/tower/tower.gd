@@ -26,6 +26,7 @@ var spell_state := TowerSpellState.new()
 ## False = no new piece spawns in any slot after the current ones resolve (a mode ended the round).
 var spawning_enabled: bool = true
 var hold_paused: bool = false  ## finish-line hold (#28): falling pieces frozen, no spawns
+var spawn_min_cells: float = 0.0  ## modes: new pieces spawn with their bottom at least this high (e.g. above a laser)
 var shift_cells: int = 0  ## cells the whole tower was moved up by shift_up()
 
 ## Modifiers (null when strength is 0 for these rules + map). Connect to their signals for warnings.

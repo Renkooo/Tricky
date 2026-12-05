@@ -7,7 +7,7 @@ extends RefCounted
 ## Co-op: `slot` of `slots` uses map spawn `slot`; if the map has fewer spawns than slots, all
 ## slots are spread evenly over the grid width (on the first spawn's row).
 static func origin(map: Dictionary, grid: Vector2i, size: int, height_cells: float, clearance: float,
-		slot: int = 0, slots: int = 1) -> Vector2:
+		slot: int = 0, slots: int = 1, min_bottom_cells: float = 0.0) -> Vector2:
 	var spawn: Vector2i = Vector2i(grid.x / 2, grid.y - 2)
 	var spawns: Array = map.get("spawns", [])
 	if not spawns.is_empty():
@@ -22,8 +22,19 @@ static func origin(map: Dictionary, grid: Vector2i, size: int, height_cells: flo
 	var x: float = Grid.snap_half((centre - size / 2.0) * Grid.CELL)
 	x = clampf(x, 0.0, (grid.x - size) * Grid.CELL)
 	var spawn_y: float = -(spawn.y + 1) * Grid.CELL
-	var above_tower: float = -(height_cells + clearance + size) * Grid.CELL
-	return Vector2(x, maxf(spawn_y, above_tower))
+	var above_tower: float = -(maxf(height_cells, platform_top_cells(map)) + clearance + size) * Grid.CELL
+	var y: float = maxf(spawn_y, above_tower)
+	if min_bottom_cells > 0.0:  # spawn floor (e.g. puzzle laser): start above it if the grid allows
+		y = minf(y, maxf(-(min_bottom_cells + size) * Grid.CELL, -grid.y * Grid.CELL))
+	return Vector2(x, y)
+
+
+## Top edge (cells above row 0) of a platform rising above row 0; 0 for a flat row-0 platform.
+static func platform_top_cells(map: Dictionary) -> float:
+	var hi: int = 0
+	for cell: Dictionary in map.get("platform", []):
+		hi = maxi(hi, int(cell["y"]))
+	return hi + 1.0 if hi > 0 else 0.0
 
 
 ## Local y (px) of the bottom of the map's lowest platform cell.

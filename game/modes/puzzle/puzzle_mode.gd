@@ -76,6 +76,7 @@ func on_tick(delta: float) -> void:
 	var interval: float = ctx.get_float("shift_interval") if ctx.mode_values.has("shift_interval") else 0.4
 	for id in ctx.player_ids:
 		_wait[id] -= delta
+		ctx.towers[id].spawn_min_cells = _laser.row(ctx.towers[id].shift_cells) + 1.0  # spawn above the laser
 		if _pending[id] > 0 and not _done[id] and not finished and _wait[id] <= 0.0:
 			_pending[id] -= 1
 			_wait[id] = interval
