@@ -38,6 +38,27 @@ static func ids(prefix: String) -> Array[String]:
 
 
 ## Hex string or Color -> Color; empty/invalid values (e.g. an unset setting) fall back to the first catalog colour.
+## Palette colour for a player without an own colour: slot `idx` as before, but skipping colours
+## another player picked or an earlier default player already got (a human may pick a bot's colour).
+static func _default_color(players: Array, idx: int, pal: Array[Color]) -> Color:
+	var taken: Dictionary = {}
+	for p: Variant in players:
+		if p is Dictionary and (p as Dictionary).has("color"):
+			taken[valid_color((p as Dictionary)["color"]).to_html(false)] = true
+	var col: Color = pal[idx % pal.size()]
+	for i in mini(idx + 1, players.size()):
+		if players[i] is Dictionary and (players[i] as Dictionary).has("color"):
+			continue
+		var slot: int = i
+		for _try in pal.size():
+			if not taken.has(pal[slot % pal.size()].to_html(false)):
+				break
+			slot += 1
+		col = pal[slot % pal.size()]
+		taken[col.to_html(false)] = true
+	return col
+
+
 static func valid_color(v: Variant) -> Color:
 	if v is Color:
 		return v
@@ -104,7 +125,7 @@ static func of_player(players: Array, player_id: int) -> Dictionary:
 			idx = i
 			entry = players[i]
 	var pal: Array[Color] = colors()
-	var col: Color = pal[idx % pal.size()]
+	var col: Color = _default_color(players, idx, pal)
 	if entry.has("color"):
 		col = valid_color(entry["color"])
 	return {
