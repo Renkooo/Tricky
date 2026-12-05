@@ -19,6 +19,7 @@ var player_id: int = -1
 var slots: Array[String] = ["", ""]  ## [light, dark] spell ids, or [item, ""] in Sabotage
 var points: int = -1  ## >= 0 = Sabotage layout
 var dim: bool = false  ## item not affordable
+var key_hints: Array[String] = ["", ""]  ## key caps under the [light, dark] slots (local player only; "" = none)
 var _pulse: Array[float] = [0.0, 0.0]
 var _flash: Array[float] = [0.0, 0.0]
 
@@ -68,6 +69,12 @@ func set_spells(light: String, dark: String) -> void:
 	set_slot(1, dark)
 
 
+func set_key_hints(light: String, dark: String) -> void:
+	if key_hints[0] != light or key_hints[1] != dark:
+		key_hints = [light, dark]
+		queue_redraw()
+
+
 ## Keeps the icons readable in small (opponent) columns: `zoom` = the column camera's zoom.
 func set_zoom(zoom: float) -> void:
 	scale = Vector2.ONE * clampf(MIN_SCREEN_R / (R * maxf(zoom, 0.001)), 1.0, MAX_UP)
@@ -88,10 +95,27 @@ func _draw() -> void:
 		var txt: String = str(points)
 		draw_string_outline(font, Vector2(R + GAP - 18.0, 11.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 6, Color(0.12, 0.07, 0.03, 0.9))
 		draw_string(font, Vector2(R + GAP - 18.0, 11.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(CREAM, 0.55 if dim else 1.0))
+		_hint(0, Vector2(-18.0, 0.0))
 		return
 	var dx: float = R + GAP * 0.5
 	_slot(0, Vector2(-dx, 0.0), LIGHT_COLOR, false)
 	_slot(1, Vector2(dx, 0.0), DARK_COLOR, false)
+	_hint(0, Vector2(-dx, 0.0))
+	_hint(1, Vector2(dx, 0.0))
+
+
+## Small key cap with the bound key under a slot.
+func _hint(i: int, c: Vector2) -> void:
+	var txt: String = key_hints[i]
+	if txt == "":
+		return
+	var font: Font = ThemeDB.fallback_font
+	var fs := 18
+	var w: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var cap := Rect2(c.x - maxf(w + 10.0, 22.0) * 0.5, c.y + R + 3.0, maxf(w + 10.0, 22.0), 22.0)
+	draw_rect(cap, BACK, true)
+	draw_rect(cap, Color(CREAM, 0.6), false, 1.5)
+	draw_string(font, Vector2(cap.position.x, cap.position.y + 16.0), txt, HORIZONTAL_ALIGNMENT_CENTER, cap.size.x, fs, CREAM)
 
 
 func _slot(i: int, c: Vector2, accent: Color, faded: bool) -> void:

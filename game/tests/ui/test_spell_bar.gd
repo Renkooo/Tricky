@@ -25,6 +25,20 @@ func test_feed_keeps_three_and_expires() -> void:
 	assert_eq(f.entries.size(), 0)
 
 
+func test_info_line() -> void:
+	assert_eq(HudFormat.info_line("race", "medium", 1, 1), "Race  ·  Medium")
+	assert_eq(HudFormat.info_line("survival", "hard", 2, 5), "Survival  ·  Hard  ·  Round 2 / 5")
+	assert_eq(HudFormat.info_line("race", "easy", 1, 1, {"order": 3, "name": "Foo"}), "Level 3: Foo  ·  Race  ·  Easy")
+
+
+func test_key_hints_follow_bindings() -> void:
+	var old: Array = Settings.keys_of("cast_light")
+	Settings.set_keys("cast_light", [KEY_Q])
+	assert_eq(SpellBar.key_for("cast_light"), "Q")
+	Settings.set_keys("cast_light", old)
+	assert_eq(HudFormat.key_label(0), "")
+
+
 func test_feed_texts() -> void:
 	assert_eq(CastFeed.text_for("Bob", "Wind", false), "Bob cast Wind on everyone")
 	assert_eq(CastFeed.text_for("Bob", "Glue", true), "Bob used Glue")

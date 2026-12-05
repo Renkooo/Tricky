@@ -33,6 +33,14 @@ func _process(_delta: float) -> void:
 			marks.set_zoom(zoom)
 		marks.position = Vector2(-2.0 * (marks.scale.x - 1.0) * SpellMarks.R, BELOW_FEET_PX + SpellMarks.R * marks.scale.x)
 		_update(marks)
+		if marks.player_id == Match.local_player_id:
+			marks.set_key_hints(key_for("cast_light"), key_for("cast_dark"))
+
+
+## First key bound to an input action (live from the key bindings, so rebinding updates it).
+static func key_for(action: String) -> String:
+	var keys: Array = Settings.keys_of(action)
+	return HudFormat.key_label(int(keys[0])) if not keys.is_empty() else ""
 
 
 func _update(marks: SpellMarks) -> void:

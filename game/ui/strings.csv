@@ -44,6 +44,7 @@ HUD_LOWEST,Lowest tower loses a life in %.0f s
 HUD_LOWEST_WARN,⚠ LOWEST TOWER - you lose a life!
 HUD_PLACED,Placed %d / %d
 HUD_ROUND,Round %d / %d
+HUD_LEVEL,Level %d: %s
 HUD_SAB_POINTS,"Points: %d · [%s] %d pt (%s cycle, %s send)"
 HUD_SAB_RECEIVED,%s sent you a %s!
 HUD_SECONDS,%.1f s
