@@ -43,6 +43,9 @@ jobs:
       - name: Validate release tag and install Godot
         run: python .github/scripts/desktop_ci.py setup ${{ matrix.target }}
 
+      - name: Install pinned GodotSteam
+        run: python .github/scripts/install_godotsteam.py
+
       - name: Test and export (Linux/macOS)
         if: runner.os != 'Windows'
         shell: bash

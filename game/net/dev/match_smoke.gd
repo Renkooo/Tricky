@@ -3,6 +3,8 @@ extends Node
 ## `godot --headless --path game --import --quit`:
 ##   godot --headless --path game res://net/dev/match_smoke.tscn -- role=host [port=7790] [clients=1] [latency=100 loss=5]
 ##   godot --headless --path game res://net/dev/match_smoke.tscn -- role=client [ip=127.0.0.1] [port=7790] [latency=100 loss=5]
+## Steam: append transport=steam to both commands and lobby=<printed ID> on the client.
+## Run Steam on both machines with separate signed-in accounts and use Steam friends.
 ## `clients=N` (host only): wait for N clients before starting (run N client processes).
 ## Default `mode=survival`: the client drops every piece off the platform until its lives are gone;
 ## the host must register that and end the round. Both print the round result, exit 0 = ok.
@@ -74,21 +76,44 @@ func _ready() -> void:
 	get_tree().create_timer(TIMEOUT_S * (6.0 if _full else 1.0)).timeout.connect(_finish.bind(1, "TIMEOUT"))
 	Net.lobby.returned_to_lobby.connect(_on_back_in_lobby)
 	var port: int = int(_args.get("port", 7790))
+	var use_steam: bool = _args.get("transport", "enet") == "steam"
+	if use_steam:
+		var unavailable := Net.get_steam_unavailable_reason()
+		if not unavailable.is_empty():
+			_finish(1, unavailable)
+			return
+	Net.connection_failed.connect(func(r: String) -> void: _finish(1, "connection_failed: " + r))
 	if _role == "host":
-		_check(Net.host(port), "host")
-		if _bots > 0:
-			Net.lobby.set_bots(_bots, _args.get("bot_skill", "hard"))
-		Net.lobby.lobby_changed.connect(_host_check)
-		Net.peer_left.connect(func(id: int) -> void:
-			print("[host] peer_left ", id)
-			if _mode != "survival" and not _full:
-				_finish(0, "OK (client left)"))
+		if use_steam:
+			Net.connected.connect(_on_steam_hosted)
+			_check(Net.host_steam(), "host_steam")
+		elif Net.host(port) == OK:
+			_watch_host_lobby()
+		else:
+			_finish(1, "Could not host on port %d" % port)
 	else:
 		Net.connected.connect(func() -> void: Net.lobby.set_ready(true))
-		Net.connection_failed.connect(func(r: String) -> void: _finish(1, "connection_failed: " + r))
 		Net.server_lost.connect(func(r: String) -> void:
 			_finish(0 if _full and _matches_done >= _matches_total else 1, "server_lost: " + r))
-		_check(Net.join(_args.get("ip", "127.0.0.1"), port), "join")
+		if use_steam:
+			_check(Net.join_steam(int(_args.get("lobby", "0"))), "join_steam")
+		else:
+			_check(Net.join(_args.get("ip", "127.0.0.1"), port), "join")
+
+
+func _on_steam_hosted() -> void:
+	_watch_host_lobby()
+	print("[host] Steam lobby ID ", Net.get_steam_lobby_id())
+
+
+func _watch_host_lobby() -> void:
+	if _bots > 0:
+		Net.lobby.set_bots(_bots, _args.get("bot_skill", "hard"))
+	Net.lobby.lobby_changed.connect(_host_check)
+	Net.peer_left.connect(func(id: int) -> void:
+		print("[host] peer_left ", id)
+		if _mode != "survival" and not _full:
+			_finish(0, "OK (client left)"))
 
 
 ## QA evidence: milestone lines and casts on every peer (the SpellSystem is rebuilt each round).

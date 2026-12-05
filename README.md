@@ -4,7 +4,7 @@ Fyzikálna párty hra: skladaj padajúce kocky do čo najstabilnejšej veže. Hr
 
 ## Inštalácia
 
-Stiahni si najnovšiu verziu z [Releases](https://github.com/Renkooo/Tricky/releases/latest) a rozbaľ ju. Nič iné netreba inštalovať.
+Stiahni si najnovšiu verziu z [Releases](https://github.com/Renkooo/Tricky/releases/latest) a rozbaľ ju. Na pripojenie cez Steam potrebuješ spusteného klienta Steam.
 
 **Windows** (64-bit): spusti `Tricky.exe`. Ak sa ukáže „Windows protected your PC“, klikni na *More info → Run anyway*.
 
@@ -21,6 +21,8 @@ Aplikácia nie je podpísaná vývojárskym certifikátom, preto sa systém pýt
 ## Vývoj a zostavenie
 
 Otvor `game/project.godot` v štandardnej verzii Godot 4.7.2 alebo spusti `godot --path game` z koreňa repozitára po prvom importe projektu. Na export nainštaluj aj exportné šablóny pre tú istú verziu Godotu.
+
+Pre Steam multiplayer v editore alebo pri lokálnom exporte spusti z koreňa repozitára `python .github/scripts/install_godotsteam.py` pred importom projektu (Python 3.11+ a curl). GitHub Actions nainštaluje tú istú verziu automaticky.
 
 - **Linux alebo macOS:** `./build.sh` vytvorí všetky tri ZIP súbory vrátane univerzálneho macOS buildu (Intel aj Apple Silicon). Pre jeden systém zadaj cieľ, napr. `./build.sh linux`.
 - **Windows:** `powershell -File .\build.ps1` vytvorí Windows ZIP.
@@ -71,10 +73,11 @@ Kúzlo získaš, keď sa padajúcou kockou dotkneš čarovnej guľôčky. Na ob�
 
 ## Hra s kamarátmi
 
-1. Všetci musia mať rovnakú verziu hry a byť v jednej sieti: doma na LAN, inak cez [Tailscale](https://tailscale.com).
-2. Hostiteľ zvolí **Play online → Host game** a povolí hru vo firewalle (UDP port 7777).
-3. Ostatní zvolia **Play online**, zadajú IP adresu hostiteľa (pri Tailscale začína `100.`) a kliknú na **Join game**.
-4. Hostiteľ v lobby vyberie režim, mapu, obťažnosť, počet kôl a botov. Keď sú všetci *Ready*, spustí zápas.
+1. Spustite Steam, prihláste sa a otvorte rovnakú verziu hry. Počas testovania Steam zobrazuje hru ako Spacewar (AppID 480).
+2. Hostiteľ zvolí **Play online → Host on Steam** a v lobby pozve kamarátov cez Steam. Ostatní prijmú pozvánku v klientovi Steam, kým majú Tricky spustené. Ak Steam Overlay nie je dostupný, hostiteľ môže skopírovať ID lobby a kamaráti ho vložia v **Play online**.
+3. Hostiteľ v lobby vyberie režim, mapu, obťažnosť, počet kôl a botov. Keď sú všetci *Ready*, spustí zápas.
+
+Pre hru cez LAN alebo [Tailscale](https://tailscale.com) použite v **Play online** pripojenie cez IP adresu. Hostiteľ povolí hru vo firewalle (predvolený UDP port 7777). Ostatní zadajú jeho IP adresu.
 
 Ak sa niekto počas zápasu odpojí, nahradí ho bot.
 

@@ -18,6 +18,9 @@ foreach ($d in "maps", "presets", "campaign", "config") {
     Copy-Item "game\$d\*.json" "export\win\Tricky\data\$d\" -ErrorAction SilentlyContinue
 }
 Copy-Item HOW_TO_PLAY.txt, "Tricky Editor.bat" export\win\Tricky\
+if (Test-Path game\addons\godotsteam\license.md) {
+    Copy-Item game\addons\godotsteam\license.md export\win\Tricky\GodotSteam-LICENSE.md
+}
 $Zip = "export\Tricky_v${Version}_Windows.zip"
 Compress-Archive -Path export\win\Tricky -DestinationPath $Zip -Force
 Get-Item $Zip | Select-Object FullName, Length

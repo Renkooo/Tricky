@@ -27,7 +27,7 @@ func _ready() -> void:
 	_bot_count.editable = Net.is_host()
 	_bot_skill.disabled = not Net.is_host()
 	_start.visible = Net.is_host()
-	if Net.is_host():
+	if Net.is_host() and not Net.is_steam():
 		var ips: Array[String] = LobbyFormat.sorted_ips(IP.get_local_addresses())
 		_hint.text = tr("LOBBY_JOIN_HINT") % ", ".join(ips)
 	_refresh()
@@ -76,6 +76,9 @@ func _build_controls(frame: ScreenFrame) -> void:
 	box.add_child(UiKit.row(tr("BOT_SKILL"), _bot_skill))
 	box.add_child(_ready_btn)
 	box.add_child(_hint)
+	if Net.is_host() and Net.is_steam():
+		frame.footer.add_child(UiKit.button(tr("LOBBY_INVITE_STEAM"), _invite_steam_friends))
+		frame.footer.add_child(UiKit.button(tr("LOBBY_COPY_STEAM_ID"), _copy_steam_lobby_id))
 	_start = UiKit.button(tr("START"), Net.lobby.start, true)
 	frame.footer.add_child(_start)
 	frame.footer.add_child(UiKit.button(tr("LEAVE"), leave_requested.emit))
@@ -85,6 +88,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		leave_requested.emit()
 		get_viewport().set_input_as_handled()
+
+
+func _invite_steam_friends() -> void:
+	if not Net.can_invite_steam_friends():
+		_hint.text = tr("LOBBY_INVITE_STEAM_OVERLAY")
+		return
+	var err := Net.invite_steam_friends()
+	_hint.text = "" if err == OK else tr("LOBBY_INVITE_STEAM_FAILED") % error_string(err)
+
+
+func _copy_steam_lobby_id() -> void:
+	var lobby_id := Net.get_steam_lobby_id()
+	if lobby_id > 0:
+		DisplayServer.clipboard_set(str(lobby_id))
+		_hint.text = tr("LOBBY_COPIED_STEAM_ID") % lobby_id
 
 
 func _refresh() -> void:

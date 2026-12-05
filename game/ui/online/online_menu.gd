@@ -1,12 +1,14 @@
 class_name OnlineMenu
 extends Control
-## "Play online": Host game, Join game (IP + port). Emits `lobby_entered` once
-## hosting started or the join handshake succeeded, `back_requested` on Back / Esc.
+## Steam hosting and invite joins, with a direct IP option for local play.
 
 signal lobby_entered
 signal back_requested
 
 var _host_btn: Button
+var _steam_id: LineEdit
+var _lan_toggle: Button
+var _lan: VBoxContainer
 var _ip: LineEdit
 var _port: LineEdit
 var _status: Label
@@ -17,19 +19,31 @@ var _joining: bool = false
 
 func _ready() -> void:
 	UiKit.fill(self)
-	var frame := ScreenFrame.new(tr("ONLINE_TITLE"), 900.0, true)
+	var frame := ScreenFrame.new(tr("ONLINE_TITLE"))
 	add_child(frame)
 	var root: VBoxContainer = frame.body
 	_box = VBoxContainer.new()
 	root.add_child(_box)
 	var cfg: ConfigFile = Settings.config
 	_box.add_child(UiKit.label(tr("ONLINE_PLAYING_AS") % Net.player_name))  # edited in Settings > Profile
-	_port = _line(str(cfg.get_value("net", "port", Net.PORT)), 5, tr("PORT"))
-	_host_btn = _button(_box, tr("ONLINE_HOST"), _on_host, true)
+
+	var steam_reason := Net.get_steam_unavailable_reason()
+	_host_btn = _button(_box, tr("ONLINE_HOST_STEAM"), _on_host_steam, true)
+	_host_btn.disabled = not steam_reason.is_empty()
+	var steam_hint := UiKit.label(tr("ONLINE_STEAM_JOIN_HINT") if steam_reason.is_empty() else steam_reason)
+	steam_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_box.add_child(steam_hint)
+	_build_steam_join(steam_reason.is_empty())
 	_box.add_child(HSeparator.new())
+	_lan_toggle = _button(_box, tr("ONLINE_LAN"), _toggle_lan)
+	_lan = VBoxContainer.new()
+	_lan.visible = not steam_reason.is_empty()
+	_box.add_child(_lan)
+	_port = _line(str(cfg.get_value("net", "port", Net.PORT)), 5, tr("PORT"))
+	_button(_lan, tr("ONLINE_HOST"), _on_host)
 	_ip = _line(String(cfg.get_value("net", "last_ip", "")), 64, tr("ONLINE_JOIN_IP"))
 	_ip.text_submitted.connect(func(_t: String) -> void: _on_join())
-	_button(_box, tr("ONLINE_JOIN"), _on_join)
+	_button(_lan, tr("ONLINE_JOIN"), _on_join)
 	_button(_box, tr("BACK"), back_requested.emit)
 	_status = UiKit.label("")
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -38,7 +52,7 @@ func _ready() -> void:
 	_cancel.visible = false
 	Net.connected.connect(_on_connected)
 	Net.connection_failed.connect(_on_failed)
-	_host_btn.grab_focus()
+	(_lan_toggle if _host_btn.disabled else _host_btn).grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -48,6 +62,47 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			back_requested.emit()
 		get_viewport().set_input_as_handled()
+
+
+func join_steam_lobby(lobby_id: int) -> void:
+	if _joining:
+		return
+	_set_joining(true)
+	var err := Net.join_steam(lobby_id)
+	if err != OK and _joining:
+		_on_failed(error_string(err))
+
+
+func _on_host_steam() -> void:
+	_set_joining(true)
+	var err := Net.host_steam()
+	if err != OK and _joining:
+		_on_failed(error_string(err))
+
+
+func _build_steam_join(available: bool) -> void:
+	var row := HBoxContainer.new()
+	row.visible = available
+	_box.add_child(row)
+	_steam_id = LineEdit.new()
+	_steam_id.placeholder_text = tr("ONLINE_STEAM_LOBBY_ID")
+	_steam_id.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_steam_id.text_submitted.connect(func(_value: String) -> void: _on_join_steam())
+	row.add_child(_steam_id)
+	_button(row, tr("ONLINE_JOIN_STEAM"), _on_join_steam)
+
+
+func _on_join_steam() -> void:
+	var value := _steam_id.text.strip_edges()
+	var id := value.to_int()
+	if id <= 0 or str(id) != value:
+		_status.text = tr("ONLINE_ERR_STEAM_ID")
+		return
+	join_steam_lobby(id)
+
+
+func _toggle_lan() -> void:
+	_lan.visible = not _lan.visible
 
 
 func _on_host() -> void:
@@ -98,7 +153,7 @@ func _set_joining(v: bool) -> void:
 		_status.text = tr("ONLINE_CONNECTING")
 		_cancel.grab_focus()
 	else:
-		_host_btn.grab_focus()
+		(_lan_toggle if _host_btn.disabled else _host_btn).grab_focus()
 
 
 ## Stores ip / port in Settings. False if the port is invalid.
@@ -120,7 +175,7 @@ func _line(text: String, max_len: int, caption: String) -> LineEdit:
 	var e := LineEdit.new()
 	e.text = text
 	e.max_length = max_len
-	_box.add_child(UiKit.row(caption, e, 200.0))
+	_lan.add_child(UiKit.row(caption, e, 200.0))
 	return e
 
 

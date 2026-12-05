@@ -1,8 +1,9 @@
 # 04 — Networking
 
 ## 1. Model
-- **Host = server + player** (Godot ENet, `ENetMultiplayerPeer`), UDP port **7777** (configurable). Max 6 players (+ AI bots fill empty slots, simulated on host).
-- Friends connect by IP over **Tailscale / Radmin VPN / ZeroTier** (recommended) or with port forwarding. No relay/master server in v1.
+- **Host = server + player**, with up to 10 total slots. Bots fill empty slots and are simulated on the host or their team's tower owner.
+- **Steam:** a friends-only Steam lobby supplies the host's Steam ID. Godot's `SteamMultiplayerPeer` sends existing RPCs over Steam Networking Sockets. The Spacewar test configuration uses AppID **480**.
+- **Direct IP:** `ENetMultiplayerPeer` uses UDP port **7777** by default. This is available for LAN, VPN, and automated tests without Steam.
 - **Physics is NOT deterministic** across PCs, so we never simulate the same tower on two machines.
 
 ### Authority split
@@ -42,6 +43,14 @@ Effects that change *your* tower (wind, ice, lightning on you…) are **sent to 
 ## 5. Testing
 - Godot editor "Debug → Customize Run Instances" to run 2–4 instances locally.
 - Add artificial latency/packet loss option in a dev menu (simulate in `Net.gd` by delaying/dropping outgoing snapshot packets) and test at 100 ms / 5 % loss.
+- For a Steam transport smoke test, install the same GodotSteam build on two machines and sign in to two Steam accounts that are friends. Run the host command first and copy the printed Steam lobby ID to the client command:
+
+  ```sh
+  godot --headless --path game res://net/dev/match_smoke.tscn -- role=host transport=steam
+  godot --headless --path game res://net/dev/match_smoke.tscn -- role=client transport=steam lobby=LOBBY_ID
+  ```
+
+- In exported builds, also test accepting an invite with Tricky open and from a closed game when Steam can launch the build, joining across separate networks, and losing the host mid-match. The smoke scene covers the lobby handshake and gameplay RPCs. The Steam overlay and launch arguments need an interactive check.
 
 ## 6. Implemented in M3-N1 (foundation)
 **Handshake.** Client connects -> `Net._hello(version, name)` -> host replies `_welcome` (client emits `connected`, host emits `peer_joined(id)`) or `_rejected(reason)` and kicks the peer 0.3 s later. Reject reasons: version mismatch (`application/config/version`), lobby full (host counts as a player, max 6), `Net.join_lock` set (match in progress). Client timeout 8 s -> `connection_failed("Connection timed out...")`. Host lost after connecting -> `server_lost(reason)`.
