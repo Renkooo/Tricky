@@ -204,6 +204,8 @@ RESULTS_COL_PIECES,Pieces
 RESULTS_COL_PIECES_TOTAL,Pieces total
 RESULTS_COL_CUPS,Cups
 RESULTS_COL_CUPS_TOTAL,Cups total
+RESULTS_CARD_STATS,%d pieces  |  %.1f high
+RESULTS_CARD_CUPS,%d cups
 FEED_USED,%s used %s
 FEED_CAST_ALL,%s cast %s on everyone
 SPELLN_anchor,Anchor

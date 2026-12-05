@@ -7,6 +7,7 @@ const SOLO_SETUP: PackedScene = preload("res://ui/solo_setup/solo_setup.tscn")
 const MATCH_SCENE: PackedScene = preload("res://modes/match_scene/match_scene.tscn")
 
 var screen: Node  ## the current screen
+var results: Results  ## open round / match results over the frozen match (null otherwise)
 var _overlay: CanvasLayer  ## round-end results over the frozen match
 var _last_cfg: Dictionary = {}  ## for "Play again"
 
@@ -78,7 +79,7 @@ func _on_steam_join_requested(lobby_id: int) -> void:
 	if screen is OnlineMenu:
 		screen.join_steam_lobby(lobby_id)
 		return
-	if Net.is_online() or screen is MatchScene or screen is Results:
+	if Net.is_online() or screen is MatchScene:
 		_show_message(tr("ONLINE_STEAM_INVITE"), tr("ONLINE_STEAM_INVITE_BUSY"))
 		return
 	show_online().join_steam_lobby(lobby_id)
@@ -138,10 +139,9 @@ func _on_phase(phase: int) -> void:
 			_show_results(false)
 		Match.Phase.MATCH_END:
 			_clear_overlay()
-			var r := _make_results(true)
-			_set_screen(r)
+			_show_results(true)  # overlay: the frozen towers stay visible (#16)
 		Match.Phase.LOBBY:
-			if screen is MatchScene or screen is Results:
+			if screen is MatchScene:
 				if Net.is_online():
 					show_lobby()
 				else:
@@ -149,12 +149,15 @@ func _on_phase(phase: int) -> void:
 
 
 func _show_results(final: bool) -> void:
-	_overlay.add_child(_make_results(final))
+	results = _make_results(final)
+	_overlay.add_child(results)
 
 
 func _make_results(final: bool) -> Results:
 	var r := Results.new()
 	r.final = final
+	if screen is MatchScene:
+		r.column_rect = (screen as MatchScene).columns.rect_of
 	r.chosen.connect(_on_results_chosen)
 	return r
 
@@ -180,16 +183,17 @@ func _on_results_chosen(action: String) -> void:
 		"menu":
 			Net.leave()
 			Match.reset()
-			if screen is Results:  # reset() was a no-op (already LOBBY)
+			if results != null:  # reset() was a no-op (already LOBBY)
 				show_screen(MAIN_MENU)
 
 
 func _go_lobby() -> void:
 	Match.reset()
-	if screen is Results:  # reset() was a no-op (already LOBBY)
+	if results != null:  # reset() was a no-op (already LOBBY)
 		show_lobby()
 
 
 func _clear_overlay() -> void:
+	results = null
 	for c in _overlay.get_children():
 		c.queue_free()

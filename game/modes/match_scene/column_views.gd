@@ -59,9 +59,13 @@ func rebuild() -> void:
 
 ## Screen rect of the local player's column (Rect2() when there is none).
 func local_rect() -> Rect2:
-	var id: int = Match.local_player_id
+	return rect_of(Match.local_player_id)
+
+
+## Screen rect of the column showing player `id` (Rect2() when there is none).
+func rect_of(id: int) -> Rect2:
 	if not _rect.has(id):
-		for pid: int in scene.frames:  # co-op: the team tower is the local frame too
+		for pid: int in scene.frames:  # co-op: the team tower is the player's frame too
 			if scene.frames[pid] == scene.towers.get(id):
 				return _rect.get(pid, Rect2())
 	return _rect.get(id, Rect2())
