@@ -2,6 +2,9 @@ class_name SpellRuntime
 extends Node2D
 ## Timed effects on one locally simulated tower. The owner alone changes its physics.
 
+signal effect_started(id: String)  ## timed effect applied (audio / visual hooks)
+signal effect_ended(id: String)
+
 var tower: Tower
 var _active: Dictionary[String, Dictionary] = {}
 var _wind_step: float = 0.0
@@ -27,6 +30,7 @@ func apply_spell(entry: Dictionary, params: Dictionary, strength: float) -> void
 	script.apply(ctx)
 	if ctx.duration > 0.0:
 		_active[id] = {"spell": script, "ctx": ctx, "left": ctx.duration}
+		effect_started.emit(id)
 
 
 ## Clear every timed effect when the round ends.
@@ -68,6 +72,7 @@ func _end(id: String) -> void:
 	var state: Dictionary = _active[id]
 	(state.spell as Spell).revert(state.ctx)
 	_active.erase(id)
+	effect_ended.emit(id)
 	queue_redraw()
 
 
@@ -129,13 +134,7 @@ func _draw() -> void:
 	var rect: Rect2 = tower.get_play_rect()
 	var piece: ControlledPiece = tower.current_piece()
 	var center: Vector2 = piece.position + Vector2.ONE * Grid.CELL if piece != null else rect.get_center()
-	var cfg: Dictionary = (_active["darkness"].ctx as SpellContext).config
-	var radius: float = float(cfg.get("radius_cells", 2.5)) * Grid.CELL
-	var hole := Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0)
-	var shade := Color(0, 0, 0, float(cfg.get("opacity", 0.88)))
-	for r: Rect2 in [Rect2(rect.position, Vector2(rect.size.x, hole.position.y - rect.position.y)),
-			Rect2(Vector2(rect.position.x, hole.end.y), Vector2(rect.size.x, rect.end.y - hole.end.y)),
-			Rect2(Vector2(rect.position.x, hole.position.y), Vector2(hole.position.x - rect.position.x, hole.size.y)),
-			Rect2(Vector2(hole.end.x, hole.position.y), Vector2(rect.end.x - hole.end.x, hole.size.y))]:
-		if r.size.x > 0.0 and r.size.y > 0.0:
-			draw_rect(r, shade)
+	if material == null:
+		material = DarknessOverlay.make_material()
+	DarknessOverlay.update(material as ShaderMaterial, center, (_active["darkness"].ctx as SpellContext).config)
+	draw_rect(DarknessOverlay.cover_rect(rect), Color.BLACK)
