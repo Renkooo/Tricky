@@ -92,6 +92,33 @@ static func mode_name(id: String) -> String:
 	return t if t != key else id.replace("_", " ").capitalize()
 
 
+## Translated difficulty name ("easy" -> "Easy"); unknown ids are prettified.
+static func difficulty_name(id: String) -> String:
+	var key := "DIFF_" + id.to_upper()
+	var t: String = TranslationServer.translate(key)
+	return t if t != key else id.replace("_", " ").capitalize()
+
+
+## One-line match info: "[Level N: Name  ·  ]Mode  ·  Difficulty[  ·  Round X / Y]" (round only when rounds > 1).
+static func info_line(mode_id: String, difficulty_id: String, round_index: int, rounds: int, level: Dictionary = {}) -> String:
+	var parts: PackedStringArray = []
+	if not level.is_empty():
+		parts.append(TranslationServer.translate("HUD_LEVEL") % [int(level.get("order", 0)), str(level.get("name", ""))])
+	parts.append(mode_name(mode_id))
+	if difficulty_id != "":
+		parts.append(difficulty_name(difficulty_id))
+	if rounds > 1:
+		parts.append(TranslationServer.translate("HUD_ROUND") % [round_index, rounds])
+	return "  ·  ".join(parts)
+
+
+## Short readable key name for a keycode ("J", "Space", "Left"); "" for none.
+static func key_label(keycode: int) -> String:
+	if keycode <= 0:
+		return ""
+	return OS.get_keycode_string(keycode as Key)
+
+
 ## Display name of a chaos event: `name` from chaos_list.json, else the prettified id.
 static func event_name(id: String, list: Dictionary = {}) -> String:
 	for e: Variant in list.get("events", []):

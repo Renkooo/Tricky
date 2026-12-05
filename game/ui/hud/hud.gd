@@ -7,6 +7,7 @@ extends Control
 var scene: MatchScene  ## set by MatchScene before add_child
 
 var _bar_label: Label
+var _info: Label  ## mode / difficulty / round (or campaign level)
 var _ticks: Label  ## spell milestone progress (piece-limit modes): filled = reached
 var _count: Label
 var _modehud: ModeHud
@@ -38,6 +39,11 @@ func _ready() -> void:
 	rows.add_theme_constant_override("separation", 0)
 	bar.add_child(rows)
 	rows.add_child(_bar_label)
+	_info = UiKit.label("", &"HudLabel")
+	_info.add_theme_font_size_override("font_size", 18)
+	_info.add_theme_color_override("font_color", Color("cfc3a5"))
+	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rows.add_child(_info)
 	_ticks = UiKit.label("", &"HudLabel")
 	_ticks.add_theme_font_size_override("font_size", 20)
 	_ticks.add_theme_color_override("font_color", SpellLineOverlay.COLOR)
@@ -70,7 +76,9 @@ func _process(delta: float) -> void:
 	if scene.mode == null or tower == null:
 		return
 	var state: Dictionary = scene.mode.get_hud_state(Match.local_player_id)
-	var parts: PackedStringArray = [tr("HUD_ROUND") % [Match.round_index, Match.rounds]]
+	var parts: PackedStringArray = []
+	var level: Dictionary = CampaignRunner.level(CampaignRunner.current_level_id) if CampaignRunner.is_campaign_round() else {}
+	_info.text = HudFormat.info_line(Match.mode_id, Match.difficulty_id, Match.round_index, Match.rounds, level)
 	var rest: Dictionary = state.duplicate()  # goal_rows already shows pieces_left / score
 	rest.erase("pieces_left")
 	rest.erase("score")
