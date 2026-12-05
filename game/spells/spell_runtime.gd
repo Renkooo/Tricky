@@ -18,6 +18,14 @@ var _scaffold: Array[StaticBody2D] = []
 func setup(p_tower: Tower) -> void:
 	tower = p_tower
 	z_index = 10
+	if not Match.phase_changed.is_connected(_on_phase_changed):
+		Match.phase_changed.connect(_on_phase_changed)
+
+
+## All timed effects (darkness overlay included) end with the round, so the end view is clear.
+func _on_phase_changed(phase: int) -> void:
+	if phase in [Match.Phase.ROUND_END, Match.Phase.MATCH_END, Match.Phase.LOBBY]:
+		clear_effects()
 
 
 ## Apply a catalog entry; the same timed effect reverts then refreshes its duration.
@@ -37,6 +45,7 @@ func apply_spell(entry: Dictionary, params: Dictionary, strength: float) -> void
 func clear_effects() -> void:
 	for id: String in _active.keys():
 		_end(id)
+	queue_redraw()
 
 
 func _exit_tree() -> void:

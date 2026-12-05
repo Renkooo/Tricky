@@ -74,3 +74,20 @@ func test_new_round_disconnects_old_spell_system() -> void:
 	assert_ne(scene.spells, first)
 	assert_false(Net.match_sync.spell_applied.is_connected(first._apply_effect))
 	Match.reset()
+
+
+func test_darkness_ends_with_round_and_cover_is_huge() -> void:
+	var tower := Tower.new()
+	add_child_autofree(tower)
+	tower.setup(0, Registry.maps["race_meadow_narrow"], RuleSet.new(), 123)
+	var runtime := SpellRuntime.new()
+	tower.add_child(runtime)
+	runtime.setup(tower)
+	runtime.apply_spell(Registry.spells["darkness"], {}, 1.0)
+	assert_true(runtime._active.has("darkness"))
+	var play: Rect2 = tower.get_play_rect()
+	var view := Rect2(play.get_center(), Vector2.ZERO).grow(Grid.CELL * 33.0 * 2.0)
+	view = view.merge(play.grow(Grid.CELL * 40.0))
+	assert_true(DarknessOverlay.cover_rect(play).encloses(view))
+	Match.phase_changed.emit(Match.Phase.ROUND_END)
+	assert_false(runtime._active.has("darkness"))
