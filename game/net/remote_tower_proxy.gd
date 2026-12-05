@@ -57,7 +57,7 @@ func get_settled_pieces() -> Array[RemotePieceInfo]:
 		var pieces: Dictionary = _view.latest_pieces()
 		for id: int in pieces:
 			if pieces[id].kind >= 0:
-				_cache.append(RemotePieceInfo.new(id, pieces[id].top))
+				_cache.append(RemotePieceInfo.from_snapshot(id, pieces[id]))
 				seen[id] = true
 		for id: int in _reported:
 			if not seen.has(id):

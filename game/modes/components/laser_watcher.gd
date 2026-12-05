@@ -64,7 +64,7 @@ func touches(top: float, shift: int = 0) -> bool:
 
 ## True when a piece has cells on both sides of a vertical laser (beyond the tilt tolerance).
 func crosses(piece: Object) -> bool:
-	if _cols.is_empty() or not piece.has_method("cell_centers_px"):  # remote piece infos: no extents yet
+	if _cols.is_empty() or not piece.has_method("cell_centers_px"):  # reported-only remote infos: no geometry
 		return false
 	var lo: float = INF
 	var hi: float = -INF
