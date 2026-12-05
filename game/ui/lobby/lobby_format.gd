@@ -41,6 +41,27 @@ static func slot_row(index: int, slot: Dictionary, my_peer: int) -> String:
 	return s + ("   [READY]" if slot.ready else "   [not ready]")
 
 
+## Name column of a lobby row: "1. Ann (host) (you)".
+static func slot_name(index: int, slot: Dictionary, my_peer: int) -> String:
+	if slot.is_empty():
+		return "%d. (empty)" % (index + 1)
+	var s: String = "%d. %s" % [index + 1, slot.name]
+	if slot.peer_id == LobbyState.HOST_PEER_ID:
+		s += " (host)"
+	if slot.peer_id == my_peer:
+		s += " (you)"
+	return s
+
+
+## Status column of a lobby row: Bot / Ready / Waiting ("" for an empty slot).
+static func slot_status(slot: Dictionary) -> String:
+	if slot.is_empty():
+		return ""
+	if slot.get("is_bot", false):
+		return TranslationServer.translate("LOBBY_STATUS_BOT")
+	return TranslationServer.translate("LOBBY_STATUS_READY" if slot.ready else "LOBBY_STATUS_WAITING")
+
+
 ## The dictionary for Net.lobby.set_settings().
 static func settings(mode_id: String, map_id: String, difficulty_id: String, rounds: int,
 		spells_enabled: bool = true, disabled_spells: Array[String] = [], extra: Dictionary = {"mode_values": {}}) -> Dictionary:

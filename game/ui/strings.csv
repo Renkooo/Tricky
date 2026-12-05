@@ -63,7 +63,15 @@ LOBBY_INVITE_STEAM_FAILED,Could not open Steam invites: %s
 LOBBY_INVITE_STEAM_OVERLAY,Enable the Steam Overlay to invite friends or share the lobby ID.
 LOBBY_JOIN_HINT,"Friends join with this IP (Tailscale recommended):
 %s"
+LOBBY_ADD_BOT,+ Add bot
+LOBBY_PLAYERS,Players (%d/%d)
 LOBBY_READY,Ready
+LOBBY_SETTINGS,Match settings
+LOBBY_STATUS_BOT,Bot
+LOBBY_STATUS_READY,Ready
+LOBBY_STATUS_WAITING,Waiting
+LOBBY_UNREADY,Not ready
+LOBBY_STEAM_ID,Steam lobby ID: %d
 LOBBY_TITLE,Lobby
 MAIN_MENU,Main menu
 MAP,Map
@@ -100,6 +108,9 @@ ONLINE_JOIN_IP,Join: host IP
 ONLINE_JOIN_STEAM,Join Steam lobby
 ONLINE_LAN,LAN / direct IP
 ONLINE_PLAYING_AS,Playing as: %s (change in Settings > Profile)
+ONLINE_PLAYING_AS_STEAM,Playing as: %s (your Steam name)
+ONLINE_STEAM_SECTION,Steam
+MENU_STEAM_USER,Steam: %s
 ONLINE_STEAM_INVITE,Steam invite
 ONLINE_STEAM_INVITE_BUSY,Leave your current game before joining a Steam invite.
 ONLINE_STEAM_JOIN_HINT,Enter a lobby ID or accept an invite in Steam.
@@ -139,6 +150,8 @@ TAB_PROFILE,Profile
 TAB_VIDEO,Video
 TRAINING,Training
 VIDEO_FULLSCREEN,Fullscreen
+VIDEO_FPS_LIMIT,FPS limit
+VIDEO_FPS_UNLIMITED,Unlimited
 VIDEO_SHAKE,Screen shake
 VIDEO_UI_SCALE,UI scale
 VIDEO_VSYNC,VSync
@@ -146,10 +159,6 @@ YOU,You
 CUSTOM_RULES,Custom rules
 CUSTOM_RULES_EDIT,Edit custom rules...
 DIFF_CUSTOM,Custom
-PRESET_DELETE,Delete
-PRESET_LOAD,Load
-PRESET_NAME,Preset name
-PRESET_SAVE,Save
 PROFILE_COLOR,Accent colour
 PROFILE_SKIN,Block style
 CAMPAIGN_L01_INTRO,Stack pieces until your tower touches the finish line.
