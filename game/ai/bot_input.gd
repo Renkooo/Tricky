@@ -78,7 +78,7 @@ func _process(delta: float) -> void:
 		BotCaster.cast(self, _rng, _profile)
 		_cast_delay = float(_common.cast_interval_s) + _rng.randf() * float(_common.cast_jitter_s)
 	var piece: ControlledPiece = tower.current_piece(slot)
-	if piece == null:
+	if piece == null or tower.hold_paused:  # finish-line hold: no moves
 		return
 	if piece.id != _piece_id:
 		_piece_id = piece.id

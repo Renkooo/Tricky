@@ -32,6 +32,7 @@ func connect_sync() -> void:
 
 ## Everybody: laser line on the remote towers. Host: HUD states to the clients.
 func tick(delta: float) -> void:
+	_apply_hold_pause()
 	if not Match.online:
 		return
 	for id in _scene.views:
@@ -44,6 +45,16 @@ func tick(delta: float) -> void:
 		for id in Match.player_ids:
 			states[id] = _scene.mode.get_hud_state(id)
 		Net.match_sync.send_hud(states)
+
+
+## Finish-line hold (#28): a holding player's falling piece is frozen. The host's mode decides;
+## clients read the same flag from the mirrored HUD state (5 Hz, so a client pauses <= 0.2 s late).
+func _apply_hold_pause() -> void:
+	var playing: bool = Match.phase == Match.Phase.PLAYING
+	for id: int in _scene.towers:
+		var t: Tower = _scene.towers[id]
+		if is_instance_valid(t):
+			t.set_hold_paused(playing and bool(_scene.mode.get_hud_state(id).get("holding", false)))
 
 
 func _on_settled(pid: int, piece: int, top: float) -> void:

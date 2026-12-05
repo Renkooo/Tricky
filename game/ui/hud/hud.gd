@@ -27,6 +27,9 @@ func _ready() -> void:
 	var bar_spells := SpellBar.new()
 	bar_spells.scene = scene
 	add_child(bar_spells)
+	var hold := HoldCountdown.new()
+	hold.scene = scene
+	add_child(hold)
 	var bar := PanelContainer.new()
 	bar.theme_type_variation = &"HudPanel"
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE

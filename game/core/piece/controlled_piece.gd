@@ -29,6 +29,7 @@ var _lock: float = 0.0
 var _lock_resets: int = 0
 var _done: bool = false
 var fall_multiplier: float = 1.0
+var paused: bool = false  ## finish-line hold (#28): frozen in place, no fall / moves / drop
 var _ghost_y: float = INF  # absolute y (parent space) of the hard-drop spot, INF = none
 var _ghost_timer: float = 0.0
 var _proxy: FallingProxy
@@ -74,7 +75,7 @@ func _update_drop_speed(delta: float) -> void:
 
 ## Apply a PlayerInput.Cmd (other commands are ignored here).
 func apply_command(cmd: int) -> void:
-	if _done:
+	if _done or paused:
 		return
 	match cmd:
 		PlayerInput.Cmd.MOVE_L_HALF: _try_move(-Grid.HALF_CELL)
@@ -90,14 +91,14 @@ func apply_command(cmd: int) -> void:
 
 ## Move instantly to contact and land (no-op if the RuleSet forbids hard drop).
 func hard_drop() -> void:
-	if _done or not _rules.hard_drop:
+	if _done or paused or not _rules.hard_drop:
 		return
 	_fall(MAX_DROP_CELLS * Grid.CELL)
 	_land()
 
 
 func _physics_process(delta: float) -> void:
-	if _done or is_queued_for_deletion():  # removed this frame (drop line, spell): never land
+	if _done or paused or is_queued_for_deletion():  # removed this frame (drop line, spell): never land
 		return
 	_update_drop_speed(delta)
 	_tilt = move_toward(_tilt, 0.0, deg_to_rad(Tuning.fx_nudge_tilt_deg) / maxf(Tuning.fx_nudge_tilt_time, 0.001) * delta)
