@@ -8,5 +8,5 @@
   "max_players": 10,
   "teams": false,
   "spells_default": true,
-  "defaults": { "lives": 3, "crumble_interval_s": 30, "lowest_interval_s": 45 }
+  "defaults": { "lives": 3, "lives_cooldown_s": 1.0, "crumble_interval_s": 30, "lowest_interval_s": 45 }
 }

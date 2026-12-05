@@ -4,6 +4,7 @@ extends GameMode
 ## A piece is "used" once it settled or dropped (each piece id counts once). First player to use
 ## all pieces wins, or the last one alive; solo: use them all or lose when out of lives.
 ## Each drop = -1 life (also a settled piece that later falls off).
+## After a lost life further drops are free for `lives_cooldown_s` (default 1.0): a collapse = 1 life.
 
 var _lives := LivesComponent.new()
 var _budget: int = 0
@@ -14,11 +15,16 @@ var _winner: int = -1
 
 func setup(match_ctx: MatchContext) -> void:
 	super(match_ctx)
-	_lives.setup(ctx.player_ids, ctx.get_int("lives"))
+	_lives.setup(ctx.player_ids, ctx.get_int("lives"), float(ctx.mode_values.get("lives_cooldown_s", 1.0)))
 	_budget = ctx.get_int("pieces")
 	for id in ctx.player_ids:
 		_used[id] = {}
 	_lives.out_of_lives.connect(_on_out)
+
+
+func on_tick(delta: float) -> void:
+	super(delta)
+	_lives.tick(delta)
 
 
 func on_piece_settled(player_id: int, piece_id: int) -> void:
@@ -36,7 +42,7 @@ func on_piece_dropped(player_id: int, piece_id: int) -> void:
 
 func on_player_left(player_id: int) -> void:
 	while not finished and _lives.is_alive(player_id):
-		_lives.lose_life(player_id)
+		_lives.lose_life(player_id, true)
 
 
 func get_hud_state(player_id: int) -> Dictionary:
