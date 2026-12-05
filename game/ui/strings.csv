@@ -183,14 +183,6 @@ RESULTS_COL_CUPS,Cups
 RESULTS_COL_CUPS_TOTAL,Cups total
 FEED_USED,%s used %s
 FEED_CAST_ALL,%s cast %s on everyone
-HUD_SLOT_LIGHT,[%s] LIGHT
-HUD_SLOT_DARK,[%s] DARK
-HUD_SLOT_EMPTY,Empty
-HUD_HITS_ALL,Hits everyone
-HUD_SAB_ITEM,[%s] ITEM
-HUD_SAB_SEND,[%s] SEND
-HUD_SAB_POINTS_N,%d points
-HUD_SAB_COST,Costs %d
 SPELLN_anchor,Anchor
 SPELLN_scaffold,Scaffold
 SPELLN_slow_time,Slow time
