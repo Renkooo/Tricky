@@ -72,8 +72,8 @@ func test_shift_up_keeps_stack_together() -> void:
 	_tower.shift_up(1)
 	await wait_seconds(2.0)
 	var pieces: Array[SettledPiece] = _tower.get_settled_pieces()
-	assert_eq(pieces.size(), before.size())
-	for i in pieces.size():
+	assert_gte(pieces.size(), before.size(), "none lost (the next piece may have landed too)")
+	for i in before.size():
 		var d: Vector2 = pieces[i].global_position - (before[i] + Vector2(0, -Grid.CELL))
 		assert_lt(d.length(), 2.0, "piece %d drifted %s" % [i, d])
 	assert_eq(_tower.shift_cells, 1)
@@ -109,8 +109,8 @@ func test_shift_up_on_dropped_piece_keeps_stack() -> void:
 		if shifted_at < 0 and _tower.shift_cells == 1:
 			shifted_at = f
 	assert_eq(_tower.shift_cells, 1, "piece_dropped fired")
-	assert_eq(_tower.get_settled_pieces().size(), pieces.size(), "no settled piece lost")
-	for i in pieces.size():
+	assert_gte(_tower.get_settled_pieces().size(), pieces.size(), "no settled piece lost")  # the next piece may have landed too (lower spawn)
+	for i in before.size():
 		var d: Vector2 = pieces[i].global_position - (before[i] + Vector2(0, -Grid.CELL))
 		assert_lt(d.length(), 2.0, "piece %d world drift %s" % [i, d])
 		assert_lt(pieces[i].linear_velocity.length(), 20.0)

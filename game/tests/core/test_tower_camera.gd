@@ -113,3 +113,77 @@ func test_whole_tower_fits_with_reserved_margins() -> void:
 func test_whole_short_tower_keeps_normal_scale() -> void:
 	var f: Dictionary = TowerCamera.fit_whole(0.0, -2.0 * C, VIEW, 0.0, 18.7)
 	assert_almost_eq(VIEW.y / float(f["zoom"]), 18.7 * C, 0.01, "a tiny tower is not zoomed in")
+
+
+## Reference-style follow (issue #23): fit_follow(floor_y, high, low, own, viewport, min_width, cells).
+func _view(f: Dictionary) -> Array[float]:  # [visible px, height of the view bottom above the floor at y = 0]
+	var visible: float = VIEW.y / float(f["zoom"])
+	return [visible, -(float(f["center_y"]) + visible * 0.5)]
+
+
+func test_follow_short_tower_rests_on_the_floor() -> void:
+	var v: Array[float] = _view(TowerCamera.fit_follow(0.0, 3.0 * C, 3.0 * C, 3.0 * C, VIEW, 0.0, 20.0))
+	assert_almost_eq(v[0], 20.0 * C, 0.01, "base scale")
+	assert_almost_eq(v[1], 0.0, 0.01, "view bottom on the floor")
+
+
+func test_follow_tall_tower_keeps_highest_block_at_the_anchor() -> void:
+	var h: float = 60.0 * C
+	var v: Array[float] = _view(TowerCamera.fit_follow(0.0, h, h, h, VIEW, 0.0, 20.0))
+	assert_almost_eq(v[0], 20.0 * C, 0.01, "no zoom change")
+	assert_almost_eq((h - v[1]) / v[0], Tuning.camera_tower_anchor, 0.001, "highest block at the anchor height")
+
+
+func test_follow_collapse_moves_the_view_down_at_once() -> void:
+	var tall: Array[float] = _view(TowerCamera.fit_follow(0.0, 60.0 * C, 60.0 * C, 60.0 * C, VIEW, 0.0, 20.0))
+	var low: Array[float] = _view(TowerCamera.fit_follow(0.0, 5.0 * C, 5.0 * C, 5.0 * C, VIEW, 0.0, 20.0))
+	assert_lt(low[1], tall[1], "target drops with the tower, no hold")
+	assert_almost_eq(low[1], 0.0, 0.01)
+
+
+func test_follow_zooms_out_to_show_the_lowest_tower() -> void:
+	var v: Array[float] = _view(TowerCamera.fit_follow(0.0, 60.0 * C, 40.0 * C, 40.0 * C, VIEW, 0.0, 20.0))
+	assert_gt(v[0], 20.0 * C, "towers 20 apart: zoomed out")
+	assert_lte(v[1], 40.0 * C - Tuning.camera_low_margin * 20.0 * C + 0.01, "lowest tower plus its margin visible")
+	assert_gte((60.0 * C - v[1]) / v[0], 0.0)
+	assert_lte(60.0 * C, v[1] + v[0], "highest block visible")
+
+
+func test_follow_zoom_is_bounded_and_own_tower_stays_visible() -> void:
+	var v: Array[float] = _view(TowerCamera.fit_follow(0.0, 300.0 * C, 2.0 * C, 2.0 * C, VIEW, 0.0, 20.0))
+	assert_almost_eq(v[0], 20.0 * C * Tuning.camera_zoom_out_max, 0.01, "capped")
+	assert_lte(v[1], 2.0 * C, "our own tower top is still in view")
+
+
+func test_follow_smoothing_approaches_target_without_overshoot() -> void:
+	var cam := TowerCamera.new()
+	add_child_autofree(cam)
+	cam.frame_follow(0.0, 3.0 * C, 3.0 * C, 3.0 * C, 0.0, VIEW, 0.0, 20.0)  # snaps
+	var y0: float = cam.position.y
+	cam.frame_follow(0.0, 80.0 * C, 80.0 * C, 80.0 * C, 0.0, VIEW, 0.0, 20.0)
+	assert_almost_eq(cam.position.y, y0, 0.001, "no jump")
+	cam._process(0.1)
+	assert_lt(cam.position.y, y0, "moves up")
+	assert_gt(cam.position.y, cam._target_pos.y, "but not past the target")
+
+
+## René 2026-12-05: reference proportions scaled 1/1.5 -> the spawn point is visible from the moment a piece appears.
+func _spawn_visible(high: float, low: float, own: float) -> void:
+	var v: Array[float] = _view(TowerCamera.fit_follow(0.0, high, low, own, VIEW, 0.0, Tuning.camera_local_visible_cells))
+	var spawn: float = own + Tuning.spawn_clearance_cells * C
+	assert_gte(spawn, v[1], "spawn above the view bottom")
+	assert_lte(spawn + 2.0 * C, v[1] + v[0], "spawn (plus a 2-row piece) below the view top")
+
+
+func test_spawn_visible_floor_rest() -> void:
+	_spawn_visible(3.0 * C, 3.0 * C, 3.0 * C)
+	_spawn_visible(0.0, 0.0, 0.0)
+
+
+func test_spawn_visible_tall_tower() -> void:
+	_spawn_visible(80.0 * C, 80.0 * C, 80.0 * C)
+
+
+func test_spawn_visible_zoomed_out_multiplayer() -> void:
+	_spawn_visible(60.0 * C, 40.0 * C, 40.0 * C)  # lowest player
+	_spawn_visible(60.0 * C, 40.0 * C, 60.0 * C)  # leader

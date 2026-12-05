@@ -5,12 +5,12 @@ extends RefCounted
 ## JSON layout: {"section": {"key": value}}  ->  static var `<section>_<key>`.
 
 # --- spawn ---
-static var spawn_clearance_cells: float = 17.0  ## spawn this far above the tower top (capped by the map spawn row)
+static var spawn_clearance_cells: float = 11.3  ## spawn this far above the tower top (capped by the map spawn row)
 # --- camera ---
 static var camera_min_visible_cells: float = 16.0
 static var camera_max_visible_cells: float = 28.0
-static var camera_local_visible_cells: float = 34.0  ## rows visible in the local player's column
-static var camera_opponent_visible_cells: float = 40.0  ## rows visible in opponent columns (smaller scale)
+static var camera_local_visible_cells: float = 27.7  ## rows visible in the local player's column
+static var camera_opponent_visible_cells: float = 32.6  ## rows visible in opponent columns (smaller scale)
 static var camera_local_share: float = 0.6  ## fraction of screen width for the local column
 static var camera_opponent_rows_from_players: int = 7  ## from this many players the opponent columns form a grid of several rows
 static var camera_opponent_max_rows: int = 2  ## most rows of the opponent grid
@@ -18,6 +18,9 @@ static var camera_margin_cells: float = 1.0
 static var camera_headroom_cells: float = 2.0
 static var camera_side_cells: float = 4.0
 static var camera_smooth: float = 5.0
+static var camera_tower_anchor: float = 0.4815  ## tall tower: highest block stays this fraction of the view height above the bottom (reference 20 of 41.54 rows)
+static var camera_low_margin: float = 0.2407  ## view fraction kept free under the lowest tower (reference 10 of 41.54 rows)
+static var camera_zoom_out_max: float = 2.0  ## the view never grows beyond this many times its base height
 static var camera_endgame_margin_cells: float = 1.0  ## spare cells around the whole tower in the round/match-end view
 static var camera_endgame_reserve_top: float = 0.14  ## column height share kept free at the top (result card)
 static var camera_endgame_reserve_bottom: float = 0.08  ## column height share kept free at the bottom (action bar)
