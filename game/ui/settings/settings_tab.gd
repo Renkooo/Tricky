@@ -41,6 +41,17 @@ func add_slider(text: String, lo: float, hi: float, step: float, value: float, o
 	return s
 
 
+## Caption + dropdown row; `on_pick(index)`.
+func add_choice(text: String, items: Array[String], selected: int, on_pick: Callable) -> OptionButton:
+	var o := OptionButton.new()
+	for it in items:
+		o.add_item(it)
+	o.select(selected)
+	o.item_selected.connect(on_pick)
+	box.add_child(UiKit.row(text, o))
+	return o
+
+
 func add_check(text: String, value: bool, on_toggle: Callable) -> CheckBox:
 	var c := CheckBox.new()
 	c.text = text
