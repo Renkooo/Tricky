@@ -5,7 +5,7 @@ extends GutTest
 func test_catalog_sizes() -> void:
 	assert_eq(Cosmetics.characters().size(), 6)
 	assert_eq(Cosmetics.skins().size(), 6)
-	assert_eq(Cosmetics.colors().size(), 8)
+	assert_eq(Cosmetics.colors().size(), 10)
 
 
 func test_json_valid() -> void:
