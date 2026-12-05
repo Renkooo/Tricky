@@ -60,3 +60,35 @@ func test_screens_instantiate_while_hosting() -> void:
 	Net.leave()
 	await wait_process_frames(1)
 	assert_string_contains(lobby._rows[0].text, "(empty)")
+
+
+func test_direct_ip_controls_can_be_shown_or_hidden() -> void:
+	var online := OnlineMenu.new()
+	add_child_autofree(online)
+	var steam_available := Net.get_steam_unavailable_reason().is_empty()
+	assert_eq(online._host_btn.disabled, not steam_available)
+	assert_eq(online._lan.visible, not steam_available)
+	online._lan_toggle.pressed.emit()
+	assert_eq(online._lan.visible, steam_available)
+
+
+func test_manual_steam_join_rejects_noncanonical_lobby_id() -> void:
+	var online := OnlineMenu.new()
+	add_child_autofree(online)
+	online._steam_id.text = "123example"
+	online._steam_id.text_submitted.emit(online._steam_id.text)
+	assert_eq(online._status.text, tr("ONLINE_ERR_STEAM_ID"))
+	assert_false(online._cancel.visible)
+
+
+func test_steam_invite_does_not_replace_an_active_lobby() -> void:
+	var main: Node = load("res://main.tscn").instantiate()
+	add_child_autofree(main)
+	assert_eq(Net.host(TEST_PORT), OK)
+	main.show_lobby()
+	var lobby: Node = main.screen
+	Net.steam_join_requested.emit(123)
+	assert_eq(main.screen, lobby)
+	assert_true(Net.is_host())
+	Net.leave()
+	await wait_process_frames(1)

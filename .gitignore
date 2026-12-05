@@ -3,3 +3,4 @@ export/
 *.translation
 .DS_Store
 .claude/settings.local.json
+/game/addons/godotsteam/

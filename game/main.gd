@@ -18,6 +18,7 @@ func _ready() -> void:
 	Match.phase_changed.connect(_on_phase)
 	Net.lobby.match_starting.connect(start_match)
 	Net.server_lost.connect(_on_server_lost)
+	Net.steam_join_requested.connect(_on_steam_join_requested)
 	Net.lobby.returned_to_lobby.connect(_go_lobby)
 	show_screen(MAIN_MENU)
 
@@ -65,11 +66,22 @@ func show_training_setup() -> void:
 
 
 ## Online screen: name, host / join. On success continues to the lobby.
-func show_online() -> void:
+func show_online() -> OnlineMenu:
 	var s := OnlineMenu.new()
 	s.lobby_entered.connect(show_lobby)
 	s.back_requested.connect(show_screen.bind(MAIN_MENU))
 	_set_screen(s)
+	return s
+
+
+func _on_steam_join_requested(lobby_id: int) -> void:
+	if screen is OnlineMenu:
+		screen.join_steam_lobby(lobby_id)
+		return
+	if Net.is_online() or screen is MatchScene or screen is Results:
+		_show_message(tr("ONLINE_STEAM_INVITE"), tr("ONLINE_STEAM_INVITE_BUSY"))
+		return
+	show_online().join_steam_lobby(lobby_id)
 
 
 func show_lobby() -> void:
@@ -87,9 +99,13 @@ func _leave_online() -> void:
 
 func _on_server_lost(reason: String) -> void:
 	_leave_online()
+	_show_message("Disconnected", "Connection to the host was lost: %s" % reason)
+
+
+func _show_message(title: String, message: String) -> void:
 	var d := AcceptDialog.new()
-	d.title = "Disconnected"
-	d.dialog_text = "Connection to the host was lost: %s" % reason
+	d.title = title
+	d.dialog_text = message
 	d.confirmed.connect(d.queue_free)
 	d.canceled.connect(d.queue_free)
 	add_child(d)

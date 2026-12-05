@@ -1,14 +1,16 @@
 extends Node
 ## Network facade: host/join/leave, peers, version handshake, dev latency/loss simulation.
-## ENet over UDP. Host = peer id 1 (also a player). Lobby logic lives in `lobby` (net/lobby.gd).
+## Steam P2P or direct ENet. Host = peer id 1 (also a player).
 ## Handshake: client connects -> sends (version, name) -> host replies `_welcome` or `_rejected(reason)`.
 
-signal connected  ## client: handshake accepted by the host
+signal connected  ## client handshake accepted or Steam lobby hosting started
 signal connection_failed(reason: String)
 signal peer_joined(id: int)  ## host: a client passed the handshake
 signal peer_left(id: int)  ## host: an accepted client left
 signal server_lost(reason: String)  ## client: connection to the host was lost after connecting
+signal steam_join_requested(lobby_id: int)
 
+const SteamSession = preload("res://net/steam_session.gd")
 const PORT := 7777
 const MAX_PLAYERS := 10
 const HOST_ID := 1
@@ -16,12 +18,16 @@ const CONNECT_TIMEOUT_S := 8.0
 const KICK_DELAY_S := 0.3  ## lets the reject message reach the peer before disconnecting it
 const DEFAULT_NAME := "Player"
 
-enum State { OFFLINE, HOSTING, CONNECTING, CONNECTED }
+enum State { OFFLINE, HOSTING, CONNECTING, CONNECTED, STEAM_STARTING }
 
 var game_version: String = str(ProjectSettings.get_setting("application/config/version", "0"))
 var player_name: String = DEFAULT_NAME
 ## Non-empty = the host rejects new peers with this reason (lobby sets it while a match runs).
-var join_lock: String = ""
+var join_lock: String = "":
+	set(value):
+		join_lock = value
+		if is_host() and is_steam():
+			_steam.set_joinable(value.is_empty())
 var lobby: NetLobby
 var match_sync: MatchSync  ## gameplay RPC hub (net/match_sync.gd), /root/Net/Sync
 var tower_sync: TowerSync  ## snapshots (net/tower_sync.gd), /root/Net/TowerSync
@@ -31,6 +37,8 @@ var traffic := NetTraffic.new()
 var _state: State = State.OFFLINE
 var _names: Dictionary[int, String] = {}  ## accepted remote peers (host side)
 var _attempt: int = 0
+var _steam := SteamSession.new()
+var _using_steam: bool = false
 
 
 func _ready() -> void:
@@ -50,6 +58,11 @@ func _ready() -> void:
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	_steam.host_started.connect(_on_steam_host_started)
+	_steam.client_started.connect(_start_client)
+	_steam.failed.connect(_on_steam_failed)
+	_steam.join_requested.connect(steam_join_requested.emit)
+	add_child(_steam)
 
 
 func is_host() -> bool:
@@ -87,16 +100,52 @@ func set_sim(p_latency_ms: int, p_loss_pct: float) -> void:
 	traffic.set_sim(p_latency_ms, p_loss_pct)
 
 
+func get_steam_unavailable_reason() -> String:
+	return _steam.unavailable_reason()
+
+
+func is_steam() -> bool:
+	return _using_steam
+
+
+func get_steam_lobby_id() -> int:
+	return _steam.lobby_id
+
+
+func can_invite_steam_friends() -> bool:
+	return is_steam() and is_host() and join_lock.is_empty() and _steam.can_invite()
+
+
+func invite_steam_friends() -> Error:
+	return _steam.invite() if can_invite_steam_friends() else ERR_UNAVAILABLE
+
+
+## Both Steam entry points finish through connected or connection_failed.
+func host_steam() -> Error:
+	leave()
+	var err: Error = _steam.host(MAX_PLAYERS, game_version)
+	if err == OK:
+		_using_steam = true
+		_state = State.STEAM_STARTING
+	return err
+
+
+func join_steam(lobby_id: int) -> Error:
+	leave()
+	var err: Error = _steam.join(lobby_id, game_version)
+	if err == OK:
+		_using_steam = true
+		_state = State.STEAM_STARTING
+	return err
+
+
 func host(port: int = PORT) -> Error:
 	leave()
 	var peer := ENetMultiplayerPeer.new()
 	var err: Error = peer.create_server(port, MAX_PLAYERS)
 	if err != OK:
 		return err
-	multiplayer.multiplayer_peer = peer
-	_state = State.HOSTING
-	join_lock = ""
-	lobby.reset_as_host()
+	_start_host(peer)
 	return OK
 
 
@@ -109,18 +158,45 @@ func join(ip: String, port: int = PORT) -> Error:
 	var err: Error = peer.create_client(ip.strip_edges(), port)
 	if err != OK:
 		return err
-	multiplayer.multiplayer_peer = peer
-	_state = State.CONNECTING
-	_attempt += 1
-	get_tree().create_timer(CONNECT_TIMEOUT_S).timeout.connect(_on_connect_timeout.bind(_attempt))
+	_start_client(peer)
 	return OK
 
 
+func _start_host(peer: MultiplayerPeer) -> void:
+	_state = State.HOSTING
+	multiplayer.multiplayer_peer = peer
+	join_lock = ""
+	lobby.reset_as_host()
+
+
+func _start_client(peer: MultiplayerPeer) -> void:
+	_state = State.CONNECTING
+	multiplayer.multiplayer_peer = peer
+	_attempt += 1
+	get_tree().create_timer(CONNECT_TIMEOUT_S).timeout.connect(_on_connect_timeout.bind(_attempt))
+
+
+func _on_steam_host_started(peer: MultiplayerPeer) -> void:
+	_start_host(peer)
+	connected.emit()
+
+
+func _on_steam_failed(reason: String) -> void:
+	if _state == State.STEAM_STARTING:
+		leave()
+		connection_failed.emit(reason)
+
+
 func leave() -> void:
-	if multiplayer.multiplayer_peer != null:
-		multiplayer.multiplayer_peer.close()
-		multiplayer.multiplayer_peer = null
+	var peer: MultiplayerPeer = multiplayer.multiplayer_peer
+	if is_steam() and is_host():
+		_steam.set_joinable(false)
 	_state = State.OFFLINE
+	_using_steam = false
+	if peer != null:
+		multiplayer.multiplayer_peer = null
+		peer.close()
+	_steam.leave()
 	_attempt += 1  # invalidates a pending connect timeout
 	_names.clear()
 	traffic.clear()
@@ -145,7 +221,7 @@ func send_unreliable(node: Node, method: StringName, to_peer: int, args: Array =
 
 
 ## Bandwidth of the unreliable traffic (snapshots, HUD states): {tx_bps, rx_bps, tx_total, rx_total}
-## in bytes (payload, ENet / UDP headers not counted). For a future F1 panel.
+## in bytes of application payload. For a future F1 panel.
 func stats() -> Dictionary:
 	return traffic.stats()
 
@@ -191,6 +267,10 @@ func _hello(version: String, p_name: String) -> void:
 	if _names.has(id):
 		return
 	var reason: String = _reject_reason(version)
+	if is_steam():
+		var steam_id: int = multiplayer.multiplayer_peer.call("get_steam_id_for_peer_id", id)
+		if not _steam.has_member(steam_id):
+			reason = "Join the Steam lobby before connecting to its host."
 	if not reason.is_empty():
 		_rejected.rpc_id(id, reason)
 		get_tree().create_timer(KICK_DELAY_S).timeout.connect(_kick.bind(id))
@@ -227,14 +307,18 @@ func _on_connected_to_server() -> void:
 
 func _on_connection_failed() -> void:
 	if _state == State.CONNECTING:
+		var reason: String = "Could not reach the Steam host." if is_steam() else \
+			"Could not reach the host. Check the IP, port and that the host is running."
 		leave()
-		connection_failed.emit("Could not reach the host. Check the IP, port and that the host is running.")
+		connection_failed.emit(reason)
 
 
 func _on_connect_timeout(attempt: int) -> void:
 	if attempt == _attempt and _state == State.CONNECTING:
+		var reason: String = "Connection to the Steam host timed out." if is_steam() else \
+			"Connection timed out after %d s. Check the IP, port and firewall." % int(CONNECT_TIMEOUT_S)
 		leave()
-		connection_failed.emit("Connection timed out after %d s. Check the IP, port and firewall." % int(CONNECT_TIMEOUT_S))
+		connection_failed.emit(reason)
 
 
 func _on_server_disconnected() -> void:
@@ -243,7 +327,8 @@ func _on_server_disconnected() -> void:
 		leave()
 		if was_connected:
 			server_lost.emit("Connection to the host was lost.")
-		# while CONNECTING, `_rejected` or the timeout reports the reason
+		else:
+			connection_failed.emit("The host disconnected before accepting the connection.")
 
 
 func _on_peer_disconnected(id: int) -> void:

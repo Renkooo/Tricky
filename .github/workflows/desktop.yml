@@ -6,6 +6,11 @@ on:
     branches: ['**']
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      steam_playtest:
+        description: Include the Steam Spacewar test integration
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,6 +48,10 @@ jobs:
       - name: Validate release tag and install Godot
         run: python .github/scripts/desktop_ci.py setup ${{ matrix.target }}
 
+      - name: Install pinned GodotSteam
+        if: github.event_name == 'workflow_dispatch' && inputs.steam_playtest
+        run: python .github/scripts/install_godotsteam.py
+
       - name: Test and export (Linux/macOS)
         if: runner.os != 'Windows'
         shell: bash
@@ -58,7 +67,7 @@ jobs:
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: tricky-${{ matrix.target }}
+          name: tricky-${{ matrix.target }}${{ inputs.steam_playtest && '-steam-playtest' || '' }}
           path: export/Tricky_v*_${{ matrix.archive }}.zip
           compression-level: 0
           if-no-files-found: error

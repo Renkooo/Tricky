@@ -25,6 +25,11 @@ TARGETS = {
         "macos.zip", "Mac", "Tricky.app/Contents/MacOS/Tricky",
     ),
 }
+STEAM_LIBRARIES = {
+    "linux": ("libgodotsteam.linux.template_release.x86_64.so", "libsteam_api.so"),
+    "windows": ("libgodotsteam.windows.template_release.x86_64.dll", "steam_api64.dll"),
+    "macos": ("libgodotsteam.macos.template_release.universal.dylib", "libsteam_api.dylib"),
+}
 
 
 def project_version():
@@ -107,6 +112,15 @@ def smoke(target):
         entry = package.getinfo(executable)
         guide = "HOW_TO_PLAY.txt" if target == "macos" else "Tricky/HOW_TO_PLAY.txt"
         package.getinfo(guide)
+        if Path("game/addons/godotsteam/godotsteam.gdextension").is_file():
+            license_file = (
+                "GodotSteam-LICENSE.md" if target == "macos" else "Tricky/GodotSteam-LICENSE.md"
+            )
+            package.getinfo(license_file)
+            filenames = {Path(name).name for name in package.namelist()}
+            for library in STEAM_LIBRARIES[target]:
+                if library not in filenames:
+                    raise SystemExit(f"Missing GodotSteam library: {library}")
         if target != "windows" and not entry.external_attr >> 16 & stat.S_IXUSR:
             raise SystemExit(f"Non-executable archive entry: {executable}")
 

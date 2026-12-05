@@ -56,6 +56,11 @@ HUD_TILT,TILT %s %.0f° %.1f s
 HUD_WIND,WIND %s %.1f s
 HUD_WITH,With: %s
 LEAVE,Leave
+LOBBY_COPIED_STEAM_ID,Copied Steam lobby ID %d.
+LOBBY_COPY_STEAM_ID,Copy Steam lobby ID
+LOBBY_INVITE_STEAM,Invite Steam friends
+LOBBY_INVITE_STEAM_FAILED,Could not open Steam invites: %s
+LOBBY_INVITE_STEAM_OVERLAY,Enable the Steam Overlay to invite friends or share the lobby ID.
 LOBBY_JOIN_HINT,"Friends join with this IP (Tailscale recommended):
 %s"
 LOBBY_READY,Ready
@@ -87,10 +92,18 @@ ONLINE_ERR_FAILED,Connection failed: %s
 ONLINE_ERR_HOST,Cannot host on port %d: %s
 ONLINE_ERR_IP,Enter the host's IP address.
 ONLINE_ERR_PORT,Port must be a number from 1 to 65535.
-ONLINE_HOST,Host game
-ONLINE_JOIN,Join game
+ONLINE_ERR_STEAM_ID,Enter a valid Steam lobby ID.
+ONLINE_HOST,Host via IP
+ONLINE_HOST_STEAM,Host on Steam
+ONLINE_JOIN,Join via IP
 ONLINE_JOIN_IP,Join: host IP
+ONLINE_JOIN_STEAM,Join Steam lobby
+ONLINE_LAN,LAN / direct IP
 ONLINE_PLAYING_AS,Playing as: %s (change in Settings > Profile)
+ONLINE_STEAM_INVITE,Steam invite
+ONLINE_STEAM_INVITE_BUSY,Leave your current game before joining a Steam invite.
+ONLINE_STEAM_JOIN_HINT,Enter a lobby ID or accept an invite in Steam.
+ONLINE_STEAM_LOBBY_ID,Steam lobby ID
 ONLINE_TITLE,Play online
 OPT_BASE_GOAL,Base goal
 OPT_TEAM_SIZE,Team size

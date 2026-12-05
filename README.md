@@ -4,7 +4,7 @@ Fyzikálna párty hra: skladaj padajúce kocky do čo najstabilnejšej veže. Hr
 
 ## Inštalácia
 
-Stiahni si najnovšiu verziu z [Releases](https://github.com/Renkooo/Tricky/releases/latest) a rozbaľ ju. Nič iné netreba inštalovať.
+Stiahni si najnovšiu verziu z [Releases](https://github.com/Renkooo/Tricky/releases/latest) a rozbaľ ju.
 
 **Windows** (64-bit): spusti `Tricky.exe`. Ak sa ukáže „Windows protected your PC“, klikni na *More info → Run anyway*.
 
@@ -21,6 +21,8 @@ Aplikácia nie je podpísaná vývojárskym certifikátom, preto sa systém pýt
 ## Vývoj a zostavenie
 
 Otvor `game/project.godot` v štandardnej verzii Godot 4.7.2 alebo spusti `godot --path game` z koreňa repozitára po prvom importe projektu. Na export nainštaluj aj exportné šablóny pre tú istú verziu Godotu.
+
+Pre Steam multiplayer v editore alebo pri lokálnom exporte spusti z koreňa repozitára `python .github/scripts/install_godotsteam.py` pred importom projektu (Python 3.11+ a curl). Pre testovacie ZIPy spusti workflow **Desktop CI and release** ručne s voľbou `steam_playtest`. Verejné vydania používajú priame IP pripojenie.
 
 - **Linux alebo macOS:** `./build.sh` vytvorí všetky tri ZIP súbory vrátane univerzálneho macOS buildu (Intel aj Apple Silicon). Pre jeden systém zadaj cieľ, napr. `./build.sh linux`.
 - **Windows:** `powershell -File .\build.ps1` vytvorí Windows ZIP.
@@ -71,10 +73,11 @@ Kúzlo získaš, keď sa padajúcou kockou dotkneš čarovnej guľôčky. Na ob�
 
 ## Hra s kamarátmi
 
-1. Všetci musia mať rovnakú verziu hry a byť v jednej sieti: doma na LAN, inak cez [Tailscale](https://tailscale.com).
-2. Hostiteľ zvolí **Play online → Host game** a povolí hru vo firewalle (UDP port 7777).
-3. Ostatní zvolia **Play online**, zadajú IP adresu hostiteľa (pri Tailscale začína `100.`) a kliknú na **Join game**.
-4. Hostiteľ v lobby vyberie režim, mapu, obťažnosť, počet kôl a botov. Keď sú všetci *Ready*, spustí zápas.
+1. V **Play online** použite **LAN / direct IP**. Hráči potrebujú rovnakú verziu hry a spoločnú sieť alebo VPN, napríklad [Tailscale](https://tailscale.com).
+2. Hostiteľ povolí hru vo firewalle (predvolený UDP port 7777). Ostatní zadajú jeho IP adresu.
+3. Hostiteľ v lobby nastaví zápas. Keď sú všetci *Ready*, spustí ho.
+
+V testovacom Steam builde spustite Steam aj Tricky. Hostiteľ zvolí **Host on Steam** a pošle pozvánku alebo skopíruje ID lobby. Ostatní prijmú pozvánku pri otvorenom Tricky alebo vložia ID cez **Join Steam lobby**. Steam počas testu zobrazuje Spacewar (AppID 480).
 
 Ak sa niekto počas zápasu odpojí, nahradí ho bot.
 
