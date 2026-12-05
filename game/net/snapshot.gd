@@ -25,6 +25,7 @@ const PIECE_MIN_BYTES := 9
 const META_BYTES := 3
 const FALLING_BYTES := 8
 const U16_MOD := 65536
+const MAX_PACKET_BYTES := 1100  ## encoded snapshot bound (MTU ~1400 minus RPC / ENet headers)
 
 
 static func _fx(v: float) -> int:
@@ -149,3 +150,34 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 		pieces.append(p)
 	out["pieces"] = pieces
 	return out
+
+
+## Splits a snapshot whose encoding would exceed `max_bytes` into several snapshots with the same header
+## and falling pieces and consecutive seq numbers (each stays under the MTU, docs/04 §2). Only the first
+## part keeps the `full` flag; the others are deltas that merge into it. Returns [snap] when it fits.
+static func split(snap: Dictionary, max_bytes: int = MAX_PACKET_BYTES) -> Array[Dictionary]:
+	var pieces: Array = snap.get("pieces", [])
+	var head: Dictionary = snap.duplicate()
+	head["pieces"] = []
+	var budget: int = max_bytes - encode(head).size()
+	var out: Array[Dictionary] = []
+	var cur: Array = []
+	var used: int = 0
+	for p: Dictionary in pieces:
+		var n: int = PIECE_MIN_BYTES + (META_BYTES if p.get("has_meta", false) else 0)
+		if not cur.is_empty() and used + n > budget:
+			out.append(_part(snap, cur, out.size()))
+			cur = []
+			used = 0
+		cur.append(p)
+		used += n
+	out.append(_part(snap, cur, out.size()))
+	return out
+
+
+static func _part(snap: Dictionary, pieces: Array, index: int) -> Dictionary:
+	var part: Dictionary = snap.duplicate()
+	part["pieces"] = pieces
+	part["seq"] = (int(snap.get("seq", 0)) + index) % U16_MOD
+	part["full"] = bool(snap.get("full", false)) and index == 0
+	return part

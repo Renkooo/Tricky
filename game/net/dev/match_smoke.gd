@@ -303,5 +303,5 @@ func _stack(tower: Tower) -> void:
 
 
 func _finish(code: int, msg: String) -> void:
-	print("[%s] %s" % [_role, msg])
+	print("[%s] %s (max unreliable packet %d B, tx=%.0f rx=%.0f B/s)" % [_role, msg, Net.stats().max_packet, Net.stats().tx_bps, Net.stats().rx_bps])
 	get_tree().quit(code)

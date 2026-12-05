@@ -8,6 +8,8 @@ extends Node
 ## times after a piece first appears, and in every full snapshot.
 
 const SEND_INTERVAL_S := 0.05
+const SEND_INTERVAL_BIG_S := 1.0 / 15.0  ## more than BIG_MATCH players: 15 Hz (bandwidth, docs/04 §2)
+const BIG_MATCH := 6
 const FULL_INTERVAL_S := 2.0
 const META_REPEATS := 3
 
@@ -82,7 +84,7 @@ func _process(delta: float) -> void:
 	if _sources.is_empty() or not Match.online or not Net.is_online():
 		return
 	_acc += delta
-	if _acc < SEND_INTERVAL_S:
+	if _acc < (SEND_INTERVAL_BIG_S if Match.player_ids.size() > BIG_MATCH else SEND_INTERVAL_S):
 		return
 	for pid in _sources:
 		_since_full[pid] += _acc
@@ -90,7 +92,9 @@ func _process(delta: float) -> void:
 		if snap.full:
 			_since_full[pid] = 0.0
 			print_verbose("[tower_sync] full snapshot of player %d: %d pieces" % [pid, snap.pieces.size()])
-		Net.send_unreliable(self, &"_rx_snapshot", 0 if Net.is_host() else Net.HOST_ID, [TowerSnapshot.encode(snap)])
+		for part in TowerSnapshot.split(snap):  # big towers: several packets, each under the MTU
+			_seq[pid] = part.seq
+			Net.send_unreliable(self, &"_rx_snapshot", 0 if Net.is_host() else Net.HOST_ID, [TowerSnapshot.encode(part)])
 	_acc = 0.0
 
 

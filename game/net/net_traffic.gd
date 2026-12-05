@@ -6,6 +6,7 @@ const STATS_WINDOW_S := 1.0
 
 var latency_ms: int = 0
 var loss_pct: float = 0.0
+var max_packet: int = 0  ## largest single unreliable payload sent (bytes), for the MTU bound
 
 var _delayed: Array[Dictionary] = []
 var _tx_total: int = 0
@@ -37,7 +38,8 @@ func clear() -> void:
 	_delayed.clear()
 
 
-func note_tx(bytes: int) -> void:
+func note_tx(bytes: int, packet: int = 0) -> void:
+	max_packet = maxi(max_packet, packet)
 	_tx_total += bytes
 	_win_tx += bytes
 
@@ -48,7 +50,7 @@ func note_rx(bytes: int) -> void:
 
 
 func stats() -> Dictionary:
-	return {"tx_bps": _tx_bps, "rx_bps": _rx_bps, "tx_total": _tx_total, "rx_total": _rx_total}
+	return {"tx_bps": _tx_bps, "rx_bps": _rx_bps, "tx_total": _tx_total, "rx_total": _rx_total, "max_packet": max_packet}
 
 
 ## Updates the bandwidth window; returns the delayed sends that are due now.
