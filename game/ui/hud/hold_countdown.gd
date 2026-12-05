@@ -40,6 +40,6 @@ func _draw() -> void:
 		var big: bool = id == Match.local_player_id
 		var px: int = BIG_PX if big else SMALL_PX
 		var pos := Vector2(r.position.x, r.position.y + r.size.y * (0.35 if big else 0.2) + px * 0.5)
-		var font: Font = ThemeDB.fallback_font
+		var font: Font = get_theme_default_font()  # the game theme font
 		draw_string_outline(font, pos, str(d), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, px, 12, Color.BLACK)
 		draw_string(font, pos, str(d), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, px, Color(1.0, 0.9, 0.3))
