@@ -35,7 +35,7 @@ func _ready() -> void:
 	_add_options("Map", maps, map_selected, maps.find("race_meadow_narrow"))
 	_add_pieces()
 	var acts := HBoxContainer.new()
-	for a in ["crumble", "low_gravity", "ice", "grow", "meteor", "revert"]:
+	for a: String in ["crumble", "low_gravity", "ice", "grow", "meteor", "revert"]:
 		var b := Button.new()
 		b.text = a
 		b.pressed.connect(action_requested.emit.bind(a))
