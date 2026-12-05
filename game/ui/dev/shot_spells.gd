@@ -32,7 +32,9 @@ func _process(delta: float) -> void:
 		_given = true
 		var sp: SpellSystem = (_scene as MatchScene).spells
 		if sp != null:
-			sp.inventory[Match.local_player_id] = {"light": str(_o.light), "dark": str(_o.dark)}
+			var who: Array = sp.inventory.keys() if str(_o.get("all", "0")) == "1" else [Match.local_player_id]
+			for pid: int in who:
+				sp.inventory[pid] = {"light": str(_o.light), "dark": str(_o.dark)}
 			sp.inventory_changed.emit()
 	if not _fed and _t > secs - 1.5:
 		_fed = true

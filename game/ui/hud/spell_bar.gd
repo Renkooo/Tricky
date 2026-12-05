@@ -1,90 +1,71 @@
 class_name SpellBar
 extends Control
-## The local player's spell cards (Light [J] / Dark [K], or sabotage item + points) plus the cast toast
-## feed. Screen space, placed in the bottom-left corner of the local column (clear of the tower and NextPanel).
+## Spell HUD glue: the cast toast feed (top-left of the local column) and the SpellMarks icons it hangs
+## under every player's character (child of the character's HeartsView, so they follow it in the column).
 
 const GAP := 14.0
-const DARK_COLOR := Color("b06ad0")
-const LIGHT_COLOR := Color("f2c14e")
+const BELOW_FEET_PX := 150.0 + 16.0  ## HeartsView sits 150 px above the feet; icons start just under them
 
 var scene: MatchScene  ## set before add_child
-var _light := SpellCard.new()
-var _dark := SpellCard.new()
 var _feed := CastFeed.new()
 
 
 func _ready() -> void:
 	UiKit.fill(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_light.accent = LIGHT_COLOR
-	_dark.accent = DARK_COLOR
-	for n: Control in [_light, _dark, _feed]:
-		add_child(n)
-	_light.visible = false
-	_dark.visible = false
+	add_child(_feed)
 	if scene.spells != null:
 		scene.spells.spell_cast.connect(_on_cast)
 
 
-static func caption(kind: String, key: String) -> String:
-	return TranslationServer.translate("HUD_SLOT_DARK" if kind == "dark" else "HUD_SLOT_LIGHT") % key
-
-
-## Name shown on a slot: the spell, or "Empty".
-static func slot_title(id: String) -> String:
-	return TranslationServer.translate("HUD_SLOT_EMPTY") if id.is_empty() else HudFormat.spell_name(id)
-
-
-## Sabotage item id ("sab_wheel") from the mode's display label ("Wheel"); "" when none is selected.
-static func sabotage_item_id(label: String) -> String:
-	var key: Variant = SabotageMode.LABELS.find_key(label)
-	return "sab_" + str(key) if key != null else ""
-
-
 func _process(_delta: float) -> void:
 	var r: Rect2 = scene.columns.local_rect()
-	var tower: Tower = scene.towers.get(Match.local_player_id)
-	if scene.spells == null or scene.mode == null or tower == null or r.size == Vector2.ZERO:
-		_light.visible = false
-		_dark.visible = false
+	if r.size != Vector2.ZERO:
+		_feed.position = Vector2(r.position.x + GAP, r.position.y + 120.0)
+	if scene.spells == null or scene.mode == null:
 		return
-	var k1: String = HudFormat.key_name("cast_light")
-	var k2: String = HudFormat.key_name("cast_dark")
-	var state: Dictionary = scene.mode.get_hud_state(Match.local_player_id)
-	_light.animate = not state.has("points")
-	_dark.animate = _light.animate
+	var cols: Dictionary = scene.columns.get("_cols")  # no public zoom accessor yet (see report)
+	for id: int in scene.frames:
+		var marks: SpellMarks = _marks_of(scene.frames[id])
+		if marks == null:
+			continue
+		if cols.has(id):
+			marks.set_zoom((cols[id]["cam"] as Camera2D).zoom.x)
+		marks.position = Vector2(-2.0 * (marks.scale.x - 1.0) * SpellMarks.R, BELOW_FEET_PX + SpellMarks.R * marks.scale.x)
+		_update(marks)
+
+
+func _update(marks: SpellMarks) -> void:
+	var pid: int = marks.player_id
+	var state: Dictionary = scene.mode.get_hud_state(pid)
 	if state.has("points"):
-		_show_sabotage(state, k1, k2)
+		var item: String = SpellMarks.sabotage_item_id(str(state.get("selected_item", "")))
+		var cost: int = int(state.get("item_cost", 0))
+		marks.set_sabotage(item, int(state["points"]), item != "" and int(state["points"]) >= cost)
 	else:
-		var bag: Dictionary = scene.spells.inventory_for(Match.local_player_id)
-		_fill_slot(_light, "light", k1, str(bag.light), "")
-		_fill_slot(_dark, "dark", k2, str(bag.dark), tr("HUD_HITS_ALL"))
-	_light.visible = true
-	_dark.visible = true
-	var bottom: float = r.end.y - GAP
-	_dark.position = Vector2(r.position.x + GAP, bottom - SpellCard.SIZE_PX.y)
-	_light.position = _dark.position - Vector2(0, SpellCard.SIZE_PX.y + 8.0)
-	_feed.position = Vector2(r.position.x + GAP, r.position.y + 120.0)
+		var bag: Dictionary = scene.spells.inventory_for(pid)
+		marks.set_spells(str(bag.light), str(bag.dark))
 
 
-func _fill_slot(card: SpellCard, kind: String, key: String, id: String, hint: String) -> void:
-	card.caption = caption(kind, key)
-	card.dim = false
-	card.set_state(id, slot_title(id), hint)
-
-
-func _show_sabotage(state: Dictionary, k1: String, k2: String) -> void:
-	var item: String = sabotage_item_id(str(state.get("selected_item", "")))
-	var cost: int = int(state.get("item_cost", 0))
-	var points: int = int(state.get("points", 0))
-	_light.caption = tr("HUD_SAB_ITEM") % k1
-	_light.dim = false
-	_light.set_state(item, slot_title(item), tr("HUD_SAB_COST") % cost if item != "" else "")
-	_dark.caption = tr("HUD_SAB_SEND") % k2
-	_dark.dim = item == "" or points < cost
-	_dark.set_state(item, tr("HUD_SAB_POINTS_N") % points, tr("HUD_HITS_ALL"))
+## The host's marks node, created on first use; null while the character has no HeartsView yet.
+func _marks_of(host: Node2D) -> SpellMarks:
+	if host.has_meta("spell_marks") and is_instance_valid(host.get_meta("spell_marks")):
+		return host.get_meta("spell_marks")
+	var hearts: Node = host.get_meta("hearts", null)
+	if not is_instance_valid(hearts):
+		return null
+	var marks := SpellMarks.new()
+	marks.player_id = int(host.get_meta("player_id", -1))
+	hearts.add_child(marks)
+	host.set_meta("spell_marks", marks)
+	return marks
 
 
 func _on_cast(caster: int, _id: String) -> void:
-	if caster == Match.local_player_id and scene.spells.sabotage:
-		_dark.flash()
+	if not scene.spells.sabotage:
+		return
+	for host: Node2D in scene.frames.values():
+		if host.has_meta("spell_marks") and is_instance_valid(host.get_meta("spell_marks")):
+			var m: SpellMarks = host.get_meta("spell_marks")
+			if m.player_id == caster:
+				m.flash(0)
