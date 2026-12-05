@@ -3,7 +3,7 @@ extends RefCounted
 ## Editable map model (docs/05 §1). No nodes, no UI. Coordinates: x from left, y from bottom.
 
 const KEY_ORDER: Array[String] = ["format_version", "id", "name", "author", "background", "grid", "modes",
-	"difficulties", "platform", "lines", "spawns", "mode_values", "modifiers"]
+	"difficulties", "platform", "lines", "lasers", "spawns", "mode_values", "modifiers"]
 const DIACRITICS: String = "áäčďéíľĺňóôŕšťúýž"
 const PLAIN: String = "aacdeillnoorstuyz"
 
@@ -12,7 +12,15 @@ var spawns: Array[Vector2i] = []
 var w: int = 10
 var h: int = 40
 var finish: Variant = null  ## int row or null
-var laser: Variant = null
+var lasers: Array[Dictionary] = []  ## [{axis "h"|"v", at int}] (MapLasers); h = row, v = column boundary
+var legacy_lasers: bool = false  ## loaded without a `lasers` key and not edited since: save unchanged (no `lasers` key)
+## First horizontal laser (the old `lines.laser`), null when none. Read-only view of `lasers`.
+var laser: Variant:
+	get:
+		for l: Dictionary in lasers:
+			if l.axis == MapLasers.H:
+				return l.at
+		return null
 var meta: Dictionary = {}  ## every other top-level key (id, name, modes, ...)
 var id_edited: bool = false
 var dirty: bool = false
@@ -29,12 +37,13 @@ static func new_default() -> EditorMap:
 		"mode_values": {}, "modifiers": {"wind": 0.0, "gravity_tilt": 0.0}})
 	m.id_edited = false
 	m.auto_spawns = true
+	m.legacy_lasers = false
 	return m
 
 
 func from_dict(d: Dictionary) -> void:
 	meta = d.duplicate(true)
-	for k: String in ["platform", "grid", "lines", "spawns"]:
+	for k: String in ["platform", "grid", "lines", "lasers", "spawns"]:
 		meta.erase(k)
 	var g: Dictionary = d.get("grid", {})
 	w = int(g.get("w", 10))
@@ -47,7 +56,8 @@ func from_dict(d: Dictionary) -> void:
 		spawns.append(Vector2i(int(s["x"]), int(s["y"])))
 	var ln: Dictionary = d.get("lines", {})
 	finish = null if ln.get("finish") == null else int(ln["finish"])
-	laser = null if ln.get("laser") == null else int(ln["laser"])
+	lasers = MapLasers.parse(d)
+	legacy_lasers = not d.has("lasers")
 	meta["format_version"] = 1
 	meta["modes"] = meta.get("modes", [])
 	meta["difficulties"] = meta.get("difficulties", ["easy", "medium", "hard"])
@@ -74,7 +84,9 @@ func to_dict() -> Dictionary:
 	var all: Dictionary = meta.duplicate(true)
 	all["grid"] = {"w": w, "h": h}
 	all["platform"] = plat
-	all["lines"] = {"finish": finish, "laser": laser}
+	all["lines"] = {"finish": finish, "laser": laser}  # old readers: the first horizontal laser
+	if not legacy_lasers:
+		all["lasers"] = lasers.duplicate(true)
 	all["spawns"] = sp
 	var out: Dictionary = {}
 	for k: String in KEY_ORDER:
@@ -139,19 +151,48 @@ func erase(p: Vector2i) -> bool:
 	return true
 
 
+## Finish line only is a single value; "laser" = the one horizontal laser (replaces all horizontal ones).
 func set_line(kind: String, row: int) -> void:
-	_set_line(kind, row if row >= 0 and row < h else null)
+	if kind == "laser":
+		legacy_lasers = false
+		lasers = lasers.filter(func(l: Dictionary) -> bool: return l.axis != MapLasers.H)
+		if row >= 0 and row < h:
+			lasers.push_front({"axis": MapLasers.H, "at": row})
+		dirty = true
+		return
+	_set_finish(row if row >= 0 and row < h else null)
 
 
 ## Click a row to set it; click the same row again to clear it.
 func toggle_line(kind: String, row: int) -> void:
-	_set_line(kind, null if get(kind) == row else row)
+	if kind == "laser":
+		toggle_laser(MapLasers.H, row)
+	else:
+		_set_finish(null if finish == row else row)
 
 
-func _set_line(kind: String, v: Variant) -> void:
-	if get(kind) == v:
+## Adds a laser, or removes it when one already is there. h: `at` = row 0..h-1; v: `at` = column
+## boundary 1..w-1 (between columns at-1 and at). Out of range = ignored.
+func toggle_laser(axis: String, at: int) -> void:
+	var ok: bool = (at >= 0 and at < h) if axis == MapLasers.H else (at >= 1 and at < w)
+	if not ok:
 		return
-	set(kind, v)
+	legacy_lasers = false
+	for i in lasers.size():
+		if lasers[i].axis == axis and lasers[i].at == at:
+			lasers.remove_at(i)
+			dirty = true
+			return
+	lasers.append({"axis": axis, "at": at})
+	lasers.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return (a.axis == MapLasers.H and b.axis == MapLasers.V) or (a.axis == b.axis and a.at < b.at))
+	dirty = true
+
+
+func _set_finish(v: Variant) -> void:
+	if finish == v:
+		return
+	finish = v
 	dirty = true
 
 
@@ -202,7 +243,8 @@ func clear() -> void:
 	cells.clear()
 	spawns.clear()
 	finish = null
-	laser = null
+	legacy_lasers = false
+	lasers.clear()
 	dirty = true
 
 

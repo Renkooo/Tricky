@@ -202,6 +202,10 @@ func _delete(path: String) -> void:
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_X and not e.is_command_or_control_pressed():
+		ctrl.set_laser_axis(MapLasers.V if ctrl.laser_axis == MapLasers.H else MapLasers.H)
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventKey and e.pressed and not e.echo and e.is_command_or_control_pressed():
 		if e.keycode == KEY_Z and e.shift_pressed or e.keycode == KEY_Y:
 			ctrl.redo()

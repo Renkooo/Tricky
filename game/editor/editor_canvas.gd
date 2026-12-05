@@ -5,6 +5,7 @@ extends Control
 const CELL_COLORS: Dictionary = {"solid": Color(0.55, 0.45, 0.35), "crumble": Color(0.85, 0.65, 0.25),
 		"pivot": Color(0.35, 0.6, 0.9)}
 const LINE_COLORS: Dictionary = {"finish": Color(0.2, 0.9, 0.3), "laser": Color(0.95, 0.2, 0.2)}
+const LASER_COLOR := Color(0.95, 0.2, 0.2)
 const LINE_LABELS: Dictionary = {"finish": "FINISH", "laser": "LASER"}
 const MIN_ZOOM := 8.0
 const MAX_ZOOM := 96.0
@@ -13,6 +14,7 @@ var ctrl: EditorController
 var zoom: float = 24.0
 var offset: Vector2 = Vector2(40, 20)
 var _hover: Vector2i = Vector2i(-1, -1)
+var _hover_pos: Vector2 = Vector2.ZERO
 var _panning: bool = false
 var _paint_btn: int = 0
 
@@ -44,16 +46,37 @@ func _draw() -> void:
 		draw_line(offset + Vector2(0, y * zoom), offset + Vector2(d.w * zoom, y * zoom), Color(1, 1, 1, 0.07))
 	for p: Vector2i in d.cells:
 		draw_rect(_rect(p).grow(-1), CELL_COLORS.get(d.cells[p], Color.MAGENTA))
-	for kind: String in LINE_COLORS:
-		var row: Variant = d.get(kind)
-		if row != null:
-			var r := _rect(Vector2i(0, int(row)))
-			draw_rect(Rect2(r.position + Vector2(0, zoom * 0.4), Vector2(d.w * zoom, zoom * 0.2)), LINE_COLORS[kind])
-			draw_string(ThemeDB.fallback_font, r.position + Vector2(4, zoom * 0.35), LINE_LABELS[kind],
-					HORIZONTAL_ALIGNMENT_LEFT, -1, 14, LINE_COLORS[kind])
+	if d.finish != null:
+		var r := _rect(Vector2i(0, int(d.finish)))
+		draw_rect(Rect2(r.position + Vector2(0, zoom * 0.4), Vector2(d.w * zoom, zoom * 0.2)), LINE_COLORS["finish"])
+		draw_string(ThemeDB.fallback_font, r.position + Vector2(4, zoom * 0.35), LINE_LABELS["finish"],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 14, LINE_COLORS["finish"])
+	_draw_lasers(d)
 	draw_rect(field, Color(1, 1, 1, 0.5), false, 2.0)
 	if d.in_grid(_hover):
-		draw_rect(_rect(_hover), Color(1, 1, 1, 0.8), false, 2.0)
+		if ctrl.tool == EditorController.Tool.LASER and ctrl.laser_axis == MapLasers.V:
+			var bx: float = offset.x + float(_boundary(_hover_pos)) * zoom
+			draw_line(Vector2(bx, offset.y), Vector2(bx, offset.y + d.h * zoom), Color(1, 1, 1, 0.8), 2.0)
+		else:
+			draw_rect(_rect(_hover), Color(1, 1, 1, 0.8), false, 2.0)
+
+
+## Column boundary nearest to the mouse, kept inside the grid (1 .. w-1).
+func _boundary(pos: Vector2) -> int:
+	return clampi(roundi((pos.x - offset.x) / zoom), 1, ctrl.doc.w - 1)
+
+
+func _draw_lasers(d: EditorMap) -> void:
+	var font: Font = ThemeDB.fallback_font
+	for l: Dictionary in d.lasers:
+		if l.axis == MapLasers.H:
+			var r := _rect(Vector2i(0, int(l.at)))
+			draw_rect(Rect2(r.position + Vector2(0, zoom * 0.4), Vector2(d.w * zoom, zoom * 0.2)), LASER_COLOR)
+			draw_string(font, r.position + Vector2(4, zoom * 0.35), "LASER", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, LASER_COLOR)
+		else:
+			var x: float = offset.x + float(l.at) * zoom
+			draw_rect(Rect2(x - zoom * 0.1, offset.y, zoom * 0.2, d.h * zoom), LASER_COLOR)
+			draw_string(font, Vector2(x + 4, offset.y + 14), "LASER", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, LASER_COLOR)
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -61,6 +84,7 @@ func _gui_input(e: InputEvent) -> void:
 		_on_button(e)
 	elif e is InputEventMouseMotion:
 		_hover = cell_at(e.position)
+		_hover_pos = e.position
 		if _panning:
 			offset += e.relative
 		elif _paint_btn != 0:
@@ -80,7 +104,7 @@ func _on_button(e: InputEventMouseButton) -> void:
 	elif e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		if e.pressed:
 			_paint_btn = e.button_index
-			ctrl.press(cell_at(e.position), e.button_index == MOUSE_BUTTON_RIGHT)
+			ctrl.press(cell_at(e.position), e.button_index == MOUSE_BUTTON_RIGHT, fposmod((e.position.x - offset.x) / zoom, 1.0) >= 0.5)
 		elif _paint_btn == e.button_index:
 			_paint_btn = 0
 			ctrl.release()

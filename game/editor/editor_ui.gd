@@ -31,6 +31,11 @@ static func plain(msg: String) -> String:
 		return "Paint some platform cells for the pieces to land on."
 	if msg == "map lists no modes":
 		return "Tick at least one game mode."
+	if msg.begins_with("mode '") and msg.contains(" needs a laser"):
+		return "%s needs a laser: pick the Laser tool, choose Horizontal or Vertical and click the grid." % \
+				HudFormat.mode_name(msg.split("'")[1])
+	if msg.contains("laser (") and msg.contains("must be"):
+		return "A laser is outside the grid or not above the platform. Click it again to remove it."
 	if msg.begins_with("mode '") and msg.contains(" needs a "):
 		var parts: PackedStringArray = msg.split("'")
 		var line: String = msg.get_slice(" needs a ", 1).trim_suffix(" line")

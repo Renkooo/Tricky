@@ -88,6 +88,10 @@ func _on_shift_up(pid: int, cells: int) -> void:
 
 func _on_remove_piece(pid: int, piece: int) -> void:
 	if _scene.towers.has(pid):
+		if _scene.mode is PuzzleMode:  # client: the host zapped our piece
+			for p: SettledPiece in _scene.towers[pid].get_settled_pieces():
+				if p.id == piece:
+					ZapLightning.play_on_piece(p)
 		_scene.towers[pid].remove_piece(piece)
 	elif _scene.views.has(pid):
 		_scene.views[pid].remove_piece(piece)
