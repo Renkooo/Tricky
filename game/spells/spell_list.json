@@ -4,7 +4,10 @@
   "orb": {
     "lifetime_s": 20.0,
     "clearance_cells": 5,
-    "radius_px": 18.0
+    "radius_px": 18.0,
+    "speed_cells_s": 1.5,
+    "bob_cells": 0.5,
+    "bob_period_s": 2.0
   },
   "spells": [
     {

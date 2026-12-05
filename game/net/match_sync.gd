@@ -17,7 +17,7 @@ signal shift_up_received(player_id: int, cells: int)  ## client: apply to your t
 signal remove_piece_received(player_id: int, piece_id: int)  ## client: your tower removes it / views drop it
 signal stop_spawning_received(player_id: int)  ## client
 signal player_left(player_id: int)  ## host: a client disconnected mid-match
-signal orb_spawned(player_id: int, orb_id: int, kind: String, x: float, y: float)
+signal orb_spawned(player_id: int, orb_id: int, kind: String, x: float, y: float, spell_id: String)
 signal orb_removed(player_id: int, orb_id: int)
 signal orb_claimed(player_id: int, orb_id: int)  ## host only
 signal inventory_received(player_id: int, light: String, dark: String)
@@ -151,8 +151,8 @@ func send_stop_spawning(pid: int) -> void:
 
 
 ## Host announces a new orb to clients.
-func send_orb_spawn(pid: int, id: int, kind: String, x: float, y: float) -> void:
-	_broadcast(&"_cl_orb_spawn", [pid, id, kind, x, y])
+func send_orb_spawn(pid: int, id: int, kind: String, x: float, y: float, spell_id: String) -> void:
+	_broadcast(&"_cl_orb_spawn", [pid, id, kind, x, y, spell_id])
 
 
 ## Host removes a claimed or expired orb on clients.

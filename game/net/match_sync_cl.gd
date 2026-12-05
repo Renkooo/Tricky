@@ -86,8 +86,8 @@ func _cl_stop_spawning(pid: int) -> void:
 
 
 @rpc("authority", "reliable")
-func _cl_orb_spawn(pid: int, id: int, kind: String, x: float, y: float) -> void:
-	sync.orb_spawned.emit(pid, id, kind, x, y)
+func _cl_orb_spawn(pid: int, id: int, kind: String, x: float, y: float, spell_id: String) -> void:
+	sync.orb_spawned.emit(pid, id, kind, x, y, spell_id)
 
 
 @rpc("authority", "reliable")

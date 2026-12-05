@@ -93,7 +93,8 @@ Defaults of the M2 modes: race `{"hold_time_s": 3.0}` (needs finish); survival `
 ## 4. Spells (`game/spells/spell_list.json`)
 ```json
 { "format_version": 1, "id": "spell_list",
-  "orb": {"lifetime_s": 20.0, "clearance_cells": 5, "radius_px": 18.0},
+  "orb": {"lifetime_s": 20.0, "clearance_cells": 5, "radius_px": 18.0,
+          "speed_cells_s": 1.5, "bob_cells": 0.5, "bob_period_s": 2.0},
   "spells": [
     {"id": "ice", "type": "dark", "target": "all", "duration": 0,
      "script": "res://spells/ice.gd", "icon": "", "vfx_id": "ice", "sfx_id": "ice",
@@ -113,7 +114,7 @@ refreshes its duration without stacking.
 Event scripts extend `ChaosEvent`; `weight` is the pick chance, `params` is event config (e.g. gravity scale).
 `spell_lines` (int, 0 = off) is the milestone-line count N (see 02 §6). mode.json key `"spell_lines": {"by": "height"|"pieces"|"base_goal", "goal": "finish"|"laser", "types": ["light","dark"]}` enables it per mode (`base_goal` = Chaos: height if base is race, else pieces). Modes without the key get none.
 `orb_interval_s` and `orb_height_step_cells` live in each difficulty preset's RuleSet; the
-`orb` object here controls lifetime and visual/contact placement.
+`orb` object here controls lifetime and visual/contact placement. Orbs show the icon of the spell they grant (host picks it at spawn, sent in the spawn RPC) and drift ping-pong across the column at `speed_cells_s` with a sine bob (`bob_cells`, `bob_period_s`); position is a pure function of (spawn point, age): `OrbMotion`.
 Each spell's `effect` object holds its tuning (such as duration-independent force, drift,
 opacity, material and piece count). Its script interprets those values.
 

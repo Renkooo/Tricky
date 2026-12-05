@@ -66,6 +66,7 @@ func _process(delta: float) -> void:
 				continue
 		if scene.towers.has(pid):
 			var orb: SpellOrb = orbs[pid].node
+			orb.advance(delta)
 			if orb.touches(scene.towers[pid].current_piece()):
 				orb.claimed = true
 				orb.visible = false
@@ -111,18 +112,23 @@ func _spawn(pid: int, kind: String, height: float) -> void:
 	var y: float = -(height + float(_cfg.get("clearance_cells", 5)) + 1.0) * Grid.CELL
 	var id: int = _next_orb_id
 	_next_orb_id += 1
-	_show_orb(pid, id, kind, x, y)
-	Net.match_sync.send_orb_spawn(pid, id, kind, x, y)
+	var spell_id: String = SpellCatalog.pick(Registry.spells, kind, Match.disabled_spells, _rng)
+	_show_orb(pid, id, kind, x, y, spell_id)
+	Net.match_sync.send_orb_spawn(pid, id, kind, x, y, spell_id)
 
-func _show_orb(pid: int, id: int, kind: String, x: float, y: float) -> void:
+func _show_orb(pid: int, id: int, kind: String, x: float, y: float, spell_id: String) -> void:
 	_remove_orb(pid, -1)
 	var frame: Node2D = scene.towers.get(pid, scene.views.get(pid))
 	if frame == null:
 		return
 	var orb := SpellOrb.new()
-	orb.setup(id, kind, Vector2(x, y), float(_cfg.get("radius_px", 18.0)))
+	var width: int = Tower.DEFAULT_GRID.x
+	if scene.mode != null and scene.mode.ctx != null:
+		width = int(scene.mode.ctx.map.get("grid", {}).get("w", width))
+	orb.setup(id, kind, Vector2(x, y), float(_cfg.get("radius_px", 18.0)), spell_id,
+			OrbMotion.params(_cfg), 1.5 * Grid.CELL, (float(width) - 1.5) * Grid.CELL)
 	frame.add_child(orb)
-	orbs[pid] = {"id": id, "kind": kind, "node": orb,
+	orbs[pid] = {"id": id, "kind": kind, "spell": spell_id, "node": orb,
 			"left": float(_cfg.get("lifetime_s", 20.0))}
 
 func _remove_orb(pid: int, id: int) -> void:
@@ -135,11 +141,11 @@ func _claim_orb(pid: int, id: int) -> void:
 	if not Match.is_authority() or not orbs.has(pid) or orbs[pid].id != id:
 		return
 	var kind: String = orbs[pid].kind
+	var spell_id: String = orbs[pid].spell
 	Net.match_sync.send_orb_remove(pid, id)
 	_remove_orb(pid, id)
 	if not inventory[pid][kind].is_empty():
 		return
-	var spell_id: String = SpellCatalog.pick(Registry.spells, kind, Match.disabled_spells, _rng)
 	if spell_id.is_empty():
 		return
 	inventory[pid][kind] = spell_id
