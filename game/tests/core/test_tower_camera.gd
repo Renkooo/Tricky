@@ -51,3 +51,47 @@ func test_fixed_fit_keeps_scale_and_follows_the_top() -> void:
 	assert_almost_eq(view_top, -80.0 * C, 0.01, "tall tower: the top (spawn) is at the top edge")
 	var view_bottom_short: float = float(short["center_y"]) + VIEW.y / float(short["zoom"]) * 0.5
 	assert_almost_eq(view_bottom_short, 0.0, 0.01, "short tower: the view rests on the base")
+
+
+## Issue #20: a stand-in for RemoteTowerView (spawn top + latest snapshot pieces).
+class FakeView extends Node2D:
+	var spawn_y: float = 0.0
+	var pieces: Dictionary = {}
+	func get_spawn_top_y() -> float: return spawn_y
+	func latest_pieces() -> Dictionary: return pieces
+
+
+func _piece_at_top(top_cells: float) -> Dictionary:  # I piece, rot 0: box top at -(top_cells + 1) cells
+	return {"kind": PieceDefs.Kind.I, "rot_index": 0, "x": 0.0, "y": -(top_cells + 1.0) * C, "rot": 0.0}
+
+
+func test_column_shows_highest_block_and_spawn_when_taller_than_max() -> void:
+	var v := FakeView.new()
+	add_child_autofree(v)
+	v.spawn_y = -40.0 * C
+	v.pieces = {1: _piece_at_top(50.0)}  # a block higher than the (stale) spawn point
+	var top: float = TowerCamera.column_top_y(v)
+	assert_lte(top, -50.0 * C, "highest block is inside the range")
+	var f: Dictionary = TowerCamera.fit_fixed(0.0, top, VIEW)
+	var view_top: float = float(f["center_y"]) - VIEW.y / float(f["zoom"]) * 0.5
+	assert_lte(view_top, -50.0 * C, "highest block visible")
+	assert_lte(view_top, v.spawn_y, "spawn point visible")
+
+
+func test_camera_moves_up_after_a_higher_landing() -> void:
+	var v := FakeView.new()
+	add_child_autofree(v)
+	v.spawn_y = -30.0 * C
+	v.pieces = {1: _piece_at_top(20.0)}
+	var cam := TowerCamera.new()
+	add_child_autofree(cam)
+	var vp := Vector2(400.0, 720.0)
+	cam.frame_fixed(0.0, TowerCamera.column_top_y(v), 0.0, vp)
+	cam.zoom = Vector2.ONE * cam._target_zoom
+	cam.position = cam._target_pos
+	v.pieces[2] = _piece_at_top(45.0)
+	cam.frame_fixed(0.0, TowerCamera.column_top_y(v), 0.0, vp)
+	for i in 30:  # 0.5 s
+		cam._process(1.0 / 60.0)
+	var rect_top: float = cam.position.y - vp.y / cam.zoom.y * 0.5
+	assert_lte(rect_top, -45.0 * C, "new highest block in view within ~0.5 s")
