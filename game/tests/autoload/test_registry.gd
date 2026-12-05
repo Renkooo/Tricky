@@ -28,4 +28,4 @@ func test_invalid_file_is_skipped() -> void:
 
 func test_default_input_actions_registered() -> void:
 	assert_true(InputMap.has_action("hard_drop"))
-	assert_true(InputMap.has_action("target_6"))
+	assert_true(InputMap.has_action("hard_drop"))

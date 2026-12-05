@@ -30,7 +30,6 @@ All numbers here are **starting values**; they live in data files and will be tu
 | Hard drop (instant drop to contact) | W |
 | Cast light spell (self) | J |
 | Cast dark spell (opponents) | K |
-| Choose target player for targeted spell/sabotage | 1–6 |
 | Pause / menu | Esc |
 
 Holding a move key auto-repeats after a short delay (DAS-style, configurable in settings). Soft drop and hard drop can be disabled by difficulty/mode rules.

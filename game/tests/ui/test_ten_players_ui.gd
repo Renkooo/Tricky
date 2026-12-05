@@ -1,5 +1,5 @@
 extends GutTest
-## 10-player UI limits: training bot clamp, lobby rows, target keys.
+## 10-player UI limits: training bot clamp, lobby rows.
 
 
 func after_all() -> void:
@@ -28,11 +28,6 @@ func test_lobby_format_ten_slots() -> void:
 	for i in LobbyState.MAX_SLOTS:
 		assert_true(LobbyFormat.slot_row(i, {}, 1).begins_with("%d." % (i + 1)))
 
-
-func test_target_keys_for_ten_players() -> void:
-	for i in range(1, 11):
-		assert_true(Settings.DEFAULT_KEYS.has("target_%d" % i), "target_%d" % i)
-		assert_ne(TranslationServer.translate("ACTION_TARGET_%d" % i), "ACTION_TARGET_%d" % i)
 
 
 func test_lobby_screen_builds_ten_rows() -> void:
