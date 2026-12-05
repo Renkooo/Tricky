@@ -87,6 +87,10 @@ Ak sa niekto počas zápasu odpojí, nahradí ho bot.
 
 V *Settings → Profile* si nastavíš meno, jednu zo 6 postavičiek, štýl kociek a farbu. Ďalšie karty menia ovládanie, hlasitosť a obraz.
 
+## Keď hra spadne
+
+Hra si pri každom spustení píše log. Ak minule nečakane skončila, hlavné menu ukáže hlásenie s tlačidlom *Open folder*, kde je uložený `crash_<dátum>.log`; logy otvorí aj *Settings → Profile → Open logs folder*. Priečinok: Windows `%APPDATA%\Tricky\`, macOS `~/Library/Application Support/Tricky/`, Linux `~/.local/share/Tricky/` (podpriečinky `crash_reports` a `logs`). Najnovší `crash_*.log` (alebo najnovšie `godot*.log`) pošli vývojárovi, napr. ako prílohu GitHub issue, spolu s tým, čo si práve robil.
+
 ## Vlastné mapy
 
 - **Windows:** hlavné menu → Map editor. Mapy a nastavenia hry sú v priečinku `data` vedľa `Tricky.exe`.

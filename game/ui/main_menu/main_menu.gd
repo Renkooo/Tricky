@@ -33,6 +33,7 @@ func _ready() -> void:
 	%SettingsButton.pressed.connect(open_settings)
 	%QuitButton.pressed.connect(get_tree().quit)
 	%SoloButton.grab_focus()
+	CrashNotice.show_if_pending(self)  # issue #27: last session crashed
 
 
 ## The player's chosen character (Settings > Profile) beside the buttons.

@@ -16,10 +16,12 @@ run/main_scene="res://main.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Tricky"
 config/features=PackedStringArray("4.7")
+run/flush_stdout_on_print=true
 
 [autoload]
 
 Paths="*res://autoload/Paths.gd"
+CrashLog="*res://autoload/CrashLog.gd"
 Settings="*res://autoload/Settings.gd"
 Events="*res://autoload/Events.gd"
 Registry="*res://autoload/Registry.gd"
@@ -29,6 +31,12 @@ Audio="*res://autoload/Audio.gd"
 
 [debug]
 
+file_logging/enable_file_logging=true
+file_logging/enable_file_logging.pc=true
+file_logging/log_path="user://logs/godot.log"
+file_logging/max_log_files=10
+settings/crash_handler/message="Tricky crashed. Please send this log (Settings > Profile > Open logs folder) to the developer."
+settings/gdscript/always_track_call_stacks=true
 gdscript/warnings/untyped_declaration=2
 
 [gui]

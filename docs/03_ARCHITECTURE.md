@@ -14,6 +14,7 @@ game/
     Match.gd           # current match state (rules, players, rounds, scores) — host-authoritative
     Audio.gd           # play_sfx(id) / play_music(id) crossfade; files in assets/audio (synth.gd generates them)
     Paths.gd           # OS-specific paths (user data/maps folder on Windows vs macOS) — the only OS-aware code
+    CrashLog.gd        # session header, breadcrumbs, unclean-exit marker -> crash_reports/ (+ crash_report_store.gd, error_ring.gd)
   core/
     grid.gd            # Grid.CELL, cell<->pixel helpers (static)
     piece_defs.gd      # tetromino cell layouts + rotations (pure data)

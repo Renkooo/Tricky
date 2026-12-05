@@ -229,3 +229,9 @@ SPELLN_sab_bad_piece,Bad piece
 SPELLN_sab_stone,Heavy stone
 SPELLN_sab_wheel,Wheel
 SPELLN_sab_clock,Clock
+CRASH_NOTICE_TITLE,Crash report saved
+CRASH_NOTICE_TEXT,Tricky closed unexpectedly last time. A crash report was saved.
+CRASH_NOTICE_OK,OK
+CRASH_NOTICE_OPEN,Open folder
+SETTINGS_OPEN_LOGS,Open logs folder
+SETTINGS_LOGS_HINT,"If the game crashes, send the newest files from this folder (and the crash_reports folder next to it) to the developer."
