@@ -53,7 +53,8 @@ func _process(delta: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if _age > 0.3 and ((e is InputEventKey and e.pressed and not e.echo) or (e is InputEventMouseButton and e.pressed)):
+	if _age > 0.3 and ((e is InputEventKey and e.pressed and not e.echo) or (e is InputEventMouseButton and e.pressed) \
+			or (e is InputEventJoypadButton and e.pressed)):
 		dismiss()
 
 

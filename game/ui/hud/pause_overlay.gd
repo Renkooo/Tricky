@@ -20,6 +20,13 @@ func _init() -> void:
 	frame.body.add_child(UiKit.button(tr("MAIN_MENU"), menu_requested.emit))
 
 
+## B / Esc resumes (an open Settings child handles its own back first).
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and PadMenu.is_back(event):
+		resume_requested.emit()
+		get_viewport().set_input_as_handled()
+
+
 func _open_settings() -> void:
 	var s := SettingsScreen.new()
 	s.back_requested.connect(func() -> void:
