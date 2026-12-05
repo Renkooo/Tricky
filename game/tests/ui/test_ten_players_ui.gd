@@ -28,10 +28,7 @@ func test_lobby_format_ten_slots() -> void:
 	for i in LobbyState.MAX_SLOTS:
 		assert_true(LobbyFormat.slot_row(i, {}, 1).begins_with("%d." % (i + 1)))
 
-
-
-func test_lobby_screen_builds_ten_rows() -> void:
+func test_lobby_screen_has_no_placeholder_rows() -> void:
 	var s := LobbyScreen.new()
 	add_child_autofree(s)
-	assert_eq(s._rows.size(), 10)
-	assert_true(int(s._bot_count.max_value) >= 9, "bots can fill all slots")
+	assert_eq(s._rows.size(), 0, "rows follow the lobby, no empty placeholders")

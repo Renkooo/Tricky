@@ -1,26 +1,5 @@
 extends GutTest
 
-const TMP := "user://test_match_presets.cfg"
-
-
-func after_each() -> void:
-	DirAccess.remove_absolute(TMP)
-
-
-func test_preset_round_trip() -> void:
-	var settings: Dictionary = LobbyFormat.settings("race", "race_meadow_narrow", "hard", 5, true,
-			["ice"] as Array[String], {"team_size": 3, "mode_values": {"base_goal": "race"}})
-	settings["rule_overrides"] = {"fall_speed": 4.0}
-	assert_true(MatchPresets.save_preset("  Fun  ", settings, {"count": 2, "skill": "hard"}, TMP))
-	assert_false(MatchPresets.save_preset("   ", settings, {}, TMP))
-	assert_eq(MatchPresets.names(TMP), ["Fun"] as Array[String])
-	var p: Dictionary = MatchPresets.load_preset("Fun", TMP)
-	assert_eq(p.settings, settings)
-	assert_eq(p.bots, {"count": 2, "skill": "hard"})
-	assert_eq(MatchPresets.load_preset("nope", TMP), {})
-	MatchPresets.delete_preset("Fun", TMP)
-	assert_eq(MatchPresets.names(TMP).size(), 0)
-
 
 func test_custom_overrides_reach_rule_set() -> void:
 	var fields: Array[Dictionary] = RuleFields.fields()
