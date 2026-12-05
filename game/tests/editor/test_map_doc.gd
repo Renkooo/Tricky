@@ -25,7 +25,7 @@ func test_paint_erase_dirty() -> void:
 	assert_false(m.erase(Vector2i(0, 1)))
 
 
-func test_lines_and_spawns() -> void:
+func test_lines() -> void:
 	var m := EditorMap.new_default()
 	m.toggle_line("laser", 12)
 	assert_eq(m.laser, 12)
@@ -33,10 +33,6 @@ func test_lines_and_spawns() -> void:
 	assert_null(m.laser)
 	m.set_line("finish", 5)
 	assert_eq(m.finish, 5)
-	m.toggle_spawn(Vector2i(2, 30))
-	assert_eq(m.spawns.size(), 2)
-	m.toggle_spawn(Vector2i(2, 30))
-	assert_eq(m.spawns.size(), 1)
 
 
 func test_name_sets_id_until_edited() -> void:
@@ -53,26 +49,6 @@ func test_meta_setters() -> void:
 	m.toggle_in_list("modes", "puzzle", true)
 	m.toggle_in_list("modes", "race", false)
 	assert_eq(m.meta["modes"], ["puzzle"])
-	m.set_mode_value("survival", "pieces", 20)
-	m.set_modifier("wind", 2.0)
-	var d: Dictionary = m.to_dict()
-	assert_eq(d["mode_values"]["survival"]["pieces"], 20)
-	assert_eq(d["modifiers"]["wind"], 1.0)
-
-
-func test_grid_resize_clips() -> void:
-	var m := EditorMap.new_default()
-	m.paint(Vector2i(9, 3), "solid")
-	m.paint(Vector2i(2, 30), "solid")
-	m.set_line("finish", 35)
-	m.set_grid(8, 25)
-	assert_eq(m.w, 8)
-	assert_false(m.cells.has(Vector2i(9, 3)))
-	assert_false(m.cells.has(Vector2i(2, 30)))
-	assert_null(m.finish)
-	assert_eq(m.spawns.size(), 0)
-	m.set_grid(3, 99)
-	assert_eq([m.w, m.h], [6, 60])
 
 
 func test_mirror() -> void:
@@ -85,23 +61,33 @@ func test_mirror() -> void:
 	assert_false(m.cells.has(Vector2i(8, 5)))
 
 
-func test_shift_and_clear() -> void:
+func test_clear() -> void:
 	var m := EditorMap.new_default()
-	m.shift(1)
-	assert_true(m.cells.has(Vector2i(3, 1)))
-	assert_eq(m.finish, 29)
-	m.shift(-1)
-	m.shift(-1)
-	assert_eq(m.cells.size(), 0)
 	m.clear()
+	assert_eq(m.cells.size(), 0)
 	assert_null(m.finish)
 
 
-func test_new_default_and_presets_validate() -> void:
+func test_new_default_validates() -> void:
 	assert_eq(MapValidator.validate(EditorMap.new_default().to_dict()).size(), 0)
-	var names: Array[String] = EditorPresets.names()
-	assert_eq(names.size(), 7)
-	for i: int in names.size():
-		var m: EditorMap = EditorPresets.make(i)
-		assert_eq(m.meta["id"], "new_map")
-		assert_eq(MapValidator.errors(m.validate()).size(), 0, names[i])
+
+
+func test_spawns_follow_platform_and_teams() -> void:
+	var m := EditorMap.new_default()  # platform x 3..6 -> centre 4
+	assert_eq(m.to_dict()["spawns"], [{"x": 4, "y": 38}])
+	m.paint(Vector2i(9, 0), "solid")
+	assert_eq(m.to_dict()["spawns"][0]["x"], 6)
+	m.toggle_in_list("modes", "coop", true)
+	assert_eq(m.to_dict()["spawns"].size(), 2)
+	assert_eq(MapValidator.errors(m.validate()).size(), 0)
+
+
+func test_loaded_spawns_are_kept() -> void:
+	var d: Dictionary = EditorMap.new_default().to_dict()
+	d["spawns"] = [{"x": 1, "y": 30}]
+	var m := EditorMap.new()
+	m.from_dict(d)
+	m.paint(Vector2i(9, 0), "solid")
+	assert_eq(m.to_dict()["spawns"], [{"x": 1, "y": 30}])
+
+

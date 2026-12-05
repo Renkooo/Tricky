@@ -1,5 +1,6 @@
 extends GutTest
-## Every editor preset: validate -> save (temp dir) -> registry filter -> load -> equal -> play-test cfg -> Match.configure.
+## A map made with the simplified editor for every mode: validate -> save (temp dir) -> registry filter
+## -> load -> equal -> play-test cfg -> Match.configure.
 
 const TMP: String = "user://qa_roundtrip_maps"
 var lib: MapLibrary
@@ -21,30 +22,41 @@ func _registry_has(id: String) -> bool:
 	return Registry.load_json_dir_set([lib.save_dir_override], Registry._map_ok).has(id)
 
 
-func test_every_preset_round_trips_and_is_playable() -> void:
-	var names: Array[String] = EditorPresets.names()
-	assert_gt(names.size(), 0)
-	for i: int in names.size():
-		var m: EditorMap = EditorPresets.make(i)
-		var id: String = "zz_qa_%d" % i
+## What a map maker does in the editor: tick one mode, add the lines it needs.
+func _make_for(mode: String) -> EditorMap:
+	var m := EditorMap.new_default()
+	m.toggle_in_list("modes", "race", false)
+	m.toggle_in_list("modes", mode, true)
+	m.paint(Vector2i(2, 1), "solid")
+	var need: Array = Registry.modes[mode].get("needs", [])
+	m.set_line("finish", 28 if "finish" in need else -1)
+	if "laser" in need:
+		m.set_line("laser", 7)
+	m.set_name("QA %s" % mode)
+	return m
+
+
+func test_simplified_editor_map_round_trips_and_is_playable() -> void:
+	assert_gt(Registry.modes.size(), 0)
+	for mode: String in Registry.modes:
+		var m: EditorMap = _make_for(mode)
+		var id: String = "zz_qa_" + mode
 		m.set_id(id)
-		assert_false(MapValidator.has_errors(m.validate()), "preset %s valid" % names[i])
+		assert_false(MapValidator.has_errors(m.validate()), "%s valid: %s" % [mode, m.validate()])
 		assert_eq(lib.save(m), OK)
 		var path: String = lib.save_dir_override.path_join(id + ".json")
-		assert_true(_registry_has(id), "registry accepts %s" % names[i])
-		assert_eq(lib.load_map(path).to_dict(), m.to_dict(), "round trip %s" % names[i])
-		# play-test cfg needs the map in Registry: add it directly (no write to the real data folder)
-		Registry.maps[id] = m.to_dict()
+		assert_true(_registry_has(id), "registry accepts %s" % mode)
+		assert_eq(lib.load_map(path).to_dict(), m.to_dict(), "round trip %s" % mode)
+		Registry.maps[id] = m.to_dict()  # play-test needs the map in Registry (no write to the real data folder)
 		var ctrl := EditorController.new()
 		ctrl.doc = lib.load_map(path)
-		var modes: Array[String] = ctrl.playtest_modes()
-		assert_gt(modes.size(), 0)
-		var cfg: Dictionary = ctrl.playtest_cfg(modes[0], "medium")
-		assert_true(Match.configure(cfg), "configure %s/%s" % [names[i], modes[0]])
+		var cfg: Dictionary = ctrl.playtest_cfg(mode, ctrl.playtest_difficulty())
+		assert_true(Match.configure(cfg), "configure %s" % mode)
+		Match.reset()
 
 
 func test_invalid_map_skipped() -> void:
-	var m: EditorMap = EditorPresets.make(0)
+	var m := EditorMap.new_default()
 	m.set_id("zz_qa_bad")
 	m.set_line("finish", 0)
 	assert_true(MapValidator.has_errors(m.validate()))

@@ -82,9 +82,11 @@ func _push(label: String, before: Dictionary, after: Dictionary) -> void:
 	_redo.clear()
 
 
-## Restores a snapshot, keeping the hand-edited-id flag.
+## Restores a snapshot, keeping the hand-edited-id and auto-spawn flags.
 func _restore(snap: Dictionary) -> void:
 	var edited: bool = doc.id_edited
+	var auto: bool = doc.auto_spawns
 	doc.from_dict(snap)
 	doc.id_edited = edited
+	doc.auto_spawns = auto
 	doc.dirty = true
